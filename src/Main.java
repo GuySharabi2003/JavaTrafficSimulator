@@ -4,7 +4,7 @@ import de.tudresden.sumo.cmd.Vehicle;
 public class Main {
     public static void main(String[] args) {
         String sumoBinary = "/opt/homebrew/opt/sumo/bin/sumo";
-        String configFile = "/Users/andrepacholak/Uni/Java/test/sumo.sumocfg";
+        String configFile = "sumo/sumo.sumocfg";
         SumoTraciConnection conn = new SumoTraciConnection(sumoBinary, configFile);
 
         try {
