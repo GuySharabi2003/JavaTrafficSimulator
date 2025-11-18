@@ -9,7 +9,7 @@ public class Main {
 
         try {
             conn.runServer();
-            for (int i = 0; i < 1000; i++) {
+            for (int i = 0; i < 10000; i++) {
                 conn.do_timestep();
                 Object vehs = conn.do_job_get(Vehicle.getIDList());
                 System.out.println("Fahrzeuge: " + vehs);
