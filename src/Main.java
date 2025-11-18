@@ -3,7 +3,22 @@ import de.tudresden.sumo.cmd.Vehicle;
 
 public class Main {
     public static void main(String[] args) {
-        String sumoBinary = "/opt/homebrew/opt/sumo/bin/sumo";
+        String os = System.getProperty("os.name").toLowerCase();
+
+        String sumoBinary = "";
+
+        if (os.contains("win")) {
+            // Windows
+            sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
+        } 
+        else if (os.contains("mac")) {
+            // macOS (Homebrew-Pfad)
+            sumoBinary = "/opt/homebrew/opt/sumo/bin/sumo";
+        } 
+        else {
+            // Linux (Standardpfad)
+            sumoBinary = "/usr/bin/sumo";
+        }
         String configFile = "sumo/sumo.sumocfg";
         SumoTraciConnection conn = new SumoTraciConnection(sumoBinary, configFile);
 
