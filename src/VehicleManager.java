@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import de.tudresden.sumo.objects.SumoStringList;
 import de.tudresden.sumo.objects.SumoPosition2D;
+import de.tudresden.sumo.objects.SumoNextTLS;
+
 
 
 public class VehicleManager {
@@ -25,7 +27,7 @@ public class VehicleManager {
         return list;
     }
 
-    // Neue Methode: gib das Vehicle-Objekt zurück
+    //gib das Vehicle-Objekt zurück
     public Vehicle getVehicle(String id) {
         return new Vehicle(id, conn);
     }
@@ -70,10 +72,6 @@ public class VehicleManager {
         return getVehicle(id).getAngle();
     }
 
-    List<Object[]> getVehicleNextTLS(String id) throws Exception {
-        return getVehicle(id).getNextTLS();
-    }
-
     public void setVehicleSpeed(String id, double speed) throws Exception {
         getVehicle(id).setSpeed(speed);
     }
@@ -90,8 +88,8 @@ public class VehicleManager {
     }
 
     public void changeVehicleLane(String vehicleId, byte laneIndex, double duration) throws Exception {
-        Vehicle v = getVehicle(vehicleId);  // Vehicle-Objekt erzeugen
-        v.changeLane(laneIndex, duration);  // Methode in Vehicle aufrufen
+        Vehicle v = getVehicle(vehicleId);
+        v.changeLane(laneIndex, duration);
     }
 
     public void moveVehicleToXY(String vehicleId, String edgeId, int lane, double x, double y, double angle, boolean keepRoute) throws Exception {
@@ -147,9 +145,10 @@ public class VehicleManager {
         return vehiclesOnRoute;
     }
 
-    public List<Object[]> getNextTLSForVehicle(String vehicleId) throws Exception {
-        return getVehicle(vehicleId).getNextTLS();
+    public SumoNextTLS getNextTLS(String vehicleId) throws Exception {
+        return (SumoNextTLS) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(vehicleId));
     }
+
 
     public void stopAllVehicles() throws Exception {
     for (Vehicle v : getVehicles()) {

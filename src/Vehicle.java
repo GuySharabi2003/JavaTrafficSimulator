@@ -3,6 +3,10 @@ import java.util.List;
 import de.tudresden.sumo.objects.SumoStringList;
 import it.polito.appeal.traci.SumoTraciConnection;
 import de.tudresden.sumo.objects.SumoPosition2D;
+import de.tudresden.sumo.objects.SumoNextTLS;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -62,13 +66,10 @@ public class Vehicle {
         return (String) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getTypeID(id));
     }
 
-    /**
-     * Returns the next traffic lights along the route
-     * List of Object[]{TLS-ID, distance, phase}
-     */
-    public List<Object[]> getNextTLS() throws Exception {
-        return (List<Object[]>) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(id));
+    public SumoNextTLS getNextTLS() throws Exception {
+        return (SumoNextTLS) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(id));
     }
+
 
     /** Returns the vehicle length */
     public double getLength() throws Exception {
