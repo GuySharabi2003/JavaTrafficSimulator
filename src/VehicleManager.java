@@ -1,7 +1,8 @@
 package src;
 
 import it.polito.appeal.traci.SumoTraciConnection;
-import de.tudresden.sumo.cmd.Vehicle;
+import java.util.ArrayList;
+import java.util.List;
 
 public class VehicleManager {
     private SumoTraciConnection conn;
@@ -10,11 +11,29 @@ public class VehicleManager {
         this.conn = conn;
     }
 
-    public Object getVehicleList() throws Exception {
-        return conn.do_job_get(Vehicle.getIDList());
+    public List<Vehicle> getVehicles() throws Exception {
+        List<Vehicle> list = new ArrayList<>();
+        Object idsRaw = conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getIDList());
+        String[] ids = idsRaw.toString().replaceAll("\\[|\\]|\\s", "").split(",");
+        for (String id : ids) {
+            if (id.length() > 0) {
+                list.add(new Vehicle(id, conn)); // Deine eigene Klasse!
+            }
+        }
+        return list;
     }
 
-    public Object getVehiclePosition(String vehicleId) throws Exception {
-        return conn.do_job_get(Vehicle.getPosition(vehicleId));
+    // Neue Methode: gib das Vehicle-Objekt zurück
+    public Vehicle getVehicle(String id) {
+        return new Vehicle(id, conn);
+    }
+
+    // Delegation an Vehicle (besser: möglichst konkrete Rückgabetypen verwenden)
+    public Object getVehiclePosition(String id) throws Exception {
+        return getVehicle(id).getPosition();
+    }
+
+    public Object getVehicleSpeed(String id) throws Exception {
+        return getVehicle(id).getSpeed();
     }
 }
