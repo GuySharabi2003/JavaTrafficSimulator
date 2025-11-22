@@ -31,8 +31,8 @@ SUMO starten — Headless (ohne GUI)
 
 Kompilieren & Ausführen (macOS / Linux) — ausgeführt aus dem Projekt-Root
 1. Kompilieren:
-   javac -cp "lib/*:." src/Main.java
+  javac -cp "lib/*" src/*.java 
 2. Starten:
-   java -cp "src:lib/*" Main
+    java -cp "src:lib/*" Main
 
 (Hinweis für Windows: `:` in Classpath durch `;` ersetzen.)

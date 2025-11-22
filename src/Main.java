@@ -1,4 +1,4 @@
-package src;
+
 
 import it.polito.appeal.traci.SumoTraciConnection;
 import java.util.List;
@@ -27,6 +27,7 @@ public class Main {
                     Object vehPos = vehs.get(0).getPosition();
                     System.out.println("Vehicles: " + vehs);
                     System.out.println("Vehicle Position: " + vehPos);
+                    System.out.println("Total Vehicles: " + vehs.size());
                 }
             }
             conn.close();
