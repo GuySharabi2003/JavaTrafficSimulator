@@ -22,6 +22,7 @@ public class Main {
         }
 
         RandomVehicles.randomVehicles(5); // Generate 5 random vehicles
+        //RandomVehicles.randomVehicles(); // Generate random number of vehicles between 10 and 30
 
         String configFile = "sumo/sumo.sumocfg";
         SumoTraciConnection conn = new SumoTraciConnection(sumoBinary, configFile);
