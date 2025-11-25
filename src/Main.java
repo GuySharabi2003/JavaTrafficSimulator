@@ -8,7 +8,7 @@ public class Main {
         String sumoBinary;
 
         if (os.contains("win")) {
-            sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
+            sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
         } else if (os.contains("mac")) {
             sumoBinary = "/opt/homebrew/opt/sumo/bin/sumo-gui";
         } else {
