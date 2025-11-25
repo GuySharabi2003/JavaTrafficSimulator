@@ -1,12 +1,7 @@
-import java.util.List;
-
 import de.tudresden.sumo.objects.SumoStringList;
 import it.polito.appeal.traci.SumoTraciConnection;
 import de.tudresden.sumo.objects.SumoPosition2D;
 import de.tudresden.sumo.objects.SumoNextTLS;
-
-import java.util.ArrayList;
-import java.util.List;
 
 
 /**

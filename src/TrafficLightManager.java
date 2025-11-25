@@ -30,6 +30,4 @@ public class TrafficLightManager {
     public void setPhaseDuration(String tlsId, double duration) throws Exception {
         conn.do_job_set(de.tudresden.sumo.cmd.Trafficlight.setPhaseDuration(tlsId, duration));
     }
-
-
 }

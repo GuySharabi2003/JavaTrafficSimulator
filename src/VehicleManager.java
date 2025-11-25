@@ -21,7 +21,7 @@ public class VehicleManager {
         String[] ids = idsRaw.toString().replaceAll("\\[|\\]|\\s", "").split(",");
         for (String id : ids) {
             if (id.length() > 0) {
-                list.add(new Vehicle(id, conn)); // Deine eigene Klasse!
+                list.add(new Vehicle(id, conn));
             }
         }
         return list;
