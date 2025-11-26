@@ -1,0 +1,122 @@
+classDiagram
+    direction TB
+
+    %% ===== EXTERNE ABHÄNGIGKEITEN (aus libtraci) =====
+    class SumoTraciConnection {
+        <<external>>
+        +runServer() void
+        +runServer(remotePort: int) void
+        +do_timestep() void
+        +do_job_get(cmd: SumoCommand) Object
+        +do_job_set(cmd: SumoCommand) void
+        +close() void
+        +isClosed() boolean
+    }
+
+    class SumoPosition2D {
+        <<external>>
+        +x: double
+        +y: double
+    }
+
+    class SumoNextTLS {
+        <<external>>
+    }
+
+    class SumoStringList {
+        <<external>>
+    }
+
+    %% ===== PROJEKT-KLASSEN =====
+    class Main {
+        +main(args: String[]) void
+    }
+
+    class Vehicle {
+        -id: String
+        -conn: SumoTraciConnection
+        +Vehicle(id: String, conn: SumoTraciConnection)
+        +getId() String
+        +getPosition() SumoPosition2D
+        +getSpeed() double
+        +getAngle() double
+        +getRoadId() String
+        +getLaneId() String
+        +getLaneIndex() int
+        +getRouteID() String
+        +getTypeID() String
+        +getNextTLS() SumoNextTLS
+        +getLength() double
+        +getWidth() double
+        +setSpeed(speed: double) void
+        +setRoute(vehID: String, edgeList: SumoStringList) void
+        +slowDown(decel: double, until: double) void
+        +changeLane(laneIndex: byte, duration: double) void
+        +moveToXY(edgeID: String, lane: int, x: double, y: double, angle: double, keepRoute: byte) void
+    }
+
+    class VehicleManager {
+        -conn: SumoTraciConnection
+        +VehicleManager(conn: SumoTraciConnection)
+        +getVehicles() List~Vehicle~
+        +getVehicle(id: String) Vehicle
+        +getPosition(id: String) SumoPosition2D
+        +getVehicleSpeed(id: String) double
+        +getVehicleRoad(id: String) String
+        +getVehicleLane(id: String) String
+        +getVehicleLaneIndex(id: String) int
+        +getVehicleRoute(id: String) String
+        +getVehicleType(id: String) String
+        +getVehicleLength(id: String) double
+        +getVehicleWidth(id: String) double
+        +getVehicleAngle(id: String) double
+        +setVehicleSpeed(id: String, speed: double) void
+        +slowDownVehicle(id: String, delta: double) void
+        +accelerateVehicle(vehicleId: String, delta: double) void
+        +changeVehicleLane(vehicleId: String, laneIndex: byte, duration: double) void
+        +moveVehicleToXY(vehicleId: String, edgeId: String, lane: int, x: double, y: double, angle: double, keepRoute: boolean) void
+        +setVehicleRoute(vehicleId: String, edgeList: SumoStringList) void
+        +getVehiclesOnRoad(roadId: String) List~Vehicle~
+        +getVehiclesOnLane(roadId: String, laneIndex: int) List~Vehicle~
+        +isVehicleOnRoad(vehicleId: String, roadId: String) boolean
+        +isVehicleOnLane(vehicleId: String, roadId: String, laneIndex: int) boolean
+        +getVehiclesOnRoute(routeId: String) List~Vehicle~
+        +getNextTLS(vehicleId: String) SumoNextTLS
+        +stopAllVehicles() void
+        +rerouteVehicle(vehicleId: String, newRoute: SumoStringList) void
+    }
+
+    class TrafficLightManager {
+        -conn: SumoTraciConnection
+        +TrafficLightManager(conn: SumoTraciConnection)
+        +getAllTrafficLights() List~String~
+        +getCurrentPhase(tlsId: String) String
+        +setPhase(tlsId: String, phaseIndex: int) void
+        +setPhaseDuration(tlsId: String, duration: double) void
+    }
+
+    class RandomVehicles {
+        <<utility>>
+        -vehicleCount: int
+        +randomVehicles() void
+        +randomVehicles(vehicleCount: int) void
+        +wrapFinalFile(rVehicles: String) void
+    }
+
+    %% ===== BEZIEHUNGEN =====
+    Main --> SumoTraciConnection : uses
+    Main --> VehicleManager : creates
+    Main --> TrafficLightManager : creates
+    Main --> RandomVehicles : uses
+    
+    VehicleManager --> SumoTraciConnection : uses
+    VehicleManager --> Vehicle : creates/manages
+    VehicleManager --> SumoPosition2D : returns
+    VehicleManager --> SumoNextTLS : returns
+    
+    Vehicle --> SumoTraciConnection : uses
+    Vehicle --> SumoPosition2D : returns
+    Vehicle --> SumoNextTLS : returns
+    Vehicle --> SumoStringList : uses
+    
+    TrafficLightManager --> SumoTraciConnection : uses

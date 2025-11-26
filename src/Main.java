@@ -1,6 +1,12 @@
+import it.polito.appeal.traci.CloseQuery;
 import it.polito.appeal.traci.SumoTraciConnection;
 import de.tudresden.sumo.objects.SumoNextTLS;
+import de.tudresden.sumo.util.CommandProcessor;
+
 import java.util.List;
+import java.net.Socket;
+import java.io.IOException;
+import java.net.InetSocketAddress;
 
 public class Main {
     public static void main(String[] args) {
@@ -8,12 +14,15 @@ public class Main {
         String sumoBinary;
 
         if (os.contains("win")) {
-            sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
+            sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
         } else if (os.contains("mac")) {
             sumoBinary = "/opt/homebrew/opt/sumo/bin/sumo-gui";
         } else {
             sumoBinary = "/usr/bin/sumo-gui";
         }
+
+        RandomVehicles.randomVehicles(5); // Generate 5 random vehicles
+        //RandomVehicles.randomVehicles(); // Generate random number of vehicles between 10 and 30
 
         String configFile = "sumo/sumo.sumocfg";
         SumoTraciConnection conn = new SumoTraciConnection(sumoBinary, configFile);

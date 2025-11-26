@@ -29,10 +29,16 @@ SUMO starten — Headless (ohne GUI)
 - Falls SUMO nicht im PATH:
   - /opt/homebrew/bin/sumo -c sumo/sumo.sumocfg
 
-Kompilieren & Ausführen (macOS / Linux) — ausgeführt aus dem Projekt-Root
+## Kompilieren & Ausführen
+
+**Windows (PowerShell)**
+1. Kompiliere libtraci und src:
+  javac -d bin (Get-ChildItem -Path libtraci -Filter "*.java" -Recurse).FullName; javac -cp bin -d bin src\*.java
+2. Starten:
+  java -cp bin Main
+
+**macOS / Linux**
 1. Kompilieren:
   javac -cp "lib/*" src/*.java 
 2. Starten:
-    java -cp "src:lib/*" Main
-
-(Hinweis für Windows: `:` in Classpath durch `;` ersetzen.)
+  java -cp "src:lib/*" Main

@@ -1,2 +1,11 @@
-src/Main.class
-src\.vscode
+# Compiled files
+bin/
+
+# IDE
+.vscode/
+*.vscode
+
+# OS
+.DS_Store
+Thumbs.db
+sumo/routes.rou.gen.xml
