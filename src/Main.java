@@ -51,6 +51,7 @@ public class Main {
                 for (Vehicle v : vehicles) {
                     try {
                         String id = v.getId();
+                        /*
                         System.out.println("Vehicle ID: " + id);
                         System.out.println("  Position: " + v.getPosition());
                         System.out.println("  Geschwindigkeit: " + v.getSpeed());
@@ -62,11 +63,18 @@ public class Main {
                         System.out.println("  Länge: " + v.getLength());
                         System.out.println("  Breite: " + v.getWidth());
                         System.out.println("  Winkel: " + v.getAngle());
-
+                        */
                         // NextTLS ausgeben
                         SumoNextTLS next = manager.getNextTLS(id);
                         System.out.println("-------------- Next TLS --------------");
-                        System.out.println(next.toString());
+                        Object raw = conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(id));
+                        System.out.println("RAW NextTLS " + id + ": " + raw);
+
+                        if (next == null || next.toString().isEmpty()) {
+                            System.out.println("No NextTLS info for vehicle " + id);
+                        } else {
+                            System.out.println(next);
+                        }
                         System.out.println("--------------------------------------");
 
                     } catch (Exception ex) {
