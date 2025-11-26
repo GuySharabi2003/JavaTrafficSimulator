@@ -1,44 +1,49 @@
-# Test-Ordner für SUMO + TraCI
+ SUMO + TraCI Java Demo
 
-Kurzbeschreibung
-- Kleines Demo-Projekt, das SUMO via TraCI ansteuert und Fahrzeug-IDs ausliest.
+Description
+- Small demo project controlling SUMO via TraCI from Java. Prints vehicle IDs and basic info; includes simple traffic light queries.
 
-Voraussetzungen
-- SUMO installiert (`sumo`, `sumo-gui`).
-- Java 8+.
-- Benötigte JARs liegen in: `lib/` (z. B. `lib/traas-1.1.jar`). Optional: `libtraci/` enthält Java-Quellen/Packages.
+Requirements
+- SUMO installed (`sumo`, `sumo-gui` available in PATH).
+- Java 8+ (JDK).
+- Libraries:
+  - `lib/` contains required jars (e.g., `traas-1.1.jar`).
+  - Optional: `libtraci/` contains Java sources for TraCI (if you compile them yourself).
 
-Wichtige Dateien (relative Pfade ab dem Ordner `/Users/andrepacholak/Uni/Java`)
-- `src/Main.java` — Beispielprogramm (Entry-Point).
-- `sumo/sumo.sumocfg` — SUMO-Konfigurationsdatei.
-- `sumo/net.net.xml`, `sumo/nodes.nod.xml`, `sumo/edges.edg.xml`, `sumo/routes.rou.xml` — Netz- und Routendaten.
-- `lib/` — benötigte Bibliotheken (z. B. `traas-1.1.jar`).
-- Optional: `libtraci/` — zusätzliche TraCI-Implementierung/Quellen.
+Project layout (relative to `/Users/andrepacholak/Uni/Java`)
+- `src/Main.java` — entry point.
+- `src/*.java` — vehicle and traffic light managers.
+- `sumo/sumo.sumocfg` — SUMO configuration file.
+- `sumo/net.net.xml`, `sumo/nodes.nod.xml`, `sumo/edges.edg.xml`, `sumo/routes.rou.xml` — network and routes.
+- `lib/` — jars.
+- Optional: `libtraci/` — TraCI Java sources.
 
-SUMO starten — GUI
-- Aus dem Projekt-Root starten:
-  - sumo-gui -c sumo/sumo.sumocfg
-- Alternativ ins `sumo/`-Verzeichnis wechseln:
-  - cd sumo
-  - sumo-gui -c sumo.sumocfg
-- Falls SUMO nicht im PATH (macOS Homebrew Beispiel):
-  - /opt/homebrew/bin/sumo-gui -c sumo/sumo.sumocfg
+Run SUMO (GUI)
+- From project root:
+  - Linux/macOS (PATH): `sumo-gui -c sumo/sumo.sumocfg`
+  - macOS (Homebrew path): `/opt/homebrew/bin/sumo-gui -c sumo/sumo.sumocfg`
+  - Windows (if SUMO is in PATH): `sumo-gui -c sumo\sumo.sumocfg`
+  - Windows (full path example): `"C:\Program Files (x86)\Eclipse\Sumo\bin\sumo-gui.exe" -c sumo\sumo.sumocfg`
 
-SUMO starten — Headless (ohne GUI)
-- sumo -c sumo/sumo.sumocfg
-- Falls SUMO nicht im PATH:
-  - /opt/homebrew/bin/sumo -c sumo/sumo.sumocfg
+Run SUMO (headless)
+- Linux/macOS (PATH): `sumo -c sumo/sumo.sumocfg`
+- macOS (Homebrew path): `/opt/homebrew/bin/sumo -c sumo/sumo.sumocfg`
+- Windows (PATH): `sumo -c sumo\sumo.sumocfg`
+- Windows (full path example): `"C:\Program Files (x86)\Eclipse\Sumo\bin\sumo.exe" -c sumo\sumo.sumocfg`
 
-## Kompilieren & Ausführen
+Build and Run the Java app
+
+
+## Build and Run the Java app
 
 **Windows (PowerShell)**
-1. Kompiliere libtraci und src:
+1. Compile libtraci and src:
   javac -d bin (Get-ChildItem -Path libtraci -Filter "*.java" -Recurse).FullName; javac -cp bin -d bin src\*.java
-2. Starten:
+2. Run:
   java -cp bin Main
 
 **macOS / Linux**
-1. Kompilieren:
+1. Compile:
   javac -cp "lib/*" src/*.java 
-2. Starten:
+2. Run:
   java -cp "src:lib/*" Main
