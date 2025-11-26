@@ -1,12 +1,7 @@
-import it.polito.appeal.traci.CloseQuery;
 import it.polito.appeal.traci.SumoTraciConnection;
 import de.tudresden.sumo.objects.SumoNextTLS;
-import de.tudresden.sumo.util.CommandProcessor;
 
 import java.util.List;
-import java.net.Socket;
-import java.io.IOException;
-import java.net.InetSocketAddress;
 
 public class Main {
     public static void main(String[] args) {
