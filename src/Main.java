@@ -5,6 +5,7 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
+        // Select SUMO binary depending on OS
         String os = System.getProperty("os.name").toLowerCase();
         String sumoBinary;
 
@@ -16,17 +17,22 @@ public class Main {
             sumoBinary = "/usr/bin/sumo-gui";
         }
 
-        RandomVehicles.randomVehicles(5); // Generate 5 random vehicles
-        //RandomVehicles.randomVehicles(); // Generate random number of vehicles between 10 and 30
+        // Generate random vehicle routes
+        RandomVehicles.randomVehicles(5);
+        // RandomVehicles.randomVehicles(); // random number of vehicles between 10 and 30
 
         String configFile = "sumo/sumo.sumocfg";
+
+        // Create TraCI connection and managers
         SumoTraciConnection conn = new SumoTraciConnection(sumoBinary, configFile);
         VehicleManager manager = new VehicleManager(conn);
-        TrafficLightManager tlManager = new TrafficLightManager(conn); // TL Manager
+        TrafficLightManager tlManager = new TrafficLightManager(conn);
 
         try {
+            // Start SUMO as server
             conn.runServer();
 
+            // Main simulation loop
             for (int t = 0; t < 100; t++) {
                 try {
                     conn.do_timestep();
@@ -35,7 +41,7 @@ public class Main {
                     break;
                 }
 
-                // --- 1. Traffic Light Manager verwenden ---
+                // Traffic light states
                 List<String> tlsIds = tlManager.getAllTrafficLights();
                 System.out.println("Tick " + t + " | Traffic Lights: " + tlsIds);
 
@@ -44,32 +50,28 @@ public class Main {
                     System.out.println("  TLS " + tlsId + " current phase: " + currentPhase);
                 }
 
-                // --- Fahrzeuge auslesen ---
+                // Vehicles and their state
                 List<Vehicle> vehicles = manager.getVehicles();
                 System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
 
                 for (Vehicle v : vehicles) {
                     try {
                         String id = v.getId();
-                        /*
                         System.out.println("Vehicle ID: " + id);
                         System.out.println("  Position: " + v.getPosition());
-                        System.out.println("  Geschwindigkeit: " + v.getSpeed());
+                        System.out.println("  Speed: " + v.getSpeed());
                         System.out.println("  RoadID: " + v.getRoadId());
                         System.out.println("  LaneID: " + v.getLaneId());
-                        System.out.println("  Lane-Index: " + v.getLaneIndex());
+                        System.out.println("  Lane index: " + v.getLaneIndex());
                         System.out.println("  RouteID: " + v.getRouteID());
                         System.out.println("  Type: " + v.getTypeID());
-                        System.out.println("  Länge: " + v.getLength());
-                        System.out.println("  Breite: " + v.getWidth());
-                        System.out.println("  Winkel: " + v.getAngle());
-                        */
-                        // NextTLS ausgeben
+                        System.out.println("  Length: " + v.getLength());
+                        System.out.println("  Width: " + v.getWidth());
+                        System.out.println("  Angle: " + v.getAngle());
+
+                        // Try to read upcoming traffic light info (known to be empty with current TraaS setup)
                         SumoNextTLS next = manager.getNextTLS(id);
                         System.out.println("-------------- Next TLS --------------");
-                        Object raw = conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(id));
-                        System.out.println("RAW NextTLS " + id + ": " + raw);
-
                         if (next == null || next.toString().isEmpty()) {
                             System.out.println("No NextTLS info for vehicle " + id);
                         } else {
@@ -83,7 +85,7 @@ public class Main {
                     System.out.println("---");
                 }
 
-                // Stoppe alle Fahrzeuge nach Tick 10 (Beispiel)
+                // Example hook to stop all vehicles at a given tick
                 if (t == 10) {
                     for (Vehicle v : vehicles) {
                         // v.setSpeed(0);
@@ -91,12 +93,14 @@ public class Main {
                     System.out.println("All vehicles stopped at tick " + t);
                 }
 
+                // Slow down the loop for visualization
                 Thread.sleep(100);
             }
 
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
+            // Always close TraCI connection
             try {
                 if (conn != null) {
                     conn.close();
