@@ -5,7 +5,7 @@ Description
 
 Requirements
 - SUMO installed (`sumo`, `sumo-gui` available in PATH).
-- Java 8+ (JDK).
+- Java 17+ (JDK).
 - Libraries:
   - `lib/` contains required jars (e.g., `traas-1.1.jar`).
   - Optional: `libtraci/` contains Java sources for TraCI (if you compile them yourself).
