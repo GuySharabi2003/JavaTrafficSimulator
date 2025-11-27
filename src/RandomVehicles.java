@@ -1,61 +1,64 @@
 import java.util.Arrays;
+
 public class RandomVehicles {
 
+    // Counter for how many random vehicles to create
     private static int vehicleCount = 0;
 
-    public static void wrapFinalFile(String rVehicles){
-        String finalFile = """
-<routes>
-    <vType id="car" accel="2.0" decel="4.5" sigma="0.5" length="5.0" width="2.0" maxSpeed="14"/>
-    <route id="r1" edges="A-TL TL-B"/>
-    <route id="r2" edges="C-TL TL-B"/>
-    """ + rVehicles +
-                """
-</routes>""";
-        System.out.println(finalFile);
-
+    // Read base routes file, append generated vehicles, write final file
+    public static void wrapFinalFile(String rVehicles) {
         try {
-            java.nio.file.Path path = java.nio.file.Paths.get("./sumo/routes.rou.gen.xml");
-            java.nio.file.Path parent = path.getParent();
-            if (parent != null) {
-                java.nio.file.Files.createDirectories(parent);
-            }
-            java.nio.file.Files.write(path, finalFile.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (java.io.IOException e) {
+            var inputPath = java.nio.file.Paths.get("./sumo/routes.rou.xml");
+            String content = java.nio.file.Files.readString(inputPath);
+
+            String updatedContent = content.replace("</routes>", "\n" + rVehicles + "</routes>");
+
+            var outputPath = java.nio.file.Paths.get("./sumo/routes.rou.gen.xml");
+            java.nio.file.Files.createDirectories(outputPath.getParent());
+            java.nio.file.Files.writeString(outputPath, updatedContent);
+
+            System.out.println("Generated file saved as: " + outputPath);
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    // Generate a random number of vehicles (10–30)
     public static void randomVehicles() {
         randomVehicles(-1);
     }
 
+    // Generate a fixed or random number of vehicles
     public static void randomVehicles(int vehicleCount) {
-        // When vehicleCount is -1 (standard value), generate a random number of vehicles between 10 and 30
         if (vehicleCount == -1) {
-            RandomVehicles.vehicleCount = (int) (Math.random() * 20) + 10; //random number between 10 and 30
+            RandomVehicles.vehicleCount = (int) (Math.random() * 20) + 10;
         } else {
-            RandomVehicles.vehicleCount = vehicleCount; // Use the provided vehicleCount if given
+            RandomVehicles.vehicleCount = vehicleCount;
         }
 
-        // Generate random departure times for each vehicle
+        // Random depart times between 0 and 99 seconds
         int[] departTime = new int[RandomVehicles.vehicleCount];
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
             departTime[i] = (int) (Math.random() * 100);
         }
 
-        // Sort departure times in ascending order, otherwise no vehicle will be shown until the first departure time in the list
+        // Ensure vehicles depart in chronological order
         Arrays.sort(departTime);
 
-        int rRouteId = ((int) (Math.random() *2) +1); // get random route id 1 or 2
+        StringBuilder vehicles = new StringBuilder();
 
-        //Build vehicles string
-        String vehicles = "";
+        // Create <vehicle> entries that use existing routes r1–r99
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
-            vehicles += "    <vehicle id=\"veh" + i + "\" route=" + "\"r" + rRouteId + "\"" + " type=" + "\"car\" " + "depart=\"" + departTime[i] + "\"/>\n";
+            int rRouteId = (int) (Math.random() * 99) + 1;
+            vehicles.append("    <vehicle id=\"veh")
+                    .append(i)
+                    .append("\" route=\"r")
+                    .append(rRouteId)
+                    .append("\" type=\"car\" depart=\"")
+                    .append(departTime[i])
+                    .append("\"/>\n");
         }
 
-        //generate final file with vehicles
-        wrapFinalFile(vehicles);
+        wrapFinalFile(vehicles.toString());
     }
 }

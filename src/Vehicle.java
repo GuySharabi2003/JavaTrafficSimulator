@@ -3,11 +3,9 @@ import it.polito.appeal.traci.SumoTraciConnection;
 import de.tudresden.sumo.objects.SumoPosition2D;
 import de.tudresden.sumo.objects.SumoNextTLS;
 
-
-/**
- * Wrapper class for a SUMO Vehicle using TraaS API
- */
+/** Wrapper for a single SUMO vehicle using TraaS. */
 public class Vehicle {
+
     private String id;
     private SumoTraciConnection conn;
 
@@ -16,98 +14,108 @@ public class Vehicle {
         this.conn = conn;
     }
 
-    /** Returns the current position as [x, y] */
-    public SumoPosition2D getPosition() throws Exception {
-        return (SumoPosition2D) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getPosition(id));
-    }
-
-    /** Returns the current speed of the vehicle */
-    public double getSpeed() throws Exception {
-        return (Double) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getSpeed(id));
-    }
-
-    /** Returns the vehicle ID */
+    /** Vehicle id as used in SUMO. */
     public String getId() {
         return id;
     }
 
-    /** Returns the angle of the vehicle on the road */
+    /** Current 2D position (x,y). */
+    public SumoPosition2D getPosition() throws Exception {
+        return (SumoPosition2D) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getPosition(id));
+    }
+
+    /** Current speed. */
+    public double getSpeed() throws Exception {
+        return (Double) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getSpeed(id));
+    }
+
+    /** Current heading angle. */
     public double getAngle() throws Exception {
-        return (Double) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getAngle(id));
+        return (Double) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getAngle(id));
     }
 
-    /** Returns the current road ID */
+    /** Current edge id. */
     public String getRoadId() throws Exception {
-        return (String) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getRoadID(id));
+        return (String) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getRoadID(id));
     }
 
-    /** Returns the current lane ID */
+    /** Current lane id. */
     public String getLaneId() throws Exception {
-        return (String) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getLaneID(id));
+        return (String) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getLaneID(id));
     }
 
-    /** Returns the current lane index */
+    /** Current lane index. */
     public int getLaneIndex() throws Exception {
-        return (Integer) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getLaneIndex(id));
+        return (Integer) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getLaneIndex(id));
     }
 
-    /** Returns the route ID */
+    /** Current route id. */
     public String getRouteID() throws Exception {
-        return (String) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getRouteID(id));
+        return (String) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getRouteID(id));
     }
 
-    /** Returns the vehicle type ID */
+    /** Vehicle type id. */
     public String getTypeID() throws Exception {
-        return (String) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getTypeID(id));
+        return (String) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getTypeID(id));
     }
 
+    /** Upcoming traffic light information (currently empty with TraaS + SUMO 1.20). */
     public SumoNextTLS getNextTLS() throws Exception {
-        return (SumoNextTLS) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(id));
+        return (SumoNextTLS) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getNextTLS(id));
     }
 
-
-    /** Returns the vehicle length */
+    /** Vehicle length. */
     public double getLength() throws Exception {
-        return (Double) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getLength(id));
+        return (Double) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getLength(id));
     }
 
-    /** Returns the vehicle width */
+    /** Vehicle width. */
     public double getWidth() throws Exception {
-        return (Double) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getWidth(id));
+        return (Double) conn.do_job_get(
+                de.tudresden.sumo.cmd.Vehicle.getWidth(id));
     }
 
-    /** Sets the vehicle speed */
+    /** Set absolute speed. */
     public void setSpeed(double speed) throws Exception {
-        conn.do_job_set(de.tudresden.sumo.cmd.Vehicle.setSpeed(id, speed));
+        conn.do_job_set(
+                de.tudresden.sumo.cmd.Vehicle.setSpeed(id, speed));
     }
 
-    /** Sets the vehicle route */
+    /** Replace current route with given edge list. */
     public void setRoute(String vehID, SumoStringList edgeList) throws Exception {
-        conn.do_job_set(de.tudresden.sumo.cmd.Vehicle.setRoute(vehID, edgeList));
+        conn.do_job_set(
+                de.tudresden.sumo.cmd.Vehicle.setRoute(vehID, edgeList));
     }
 
-
-    /** Slows down the vehicle by a given deceleration until a certain time */
+    /** Gradually slow down until given simulation time. */
     public void slowDown(double decel, double until) throws Exception {
-        conn.do_job_set(de.tudresden.sumo.cmd.Vehicle.slowDown(id, decel, until));
+        conn.do_job_set(
+                de.tudresden.sumo.cmd.Vehicle.slowDown(id, decel, until));
     }
 
-    /** Changes the vehicle lane */
+    /** Change lane for a given duration. */
     public void changeLane(byte laneIndex, double duration) throws Exception {
-        conn.do_job_set(de.tudresden.sumo.cmd.Vehicle.changeLane(id, laneIndex, duration));
+        conn.do_job_set(
+                de.tudresden.sumo.cmd.Vehicle.changeLane(id, laneIndex, duration));
     }
 
     /**
-     * Moves the vehicle to a specific position on a given edge/lane
-     * @param edgeID Target edge ID
-     * @param lane Target lane index
-     * @param x X-coordinate
-     * @param y Y-coordinate
-     * @param angle Angle of the vehicle
-     * @param keepRoute Whether to keep the original route
+     * Move vehicle to an (x,y) position on a specific edge/lane.
      */
-    public void moveToXY(String edgeID, int lane, double x, double y, double angle, byte keepRoute) throws Exception {
-        conn.do_job_set(de.tudresden.sumo.cmd.Vehicle.moveToXY(id, edgeID, lane, x, y, angle, keepRoute));
+    public void moveToXY(String edgeID, int lane,
+                         double x, double y, double angle, byte keepRoute) throws Exception {
+        conn.do_job_set(
+                de.tudresden.sumo.cmd.Vehicle.moveToXY(id, edgeID, lane, x, y, angle, keepRoute));
     }
 
     @Override

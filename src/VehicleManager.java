@@ -1,4 +1,3 @@
-
 import it.polito.appeal.traci.SumoTraciConnection;
 import java.util.ArrayList;
 import java.util.List;
@@ -6,15 +5,16 @@ import de.tudresden.sumo.objects.SumoStringList;
 import de.tudresden.sumo.objects.SumoPosition2D;
 import de.tudresden.sumo.objects.SumoNextTLS;
 
-
-
 public class VehicleManager {
+
+    // Shared TraCI connection to SUMO
     private SumoTraciConnection conn;
 
     public VehicleManager(SumoTraciConnection conn) {
         this.conn = conn;
     }
 
+    // Return all vehicles currently known by SUMO as wrapper objects
     public List<Vehicle> getVehicles() throws Exception {
         List<Vehicle> list = new ArrayList<>();
         Object idsRaw = conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getIDList());
@@ -27,13 +27,14 @@ public class VehicleManager {
         return list;
     }
 
-    //gib das Vehicle-Objekt zurück
+    // Create a wrapper object for a single vehicle id
     public Vehicle getVehicle(String id) {
         return new Vehicle(id, conn);
     }
 
+    // Convenience wrapper around Vehicle.getPosition()
     public SumoPosition2D getPosition(String id) throws Exception {
-        return (SumoPosition2D) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getPosition(id));
+        return getVehicle(id).getPosition();
     }
 
     public double getVehicleSpeed(String id) throws Exception {
@@ -76,32 +77,39 @@ public class VehicleManager {
         getVehicle(id).setSpeed(speed);
     }
 
+    // Reduce speed by delta but not below zero
     public void slowDownVehicle(String id, double delta) throws Exception {
         Vehicle v = getVehicle(id);
         double currentSpeed = v.getSpeed();
         v.setSpeed(Math.max(0, currentSpeed - delta));
     }
 
+    // Increase speed by delta
     public void accelerateVehicle(String vehicleId, double delta) throws Exception {
         Vehicle v = getVehicle(vehicleId);
         v.setSpeed(v.getSpeed() + delta);
     }
 
+    // Change lane for a given duration
     public void changeVehicleLane(String vehicleId, byte laneIndex, double duration) throws Exception {
         Vehicle v = getVehicle(vehicleId);
         v.changeLane(laneIndex, duration);
     }
 
-    public void moveVehicleToXY(String vehicleId, String edgeId, int lane, double x, double y, double angle, boolean keepRoute) throws Exception {
+    // Move vehicle to absolute XY position
+    public void moveVehicleToXY(String vehicleId, String edgeId, int lane,
+                                double x, double y, double angle, boolean keepRoute) throws Exception {
         Vehicle v = getVehicle(vehicleId);
         byte kr = (byte) (keepRoute ? 1 : 0);
         v.moveToXY(edgeId, lane, x, y, angle, kr);
     }
 
+    // Replace current route with given edge list
     public void setVehicleRoute(String vehicleId, SumoStringList edgeList) throws Exception {
         getVehicle(vehicleId).setRoute(vehicleId, edgeList);
     }
 
+    // Filter all vehicles that are currently on a given edge
     public List<Vehicle> getVehiclesOnRoad(String roadId) throws Exception {
         List<Vehicle> allVehicles = getVehicles();
         List<Vehicle> vehiclesOnRoad = new ArrayList<>();
@@ -113,6 +121,7 @@ public class VehicleManager {
         return vehiclesOnRoad;
     }
 
+    // Filter all vehicles that are on a given edge and lane index
     public List<Vehicle> getVehiclesOnLane(String roadId, int laneIndex) throws Exception {
         List<Vehicle> allVehicles = getVehicles();
         List<Vehicle> vehiclesOnLane = new ArrayList<>();
@@ -123,7 +132,7 @@ public class VehicleManager {
         }
         return vehiclesOnLane;
     }
-    
+
     public boolean isVehicleOnRoad(String vehicleId, String roadId) throws Exception {
         Vehicle v = getVehicle(vehicleId);
         String currentRoad = v.getRoadId();
@@ -134,6 +143,8 @@ public class VehicleManager {
         Vehicle v = getVehicle(vehicleId);
         return roadId.equals(v.getRoadId()) && v.getLaneIndex() == laneIndex;
     }
+
+    // All vehicles whose current route id matches routeId
     public List<Vehicle> getVehiclesOnRoute(String routeId) throws Exception {
         List<Vehicle> allVehicles = getVehicles();
         List<Vehicle> vehiclesOnRoute = new ArrayList<>();
@@ -145,19 +156,20 @@ public class VehicleManager {
         return vehiclesOnRoute;
     }
 
+    // Convenience wrapper around Vehicle.getNextTLS()
     public SumoNextTLS getNextTLS(String vehicleId) throws Exception {
-        return (SumoNextTLS) conn.do_job_get(de.tudresden.sumo.cmd.Vehicle.getNextTLS(vehicleId));
+        return getVehicle(vehicleId).getNextTLS();
     }
 
-
+    // Set speed of all vehicles to zero
     public void stopAllVehicles() throws Exception {
-    for (Vehicle v : getVehicles()) {
-        v.setSpeed(0);
+        for (Vehicle v : getVehicles()) {
+            v.setSpeed(0);
         }
     }
+
+    // Apply a new route to a single vehicle
     public void rerouteVehicle(String vehicleId, SumoStringList newRoute) throws Exception {
         getVehicle(vehicleId).setRoute(vehicleId, newRoute);
     }
-
-
 }
