@@ -10,4 +10,4 @@ bin/
 Thumbs.db
 sumo/routes.rou.gen.xml
 
-*.class
+src/*.class
