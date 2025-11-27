@@ -8,7 +8,7 @@
 - Scrum Master: André Pacholak
 - Backend(TraCI-Integration, Manager-Classes, Simulation-Loop): Daniel Nowotny, André Pacholak
 - Frontend-Design(JavaFX-GUI, Figma → JavaFX, Styling): Kai Tobias, Guy Sharabi
-- Testing/Doku: Guy Sharabi, Kai Tobias
+- Testing/Documentation: Guy Sharabi, Kai Tobias
 
 ## Techstack
 
@@ -32,8 +32,8 @@
   - `javac` / `java`
   - JARs in the `lib/` folder
   - Optional `libtraci` Java sources
--Frontend:
-- `Figma.com`for the Frontend-Design
+- Frontend:
+  - `Figma.com`for the Frontend-Design
 
 ## Timeplan-Milestone1:
 
