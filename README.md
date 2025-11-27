@@ -60,12 +60,12 @@
 
 ## **Windows (PowerShell)**
 1. Compile libtraci and src:
-  javac -d bin (Get-ChildItem -Path libtraci -Filter "*.java" -Recurse).FullName; javac -cp bin -d bin src\*.java
+  `javac -d bin (Get-ChildItem -Path libtraci -Filter "*.java" -Recurse).FullName;javac -cp bin -d bin src\*.java`
 2. Run:
-  java -cp bin Main
+  `java -cp bin Main`
 
 ## **macOS / Linux**
 1. Compile:
-  javac -cp "lib/*" src/*.java 
+  `javac -cp "lib/*" src/*.java`
 2. Run:
-  java -cp "src:lib/*" Main
+  `java -cp "src:lib/*" Main`
