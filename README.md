@@ -35,6 +35,19 @@
 - Frontend:
   - `Figma.com`for the Frontend-Design
 
+- Debugging:
+  - `vscode debugger` to run code step by step
+  - `look up in the documentation` better understand the used resources
+  - `LLM's` Helping to understand errors:
+    
+    prompts
+
+    ```md
+    Hilf mir den folgenden Fehler zu verstehen und schlage mir behebungs strategien vor.
+    ### error
+    <the Java error>
+    ```
+
 ## Timeplan-Milestone1:
 
 
@@ -59,6 +72,8 @@
   - Optional: `libtraci/` contains Java sources for TraCI (if you compile them yourself).
 
 ## Project layout
+*`Disclaimer`*:  An AI tool provided initial suggestions and assistance for the project structure.
+
 - `src/Main.java` — entry point.
 - `src/*.java` — vehicle and traffic light managers.
 - `SumoConfig/sumo.sumocfg` — SUMO configuration file.
