@@ -18,7 +18,7 @@ public class Main {
         }
 
         // Generate random vehicle routes
-        RandomVehicles.randomVehicles(500);
+        RandomVehicles.randomVehicles(100);
         // RandomVehicles.randomVehicles(); // random number of vehicles between 10 and 30
 
         String configFile = "SumoConfig/sumo.sumocfg";
