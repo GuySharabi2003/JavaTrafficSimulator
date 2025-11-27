@@ -1,3 +1,10 @@
+# Java to Mermaid UML Diagram Converter
+# This script parses Java source files in a given project directory, extracts class information,
+# and generates a Mermaid UML class diagram representation.
+# This code was programmed by ChatGPT based on user requirements.
+# The Prompt was: Schreibe einen python code welcher automatiseiert mein Java projekt als mermaid uml diagram abbilded. Der Code soll zuerst eine Liste aller Klassen und ihrer parameter und Funktionen erstellen, dann die beziehunngen erfassen und anschließlich das mmd erzeugen 
+# usage in Terminal: python java_to_mermaid.py
+
 import os
 import re
 from pathlib import Path

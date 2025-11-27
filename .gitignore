@@ -11,3 +11,4 @@ Thumbs.db
 sumo/routes.rou.gen.xml
 
 src/*.class
+SumoConfig/routes.rou.gen.xml
