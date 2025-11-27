@@ -1,23 +1,58 @@
-import java.util.Arrays;
+import java.util.*;
+import javax.xml.parsers.*;
+import org.w3c.dom.*;
 
 public class RandomVehicles {
 
-    // Counter for how many random vehicles to create
+    // Number of random vehicles to create
     private static int vehicleCount = 0;
 
-    // Read base routes file, append generated vehicles, write final file
+    // Cache for route ids found in routes.rou.xml
+    private static List<String> routeIds = new ArrayList<>();
+
+    // Load all route ids from SumoConfig/routes.rou.xml
+    private static void loadRouteIds() {
+        if (!routeIds.isEmpty()) {
+            return;
+        }
+        try {
+            var factory = DocumentBuilderFactory.newInstance();
+            var builder = factory.newDocumentBuilder();
+            var doc = builder.parse("./SumoConfig/routes.rou.xml");
+            NodeList routes = doc.getElementsByTagName("route");
+            for (int i = 0; i < routes.getLength(); i++) {
+                Element r = (Element) routes.item(i);
+                String id = r.getAttribute("id");
+                if (id != null && !id.isEmpty()) {
+                    routeIds.add(id);
+                }
+            }
+            System.out.println("Loaded " + routeIds.size() + " route ids from routes.rou.xml");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Build final routes file: base routes.rou.xml + vType + generated vehicles
     public static void wrapFinalFile(String rVehicles) {
         try {
-            var inputPath = java.nio.file.Paths.get("./sumo/routes.rou.xml");
-            String content = java.nio.file.Files.readString(inputPath);
+            // read base routes (with <route id="rX"...>) from routes.rou.xml
+            var basePath = java.nio.file.Paths.get("./SumoConfig/routes.rou.xml");
+            String base = java.nio.file.Files.readString(basePath);
 
-            String updatedContent = content.replace("</routes>", "\n" + rVehicles + "</routes>");
+            // insert vType + generated vehicles before closing </routes>
+            String insert = """
+    <vType id="car" accel="2.0" decel="4.5" sigma="0.5" length="5.0" width="2.0" maxSpeed="14"/>
+""" + rVehicles;
 
-            var outputPath = java.nio.file.Paths.get("./sumo/routes.rou.gen.xml");
-            java.nio.file.Files.createDirectories(outputPath.getParent());
-            java.nio.file.Files.writeString(outputPath, updatedContent);
+            String finalFile = base.replace("</routes>", insert + "\n</routes>\n");
 
-            System.out.println("Generated file saved as: " + outputPath);
+            var path = java.nio.file.Paths.get("./SumoConfig/routes.rou.gen.xml");
+            java.nio.file.Path parent = path.getParent();
+            if (parent != null) {
+                java.nio.file.Files.createDirectories(parent);
+            }
+            java.nio.file.Files.write(path, finalFile.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -31,29 +66,35 @@ public class RandomVehicles {
     // Generate a fixed or random number of vehicles
     public static void randomVehicles(int vehicleCount) {
         if (vehicleCount == -1) {
-            RandomVehicles.vehicleCount = (int) (Math.random() * 20) + 10;
+            RandomVehicles.vehicleCount = (int) (Math.random() * 20) + 10; // 10–30
         } else {
             RandomVehicles.vehicleCount = vehicleCount;
         }
 
-        // Random depart times between 0 and 99 seconds
+        // load route ids once
+        loadRouteIds();
+        if (routeIds.isEmpty()) {
+            System.err.println("No route ids found in routes.rou.xml");
+            return;
+        }
+
+        // Random depart times between 0 and 99
         int[] departTime = new int[RandomVehicles.vehicleCount];
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
             departTime[i] = (int) (Math.random() * 100);
         }
-
-        // Ensure vehicles depart in chronological order
         Arrays.sort(departTime);
 
         StringBuilder vehicles = new StringBuilder();
+        Random rnd = new Random();
 
-        // Create <vehicle> entries that use existing routes r1–r99
+        // Create <vehicle> elements with random route from list
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
-            int rRouteId = (int) (Math.random() * 99) + 1;
+            String routeId = routeIds.get(rnd.nextInt(routeIds.size()));
             vehicles.append("    <vehicle id=\"veh")
                     .append(i)
-                    .append("\" route=\"r")
-                    .append(rRouteId)
+                    .append("\" route=\"")
+                    .append(routeId)
                     .append("\" type=\"car\" depart=\"")
                     .append(departTime[i])
                     .append("\"/>\n");

@@ -18,10 +18,10 @@ public class Main {
         }
 
         // Generate random vehicle routes
-        RandomVehicles.randomVehicles(5);
+        RandomVehicles.randomVehicles(500);
         // RandomVehicles.randomVehicles(); // random number of vehicles between 10 and 30
 
-        String configFile = "sumo/sumo.sumocfg";
+        String configFile = "SumoConfig/sumo.sumocfg";
 
         // Create TraCI connection and managers
         SumoTraciConnection conn = new SumoTraciConnection(sumoBinary, configFile);
