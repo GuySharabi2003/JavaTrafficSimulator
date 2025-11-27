@@ -5,12 +5,10 @@ classDiagram
     class SumoTraciConnection {
         <<external>>
         +runServer() void
-        +runServer(remotePort: int) void
         +do_timestep() void
         +do_job_get(cmd: SumoCommand) Object
         +do_job_set(cmd: SumoCommand) void
         +close() void
-        +isClosed() boolean
     }
 
     class SumoPosition2D {
@@ -29,7 +27,7 @@ classDiagram
 
     %% ===== PROJEKT-KLASSEN =====
     class Main {
-        +main(args: String[]) void
+        +main(args: String[])$ void
     }
 
     class Vehicle {
@@ -53,6 +51,7 @@ classDiagram
         +slowDown(decel: double, until: double) void
         +changeLane(laneIndex: byte, duration: double) void
         +moveToXY(edgeID: String, lane: int, x: double, y: double, angle: double, keepRoute: byte) void
+        +toString() String
     }
 
     class VehicleManager {
@@ -97,14 +96,14 @@ classDiagram
 
     class RandomVehicles {
         <<utility>>
-        -vehicleCount: int
-        +randomVehicles() void
-        +randomVehicles(vehicleCount: int) void
-        +wrapFinalFile(rVehicles: String) void
+        -vehicleCount$: int
+        +randomVehicles()$ void
+        +randomVehicles(vehicleCount: int)$ void
+        +wrapFinalFile(rVehicles: String)$ void
     }
 
     %% ===== BEZIEHUNGEN =====
-    Main --> SumoTraciConnection : uses
+    Main --> SumoTraciConnection : creates
     Main --> VehicleManager : creates
     Main --> TrafficLightManager : creates
     Main --> RandomVehicles : uses
