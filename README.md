@@ -8,7 +8,7 @@
 - Scrum Master: André Pacholak
 - Backend(TraCI-Integration, Manager-Classes, Simulation-Loop): Daniel Nowotny, André Pacholak
 - Frontend-Design(JavaFX-GUI, Figma → JavaFX, Styling): Kai Tobias, Guy Sharabi
-- Testing/Documentation: Guy Sharabi, Kai Tobias
+- Testing/Documentation: Guy Sharabi, Kai Tobias, Daniel Nowotny
 
 ## Techstack
 
