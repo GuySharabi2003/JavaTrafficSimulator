@@ -105,6 +105,6 @@
 
 ## **macOS / Linux**
 1. Compile:
-  `javac -cp "lib/*" src/*.java`
+  `mvn clean compile`
 2. Run:
-  `java -cp "src:lib/*" Main`
+  `mvn exec:java -Dexec.mainClass=Main`
