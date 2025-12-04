@@ -94,4 +94,4 @@
 1. Compile:
    `mvn clean compile`
 2. Run:
-   `mvn exec:java -Dexec.mainClass=Main`
+   `mvn exec:java`

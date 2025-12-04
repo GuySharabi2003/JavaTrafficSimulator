@@ -1,14 +1,27 @@
+# Maven build output
+target/
+
 # Compiled files
 bin/
+*.class
 
-# IDE
+# IDE / Editor
 .vscode/
 *.vscode
+.idea/
+*.iml
 
 # OS
 .DS_Store
 Thumbs.db
 
-src/*.class
+# Python Bytecode
+__pycache__/
+*.pyc
+
+# Generated SUMO route files
 SumoConfig/routes.rou.gen.xml
 */routes.rou.gen.xml
+
+# Logs / temp
+*.log

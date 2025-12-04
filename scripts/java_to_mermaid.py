@@ -326,14 +326,14 @@ class MermaidGenerator:
 
 def main():
     """Main function to orchestrate the conversion"""
-    # Get project path from user or use current directory
-    project_path = r"d:\Documents\Uni\UAS\5.Semester\java\java project-1"
-    
+    # Projektpfad dynamisch: aktuelles Arbeitsverzeichnis (Root des Maven-Projekts)
+    project_path = os.getcwd()
+
     print("=" * 60)
     print("Java to Mermaid UML Diagram Generator")
     print("=" * 60)
     print(f"\nProject path: {project_path}\n")
-    
+
     # Step 1: Parse Java files
     print("[1/4] Parsing Java files...")
     parser = JavaParser(project_path)
@@ -342,7 +342,7 @@ def main():
     for class_name in sorted(parser.classes.keys()):
         java_class = parser.classes[class_name]
         print(f"      - {class_name}: {len(java_class.fields)} fields, {len(java_class.methods)} methods")
-    
+
     # Step 2: Extract relationships
     print("\n[2/4] Extracting relationships...")
     extractor = RelationshipExtractor(parser.classes)
@@ -350,20 +350,24 @@ def main():
     print(f"      Found {len(set(relationships))} unique relationships")
     for source, target, rel_type in sorted(set(relationships)):
         print(f"      - {source} --> {target} ({rel_type})")
-    
+
     # Step 3: Generate Mermaid diagram
     print("\n[3/4] Generating Mermaid diagram...")
     generator = MermaidGenerator(parser.classes, relationships)
-    
-    # Step 4: Save to file
+
+    # Step 4: Save to file in UmlDiagram folder at project root
     print("\n[4/4] Saving diagram...")
-    output_path = os.path.join(project_path, "classUML_auto.mmd")
+
+    uml_dir = os.path.join(project_path, "UmlDiagram")
+    os.makedirs(uml_dir, exist_ok=True)  # Ordner anlegen, falls er nicht existiert
+
+    output_path = os.path.join(uml_dir, "classUML_auto.mmd")
     generator.save_to_file(output_path)
-    
+
     print("\n" + "=" * 60)
     print("Conversion completed successfully!")
     print("=" * 60)
-    
+
     # Display generated diagram preview
     print("\nGenerated Mermaid diagram (first 50 lines):")
     print("-" * 60)
