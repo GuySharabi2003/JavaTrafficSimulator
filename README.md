@@ -1,14 +1,8 @@
- # SUMO + TraCI Java Demo
+# SUMO + TraCI Java Demo
 
 ## Description
 - Small demo project controlling SUMO via TraCI from Java. Prints vehicle IDs and basic info; includes simple traffic light queries.
-- We will migrate our project to libtracijni for the next milestone, since TraaS and TraCI4J are no longer maintained and the SUMO documentation recommends using the official libtraci Java bindings instead.
-
-## Team
-- Scrum Master: André Pacholak
-- Backend(TraCI-Integration, Manager-Classes, Simulation-Loop): Daniel Nowotny, André Pacholak
-- Frontend-Design(JavaFX-GUI, Figma → JavaFX, Styling): Kai Tobias, Guy Sharabi
-- Testing/Documentation: Guy Sharabi, Kai Tobias, Daniel Nowotny
+- We **migrated our project to libtracijni / libtraci** (official SUMO Java bindings), since TraaS and TraCI4J are no longer maintained and the SUMO documentation recommends using the official bindings instead.
 
 ## Techstack
 
@@ -19,19 +13,18 @@
   - `*.edg.xml`
   - `routes.rou.xml`
   - `sumo.sumocfg`
-- TraaS as the Java TraCI client using:
-  - `it.polito.appeal.traci.SumoTraciConnection`
-  - `de.tudresden.sumo.objects.*`
+- ~~TraaS as the Java TraCI client using:~~
+- Libtraci Java bindings from SUMO (`libtraci-*.jar` + `libtracijni` native lib), accessed via:
+  - `de.dlr.sumo.*` / `de.tudresden.sumo.*` (depending on version)
 - Custom wrapper/manager classes:
   - `Main` – entry point
   - `Vehicle`
   - `VehicleManager`
   - `TrafficLightManager`
   - `RandomVehicles`
-- Build and run via CLI using:
-  - `javac` / `java`
-  - JARs in the `lib/` folder
-  - Optional `libtraci` Java sources
+- Build and run via **Maven** using:
+  - `mvn clean compile`
+  - `mvn exec:java -Dexec.mainClass=Main`
 - Frontend:
   - `Figma.com`for the Frontend-Design
 
@@ -68,18 +61,18 @@
 - SUMO installed (`sumo`, `sumo-gui` available in PATH).
 - Java 17+ (JDK).
 - Libraries:
-  - `lib/` contains required jars (e.g., `traas-1.1.jar`).
-  - Optional: `libtraci/` contains Java sources for TraCI (if you compile them yourself).
+  - ~~`lib/` contains required jars (e.g., `traas-1.1.jar`).~~
+  - `libtraci-<version>.jar` from the SUMO installation installed into the local Maven repository.
+  - Native `libtracijni` available in `$SUMO_HOME/bin` (configured via `java.library.path`).
 
 ## Project layout
 *`Disclaimer`*:  An AI tool provided initial suggestions and assistance for the project structure.
 
-- `src/Main.java` — entry point.
-- `src/*.java` — vehicle and traffic light managers.
+- `src/main/java/Main.java` — entry point.
+- `src/main/java/*.java` — vehicle and traffic light managers.
 - `SumoConfig/sumo.sumocfg` — SUMO configuration file.
 - `SumoConfig/net.net.xml`, `SumoConfig/nodes.nod.xml`, `SumoConfig/edges.edg.xml`, `SumoConfig/routes.rou.xml` — network and routes.
-- `lib/` — jars.
-- Optional: `libtraci/` — TraCI Java sources.
+- Optional: `lib/` — additional jars (not needed for libtraci).
 
 ## Run SUMO (GUI)
 - From project root:
@@ -97,14 +90,8 @@
 
 # Build and Run the Java app
 
-## **Windows (PowerShell)**
-1. Compile libtraci and src:
-  `javac -d bin (Get-ChildItem -Path libtraci -Filter "*.java" -Recurse).FullName;javac -cp bin -d bin src\*.java`
-2. Run:
-  `java -cp bin Main`
-
-## **macOS / Linux**
+## All platforms (Maven)
 1. Compile:
-  `mvn clean compile`
+   `mvn clean compile`
 2. Run:
-  `mvn exec:java -Dexec.mainClass=Main`
+   `mvn exec:java -Dexec.mainClass=Main`
