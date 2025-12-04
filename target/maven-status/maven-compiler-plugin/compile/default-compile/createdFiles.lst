@@ -1,7 +1,9 @@
 de/tudresden/sumo/objects/SumoPosition3D.class
+sim/manager/StatisticsManager.class
 it/polito/appeal/traci/SumoTraciConnection$StreamLogger.class
 de/tudresden/sumo/util/Observable.class
 de/tudresden/sumo/objects/SumoBestLanes$SumoBestLane.class
+sim/manager/TrafficLightManager.class
 de/tudresden/sumo/cmd/Trafficlight.class
 de/tudresden/sumo/objects/SumoLeader.class
 de/tudresden/ws/container/SumoRoadPosition.class
@@ -10,7 +12,6 @@ de/tudresden/ws/container/SumoNextTLS.class
 de/tudresden/sumo/util/Observer.class
 de/tudresden/sumo/cmd/Polygon.class
 de/tudresden/sumo/objects/SumoLink.class
-VehicleManager.class
 de/tudresden/sumo/objects/SumoGeometry.class
 de/tudresden/sumo/subscription/Subscription.class
 de/tudresden/sumo/cmd/Edge.class
@@ -46,12 +47,12 @@ de/tudresden/sumo/objects/SumoBestLanes.class
 de/tudresden/sumo/objects/SumoPosition2D.class
 de/tudresden/ws/container/SumoPosition3D.class
 de/tudresden/sumo/cmd/Vehicletype.class
-TrafficLightManager.class
 it/polito/appeal/traci/protocol/ResponseMessage.class
 de/tudresden/sumo/cmd/Lanearea.class
 de/tudresden/ws/container/SumoVehicleSignal.class
 it/polito/appeal/traci/protocol/Command.class
 it/polito/appeal/traci/TraCIException$UnexpectedResponse.class
+sim/manager/VehicleManager.class
 de/tudresden/sumo/cmd/Vehicle.class
 de/tudresden/sumo/objects/SumoStopFlags.class
 Main.class
@@ -62,6 +63,8 @@ de/tudresden/sumo/objects/SumoVehicleSignalState.class
 it/polito/appeal/traci/SumoTraciConnection.class
 de/tudresden/sumo/subscription/ResponseType.class
 de/tudresden/ws/container/SumoBestLanes.class
+sim/core/SimulationController.class
+sim/model/SimTrafficLight.class
 de/tudresden/ws/container/SumoTLSPhase.class
 de/tudresden/ws/container/SumoLeader.class
 de/tudresden/sumo/subscription/ContextSubscription.class
@@ -74,11 +77,11 @@ de/tudresden/ws/container/SumoColor.class
 de/tudresden/sumo/cmd/Poi.class
 de/tudresden/sumo/util/CommandProcessor.class
 it/polito/appeal/traci/TraCIException$UnexpectedDatatype.class
+sim/model/SimVehicle.class
 it/polito/appeal/traci/CloseQuery.class
 de/tudresden/ws/container/SumoTLSProgram.class
 de/tudresden/sumo/objects/SumoLinkList.class
 de/tudresden/sumo/objects/SumoColor.class
-SimVehicle.class
 de/tudresden/sumo/objects/SumoBoundingBox.class
 de/tudresden/sumo/objects/SumoStringList.class
 de/tudresden/sumo/objects/SumoTLSController.class

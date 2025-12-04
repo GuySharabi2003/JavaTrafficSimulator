@@ -1,9 +1,9 @@
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/subscription/SubscriptionContext.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/cmd/Lane.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoColor.java
-/Users/andrepacholak/Uni/java%20project/src/main/java/SimVehicle.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoTLSController.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoStringList.java
+/Users/andrepacholak/Uni/java%20project/src/main/java/sim/manager/StatisticsManager.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/it/polito/appeal/traci/CloseQuery.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoLink.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/it/polito/appeal/traci/protocol/RequestMessage.java
@@ -11,6 +11,7 @@
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoRoadPosition.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/subscription/ResponseType.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoBestLanes.java
+/Users/andrepacholak/Uni/java%20project/src/main/java/sim/model/SimVehicle.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/cmd/Gui.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoVehicleData.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoBoundingBox.java
@@ -24,6 +25,8 @@
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/config/Constants.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoBestLanes.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/util/CommandProcessor.java
+/Users/andrepacholak/Uni/java%20project/src/main/java/sim/core/SimulationController.java
+/Users/andrepacholak/Uni/java%20project/src/main/java/sim/model/SimTrafficLight.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/util/Query.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/util/Observer.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/it/polito/appeal/traci/protocol/ResponseContainer.java
@@ -34,6 +37,7 @@
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoStopFlags.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/cmd/Trafficlight.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoStage.java
+/Users/andrepacholak/Uni/java%20project/src/main/java/sim/manager/TrafficLightManager.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/it/polito/appeal/traci/SumoTraciConnection.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/subscription/SubscribtionVariable.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoLinkList.java
@@ -62,14 +66,12 @@
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoTLSPhase.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoNextTLS.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/subscription/ContextSubscription.java
-/Users/andrepacholak/Uni/java%20project/src/main/java/TrafficLightManager.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/util/StringList.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoPosition3D.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/util/Observable.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoGeometry.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoPosition2D.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoTLSProgram.java
-/Users/andrepacholak/Uni/java%20project/src/main/java/VehicleManager.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/cmd/Edge.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/ws/container/SumoTLSController.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoLink.java
@@ -77,6 +79,7 @@
 /Users/andrepacholak/Uni/java%20project/src/main/java/Main.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoObject.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/subscription/Subscription.java
+/Users/andrepacholak/Uni/java%20project/src/main/java/sim/manager/VehicleManager.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/cmd/Polygon.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/objects/SumoPrimitive.java
 /Users/andrepacholak/Uni/java%20project/src/main/java/de/tudresden/sumo/cmd/Multientryexit.java
