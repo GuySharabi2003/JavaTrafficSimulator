@@ -27,6 +27,7 @@
 
   <build>
     <plugins>
+      <!-- Java-Compiler -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -37,18 +38,42 @@
         </configuration>
       </plugin>
 
+      <!-- Java starten (Main) -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.1.0</version>
         <configuration>
           <mainClass>Main</mainClass>
-          <!-- WICHTIG: libtraci-JAR beim Lauf explizit in den Classpath -->
           <additionalClasspathElements>
             <additionalClasspathElement>${project.basedir}/libs/libtraci-1.25.0.jar</additionalClasspathElement>
           </additionalClasspathElements>
         </configuration>
       </plugin>
+
+      <!-- Python-Script java_to_mermaid.py beim package-Lifecycle ausführen -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.1.0</version>
+        <executions>
+          <execution>
+            <id>generate-mermaid-uml</id>
+            <phase>package</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <executable>python3</executable>
+              <workingDirectory>${project.basedir}</workingDirectory>
+              <arguments>
+                <argument>scripts/java_to_mermaid.py</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
     </plugins>
   </build>
 </project>
