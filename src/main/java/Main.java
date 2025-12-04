@@ -4,7 +4,12 @@ import org.eclipse.sumo.libtraci.Vehicle;
 
 public class Main {
     public static void main(String[] args) {
-        System.load("/Users/andrepacholak/Uni/java%20project/lib/libtracijni.jnilib");
+        // relativer Pfad: basiert auf dem Projekt-Root (working directory)
+        String baseDir = System.getProperty("user.dir");
+        String libPath = baseDir + "/lib/libtracijni.jnilib";
+        System.load(libPath);
+
+        System.out.println("JNI loaded from: " + libPath);
         System.out.println("JNI loaded, starting SUMO...");
 
         StringVector cmd = new StringVector(new String[] {
