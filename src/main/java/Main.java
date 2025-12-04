@@ -27,12 +27,13 @@ public class Main {
         // 4) SUMO-Konfiguration (nutzt routes.rou.gen.xml, siehe SumoConfig/sumo.sumocfg)
         String configFile = "SumoConfig/sumo.sumocfg";
 
-        // 5) Libtraci-Command
-        StringVector cmd = new StringVector(new String[] {
-                sumoBinary,
-                "-c", configFile,
-                "--step-length", "1.0"
-        });
+        // 5) Libtraci-Command als StringVector (WICHTIG: kein String hier)
+        StringVector cmd = new StringVector();
+        cmd.add(sumoBinary);
+        cmd.add("-c");
+        cmd.add(configFile);
+        cmd.add("--step-length");
+        cmd.add("1.0");
 
         // 6) Eigene Manager (nutzen intern org.eclipse.sumo.libtraci.*)
         VehicleManager vehicleManager = new VehicleManager();
@@ -85,7 +86,7 @@ public class Main {
                 if (t == 10) {
                     for (SimVehicle v : vehicles) {
                         try {
-                            v.setSpeed(0.0);
+                            //v.setSpeed(0.0);
                         } catch (Exception ex) {
                             System.out.println("  Could not stop vehicle " + v.getId() + ": " + ex.getMessage());
                         }

@@ -1,7 +1,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
+
   <groupId>org.example</groupId>
   <artifactId>sumo-traci-demo</artifactId>
   <version>1.0-SNAPSHOT</version>
@@ -9,67 +11,44 @@
   <properties>
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
   <dependencies>
-    <!-- Libtraci Java bindings from SUMO installation -->
+    <!-- Libtraci JAR lokal aus libs/ einbinden -->
     <dependency>
       <groupId>de.dlr.sumo</groupId>
       <artifactId>libtraci</artifactId>
       <version>1.25.0</version>
+      <scope>system</scope>
+      <systemPath>${project.basedir}/libs/libtraci-1.25.0.jar</systemPath>
     </dependency>
   </dependencies>
 
   <build>
     <plugins>
-      <!-- Java 17 -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.10.1</version>
         <configuration>
           <release>17</release>
+          <encoding>UTF-8</encoding>
         </configuration>
       </plugin>
 
-      <!-- Exec Maven Plugin: Java starten + Python UML-Generator ausführen -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.1.0</version>
-
-        <!-- Standard-Konfiguration für mvn exec:java -->
         <configuration>
           <mainClass>Main</mainClass>
-          <!-- java.library.path ist optional, da du System.load(...) verwendest;
-               kann aber hier bleiben, schadet nicht -->
-          <systemProperties>
-            <systemProperty>
-              <key>java.library.path</key>
-              <value>${project.basedir}/lib</value>
-            </systemProperty>
-          </systemProperties>
+          <!-- WICHTIG: libtraci-JAR beim Lauf explizit in den Classpath -->
+          <additionalClasspathElements>
+            <additionalClasspathElement>${project.basedir}/libs/libtraci-1.25.0.jar</additionalClasspathElement>
+          </additionalClasspathElements>
         </configuration>
-
-        <!-- Zusätzliche Execution: Python-Skript beim compile ausführen -->
-        <executions>
-          <execution>
-            <id>generate-mermaid-diagram</id>
-            <phase>compile</phase>
-            <goals>
-              <goal>exec</goal>
-            </goals>
-            <configuration>
-              <executable>python3</executable>
-              <workingDirectory>${project.basedir}</workingDirectory>
-              <arguments>
-                <argument>${project.basedir}/scripts/java_to_mermaid.py</argument>
-              </arguments>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
-
     </plugins>
   </build>
 </project>
