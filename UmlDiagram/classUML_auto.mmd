@@ -6,10 +6,6 @@ classDiagram
         <<external>>
     }
 
-    class SumoNextTLS {
-        <<external>>
-    }
-
     class SumoPosition2D {
         <<external>>
     }
@@ -156,7 +152,15 @@ classDiagram
     class Main {
         ~baseDir$: String
         ~libPath$: String
+        ~os$: String
+        ~sumoBinary$: String
+        ~configFile$: String
         ~cmd$: StringVector
+        ~vehicleManager$: VehicleManager
+        ~tlManager$: TrafficLightManager
+        ~simTime$: double
+        ~tlsIds$: var
+        ~vehicles$: var
         +main$(args: String[]) void
     }
 
@@ -290,6 +294,22 @@ classDiagram
         +add$(routeID: String, edges: SumoStringList) SumoCommand
     }
 
+    class SimVehicle {
+        +getId() String
+        +getSpeed() double
+        +getRoadId() String
+        +getLaneId() String
+        +getLaneIndex() int
+        +getRouteID() String
+        +getTypeID() String
+        +getLength() double
+        +getWidth() double
+        +getAngle() double
+        +getPosition() String
+        +setSpeed(speed: double) void
+        +toString() String
+    }
+
     class Simulation {
         +convert2D$(edgeID: String, pos: double, laneIndex: byte, toGeo: String) SumoCommand
         +convert3D$(edgeID: String, pos: double, laneIndex: byte, toGeo: String) SumoCommand
@@ -387,12 +407,8 @@ classDiagram
     }
 
     class TrafficLightManager {
-        ~tlsList$: List<String>
-        ~tlsList$: return
         +getAllTrafficLights() List<String>
         +getCurrentPhase(tlsId: String) String
-        +setPhase(tlsId: String, phaseIndex: int) void
-        +setPhaseDuration(tlsId: String, duration: double) void
     }
 
     class Trafficlight {
@@ -550,31 +566,7 @@ classDiagram
     }
 
     class VehicleManager {
-        +getVehicles() List<Vehicle>
-        +getVehicle(id: String) Vehicle
-        +getPosition(id: String) SumoPosition2D
-        +getVehicleSpeed(id: String) double
-        +getVehicleRoad(id: String) String
-        +getVehicleLane(id: String) String
-        +getVehicleLaneIndex(id: String) int
-        +getVehicleRoute(id: String) String
-        +getVehicleType(id: String) String
-        +getVehicleLength(id: String) double
-        +getVehicleWidth(id: String) double
-        +getVehicleAngle(id: String) double
-        +setVehicleSpeed(id: String, speed: double) void
-        +slowDownVehicle(id: String, delta: double) void
-        +accelerateVehicle(vehicleId: String, delta: double) void
-        +changeVehicleLane(vehicleId: String, laneIndex: byte, duration: double) void
-        +setVehicleRoute(vehicleId: String, edgeList: SumoStringList) void
-        +getVehiclesOnRoad(roadId: String) List<Vehicle>
-        +getVehiclesOnLane(roadId: String, laneIndex: int) List<Vehicle>
-        +isVehicleOnRoad(vehicleId: String, roadId: String) boolean
-        +isVehicleOnLane(vehicleId: String, roadId: String, laneIndex: int) boolean
-        +getVehiclesOnRoute(routeId: String) List<Vehicle>
-        +getNextTLS(vehicleId: String) SumoNextTLS
-        +stopAllVehicles() void
-        +rerouteVehicle(vehicleId: String, newRoute: SumoStringList) void
+        +getVehicles() List<SimVehicle>
     }
 
     class Vehicletype {
@@ -640,7 +632,8 @@ classDiagram
     Lanearea --> Constants : uses
     Lanearea --> SumoCommand : uses
     Main --> Simulation : uses
-    Main --> Vehicle : uses
+    Main --> TrafficLightManager : uses
+    Main --> VehicleManager : uses
     Multientryexit --> Constants : uses
     Multientryexit --> SumoCommand : uses
     Observable --> SubscriptionObject : uses
@@ -658,6 +651,7 @@ classDiagram
     Route --> Constants : uses
     Route --> SumoCommand : uses
     Route --> SumoStringList : uses
+    SimVehicle --> Vehicle : uses
     Simulation --> Constants : uses
     Simulation --> SumoCommand : uses
     Simulation --> SumoPosition2D : uses
@@ -667,15 +661,11 @@ classDiagram
     SumoCommand --> SumoPosition2D : uses
     SumoCommand --> SumoStringList : uses
     SumoTraciConnection --> SumoCommand : uses
-    TrafficLightManager --> SumoTraciConnection : uses
     Trafficlight --> Constants : uses
     Trafficlight --> SumoCommand : uses
     Vehicle --> Constants : uses
     Vehicle --> SumoCommand : uses
     Vehicle --> SumoStringList : uses
-    VehicleManager --> SumoNextTLS : uses
-    VehicleManager --> SumoPosition2D : uses
-    VehicleManager --> SumoStringList : uses
-    VehicleManager --> SumoTraciConnection : uses
+    VehicleManager --> Vehicle : uses
     Vehicletype --> Constants : uses
     Vehicletype --> SumoCommand : uses

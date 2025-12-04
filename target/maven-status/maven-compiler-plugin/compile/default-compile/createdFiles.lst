@@ -1,7 +1,6 @@
 de/tudresden/sumo/objects/SumoPosition3D.class
 it/polito/appeal/traci/SumoTraciConnection$StreamLogger.class
 de/tudresden/sumo/util/Observable.class
-Vehicle.class
 de/tudresden/sumo/objects/SumoBestLanes$SumoBestLane.class
 de/tudresden/sumo/cmd/Trafficlight.class
 de/tudresden/sumo/objects/SumoLeader.class
@@ -79,6 +78,7 @@ it/polito/appeal/traci/CloseQuery.class
 de/tudresden/ws/container/SumoTLSProgram.class
 de/tudresden/sumo/objects/SumoLinkList.class
 de/tudresden/sumo/objects/SumoColor.class
+SimVehicle.class
 de/tudresden/sumo/objects/SumoBoundingBox.class
 de/tudresden/sumo/objects/SumoStringList.class
 de/tudresden/sumo/objects/SumoTLSController.class

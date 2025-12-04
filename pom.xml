@@ -32,13 +32,17 @@
         </configuration>
       </plugin>
 
-      <!-- App starten -->
+      <!-- Exec Maven Plugin: Java starten + Python UML-Generator ausführen -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.1.0</version>
+
+        <!-- Standard-Konfiguration für mvn exec:java -->
         <configuration>
           <mainClass>Main</mainClass>
+          <!-- java.library.path ist optional, da du System.load(...) verwendest;
+               kann aber hier bleiben, schadet nicht -->
           <systemProperties>
             <systemProperty>
               <key>java.library.path</key>
@@ -46,13 +50,8 @@
             </systemProperty>
           </systemProperties>
         </configuration>
-      </plugin>
 
-      <!-- Python-Skript automatisch nach compile ausführen -->
-      <plugin>
-        <groupId>org.codehaus.mojo</groupId>
-        <artifactId>exec-maven-plugin</artifactId>
-        <version>3.1.0</version>
+        <!-- Zusätzliche Execution: Python-Skript beim compile ausführen -->
         <executions>
           <execution>
             <id>generate-mermaid-diagram</id>
@@ -61,12 +60,10 @@
               <goal>exec</goal>
             </goals>
             <configuration>
-              <!-- Pfad zum Python -->
               <executable>python3</executable>
               <workingDirectory>${project.basedir}</workingDirectory>
               <arguments>
                 <argument>${project.basedir}/scripts/java_to_mermaid.py</argument>
-                <!-- ggf. weitere Argumente anhängen -->
               </arguments>
             </configuration>
           </execution>
