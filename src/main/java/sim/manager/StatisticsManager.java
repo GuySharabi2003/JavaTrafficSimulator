@@ -51,4 +51,39 @@ public class StatisticsManager {
         }
         return sum / vehicles.size();
     }
+
+    /**
+     * Computes the highest speed among all vehicles in the current step.
+     *
+     * @return highest speed [m/s], or 0.0 if there are no vehicles
+     */
+    public double getHighestSpeed() {
+        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        double highestSpeed = 0.0;
+        for (SimVehicle v : vehicles) {
+            if (v.getSpeed() > highestSpeed) {
+                highestSpeed = v.getSpeed();
+            }
+        }
+        return highestSpeed;
+    }
+
+    /**
+     * Finds the vehicle with the highest speed in the current step.
+     *
+     * @return the fastest vehicle, or null if there are no vehicles
+     */
+    public SimVehicle getFastestVehicle() {
+        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        double highestSpeed = 0.0;
+        SimVehicle fastestVehicle = null;
+        for (SimVehicle v : vehicles) {
+            if (v.getSpeed() > highestSpeed) {
+                highestSpeed = v.getSpeed();
+                fastestVehicle = v;
+            }
+        }
+        return fastestVehicle;
+    }
+ 
 }
