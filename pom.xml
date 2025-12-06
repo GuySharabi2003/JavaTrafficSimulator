@@ -23,6 +23,23 @@
       <scope>system</scope>
       <systemPath>${project.basedir}/libs/libtraci-1.25.0.jar</systemPath>
     </dependency>
+
+    <!-- JavaFX Dependencies -->
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-controls</artifactId>
+      <version>21.0.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-fxml</artifactId>
+      <version>21.0.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-graphics</artifactId>
+      <version>21.0.1</version>
+    </dependency>
   </dependencies>
 
   <build>
@@ -35,6 +52,16 @@
         <configuration>
           <release>17</release>
           <encoding>UTF-8</encoding>
+        </configuration>
+      </plugin>
+
+      <!-- JavaFX Maven Plugin -->
+      <plugin>
+        <groupId>org.openjfx</groupId>
+        <artifactId>javafx-maven-plugin</artifactId>
+        <version>0.0.8</version>
+        <configuration>
+          <mainClass>SimulationGUI</mainClass>
         </configuration>
       </plugin>
 
