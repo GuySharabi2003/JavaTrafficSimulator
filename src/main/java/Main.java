@@ -1,8 +1,8 @@
 import org.eclipse.sumo.libtraci.StringVector;
 
 import sim.core.SimulationController;
-import sim.manager.VehicleManager;
 import sim.manager.TrafficLightManager;
+import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
 /**
@@ -11,39 +11,50 @@ import sim.model.SimVehicle;
  */
 public class Main {
     public static void main(String[] args) {
-        String baseDir = System.getProperty("user.dir");
-        String libPath = baseDir + "/lib/libtracijni.jnilib";
-        System.load(libPath);
-
-        String os = System.getProperty("os.name").toLowerCase();
-        String envBinary = System.getenv("SUMO_BINARY");
-        String sumoBinary;
-
-        if (envBinary != null && !envBinary.isBlank()) {
-            sumoBinary = envBinary;
-        } else if (os.contains("win")) {
-            sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
-        } else if (os.contains("mac")) {
-            sumoBinary = "/opt/homebrew/bin/sumo-gui";
-        } else {
-            sumoBinary = "sumo-gui";
-        }
-
-        RandomVehicles.randomVehicles(100);
-        String configFile = "SumoConfig/sumo.sumocfg";
-
-        StringVector cmd = new StringVector();
-        cmd.add(sumoBinary);
-        cmd.add("-c");
-        cmd.add(configFile);
-        cmd.add("--step-length");
-        cmd.add("1.0");
-
-        SimulationController controller = new SimulationController();
-        VehicleManager vehicleManager = controller.getVehicleManager();
-        TrafficLightManager tlManager = controller.getTrafficLightManager();
-
         try {
+            String baseDir = System.getProperty("user.dir");
+            String os = System.getProperty("os.name").toLowerCase();
+
+            // Native library auswählen
+            String libPath;
+            if (os.contains("win")) {
+                libPath = baseDir + "\\lib\\libtracijni.dll"; // Windows DLL
+            } else if (os.contains("mac")) {
+                libPath = baseDir + "/lib/libtracijni.jnilib"; // macOS
+            } else { // Linux
+                libPath = baseDir + "/lib/libtracijni.so"; 
+            }
+
+            System.load(libPath); // Native Library laden
+
+            // SUMO Binary auswählen
+            String envBinary = System.getenv("SUMO_BINARY");
+            String sumoBinary;
+            if (envBinary != null && !envBinary.isBlank()) {
+                sumoBinary = envBinary;
+            } else if (os.contains("win")) {
+                sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
+            } else if (os.contains("mac")) {
+                sumoBinary = "/opt/homebrew/bin/sumo-gui";
+            } else {
+                sumoBinary = "sumo-gui";
+            }
+
+            // Zufällige Fahrzeuge erzeugen
+            RandomVehicles.randomVehicles(100);
+            String configFile = "SumoConfig/sumo.sumocfg";
+
+            StringVector cmd = new StringVector();
+            cmd.add(sumoBinary);
+            cmd.add("-c");
+            cmd.add(configFile);
+            cmd.add("--step-length");
+            cmd.add("1.0");
+
+            SimulationController controller = new SimulationController();
+            VehicleManager vehicleManager = controller.getVehicleManager();
+            TrafficLightManager tlManager = controller.getTrafficLightManager();
+
             controller.start(cmd);
 
             for (int t = 0; t < 100; t++) {
@@ -69,14 +80,19 @@ public class Main {
                     System.out.println("  Length: " + v.getLength());
                     System.out.println("  Width: " + v.getWidth());
                     System.out.println("  Angle: " + v.getAngle());
-                    System.out.println("  RouteID: " + v.getRouteID());                }
+                    System.out.println("  RouteID: " + v.getRouteID());
+                }
 
                 Thread.sleep(100);
             }
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
-            controller.stop();
+            // Stopp der Simulation, falls gestartet
+            try {
+                SimulationController controller = new SimulationController();
+                controller.stop();
+            } catch (Exception ignored) {}
         }
     }
 }
