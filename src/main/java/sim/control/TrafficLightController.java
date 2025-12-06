@@ -12,6 +12,7 @@ import org.eclipse.sumo.libtraci.TraCILogicVector;
 import org.eclipse.sumo.libtraci.TraCIPhase;
 import org.eclipse.sumo.libtraci.TraCIPhaseVector;
 
+import sim.config.SimConfig;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
@@ -20,21 +21,17 @@ public class TrafficLightController {
 
     private final TrafficLightManager tlManager;
     private final VehicleManager vehicleManager;
+    private final SimConfig config;
 
     private final Map<String, Integer> phaseDurationTicks = new HashMap<>();
     private final Map<String, Integer> currentPhaseIndex = new HashMap<>();
 
-    // Basis-Parameter (für große Netze etwas „lockerere“ Schwellen)
-    private final int minGreenTicks = 10;
-    private final int maxGreenTicks = 60;
-    private final int hysteresis = 2;            // Vorsprung an Queue, bevor gewechselt wird
-    private final int maxRedTicks = 200;         // maximale Rotzeit pro Phase (Überlaufschutz)
-    private final double maxQueueDistance = 150.0;
-    private final double queueSpeedThreshold = 3.0;
-
-    public TrafficLightController(TrafficLightManager tlManager, VehicleManager vehicleManager) {
+    public TrafficLightController(TrafficLightManager tlManager,
+                                  VehicleManager vehicleManager,
+                                  SimConfig config) {
         this.tlManager = tlManager;
         this.vehicleManager = vehicleManager;
+        this.config = config;
     }
 
     public void update() {
@@ -84,7 +81,10 @@ public class TrafficLightController {
                         + " queues=" + phaseQueues);
 
                 // 0. Notfall: wenn ein Emergency-Fahrzeug zu einer Phase gehört -> dahin wechseln
-                if (emergencyPresent && emergencyPhase != current && duration >= minGreenTicks) {
+                if (config.isEmergencyPriorityEnabled()
+                        && emergencyPresent
+                        && emergencyPhase != current
+                        && duration >= config.getMinGreenTicks()) {
                     tlManager.setPhase(tlsId, emergencyPhase);
                     currentPhaseIndex.put(tlsId, emergencyPhase);
                     phaseDurationTicks.put(tlsId, 0);
@@ -95,12 +95,12 @@ public class TrafficLightController {
                 }
 
                 // 1. Mindestgrün einhalten
-                if (duration < minGreenTicks) {
+                if (duration < config.getMinGreenTicks()) {
                     continue;
                 }
 
                 // 2. MaxRot-Schutz
-                if (duration >= maxRedTicks) {
+                if (duration >= config.getMaxRedTicks()) {
                     int forcedPhase = bestPhase;
                     tlManager.setPhase(tlsId, forcedPhase);
                     currentPhaseIndex.put(tlsId, forcedPhase);
@@ -112,12 +112,12 @@ public class TrafficLightController {
                 }
 
                 // 3. Wenn aktuelle Phase die größte Queue hat und noch unter maxGreen -> bleiben
-                if (current == bestPhase && duration < maxGreenTicks) {
+                if (current == bestPhase && duration < config.getMaxGreenTicks()) {
                     continue;
                 }
 
                 // 4. Hysterese: nur wechseln, wenn Bestphase deutlich mehr Queue hat
-                if (bestQueue >= currentQueue + hysteresis || duration >= maxGreenTicks) {
+                if (bestQueue >= currentQueue + config.getHysteresis() || duration >= config.getMaxGreenTicks()) {
                     if (bestPhase != current) {
                         tlManager.setPhase(tlsId, bestPhase);
                         currentPhaseIndex.put(tlsId, bestPhase);
@@ -217,12 +217,12 @@ public class TrafficLightController {
             // Distanz nur grob über nextTlsInfo filtern (optional)
             String tlsInfo = v.getNextTlsInfo();
             double dist = extractDistance(tlsInfo);
-            if (dist >= 0 && dist > maxQueueDistance) {
+            if (dist >= 0 && dist > config.getMaxQueueDistance()) {
                 continue;
             }
 
             // Fahrzeug ist langsam/stehend -> Teil der Queue
-            if (v.getSpeed() < queueSpeedThreshold) {
+            if (v.getSpeed() < config.getQueueSpeedThreshold()) {
                 info.queueLength++;
             }
 
