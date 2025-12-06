@@ -114,13 +114,6 @@ public class StatisticsManager {
         return vehicles.subList(0, Math.min(n, vehicles.size()));
     }
 
-    public List<SimVehicle> getNVehiclesWithLowestSpeed(int n) {
-        List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
-        vehicles.sort((a, b) -> Double.compare(a.getSpeed(), b.getSpeed()));
-        return vehicles.subList(0, Math.min(n, vehicles.size()));
-    }
-
-
 
     // ------- Lane Statistics ----------
 
@@ -129,18 +122,18 @@ public class StatisticsManager {
     }
 
     public Map<String, Integer> getVehicleCountsPerLane() {
-    Map<String, Integer> vehicleCounts = new HashMap<>();
-    
-    StringVector laneIds = Lane.getIDList();
-    for (int i = 0; i < laneIds.size(); i++) {
-        String laneId = laneIds.get(i);
-        int count = Lane.getLastStepVehicleNumber(laneId);
-        if (count > 0) {
-            vehicleCounts.put(laneId, count);
+        Map<String, Integer> vehicleCounts = new HashMap<>();
+        
+        StringVector laneIds = Lane.getIDList();
+        for (int i = 0; i < laneIds.size(); i++) {
+            String laneId = laneIds.get(i);
+            int count = Lane.getLastStepVehicleNumber(laneId);
+            if (count > 0) {
+                vehicleCounts.put(laneId, count);
+            }
         }
-    }
     
-    return vehicleCounts;
+        return vehicleCounts;
     }
 
 
@@ -181,6 +174,23 @@ public class StatisticsManager {
         }
     
         return vehicleCounts;
+    }
+
+
+
+    public Map<String, Integer> getCongestionHotspots(int threshold) {
+        Map<String, Integer> congestionSpots = new HashMap<>();
+        
+        StringVector edgeIds = Edge.getIDList();
+        for (int i = 0; i < edgeIds.size(); i++) {
+            String edgeId = edgeIds.get(i);
+            int count = Edge.getLastStepVehicleNumber(edgeId);
+            if (count >= threshold) {
+                congestionSpots.put(edgeId, count);
+            }
+        }
+        
+        return congestionSpots;
     }
 
     public Map<String, Integer> getAverageSpeedByEdge(){
@@ -237,10 +247,86 @@ public class StatisticsManager {
 
 
 
+    // ---- Emission Statistics ----
+    public double getTotalCO2Emission() {
+        double totalCO2 = 0.0;
+        
+        StringVector edgeIds = Edge.getIDList();     
+        for (int i = 0; i < edgeIds.size(); i++) {
+            totalCO2 += Edge.getCO2Emission(edgeIds.get(i));
+        }
+        
+        return totalCO2;
+    }
+
+    public double getTotalNoiseEmission() {
+        double totalNoise = 0.0;
+        
+        StringVector edgeIds = Edge.getIDList();     
+        for (int i = 0; i < edgeIds.size(); i++) {
+            totalNoise += Edge.getNoiseEmission(edgeIds.get(i));
+        }
+        
+        return totalNoise;
+    }
+
+    public Map<String, Double> getCO2EmissionPerEdge() {
+        Map<String, Double> co2Emissions = new HashMap<>();
+        
+        StringVector edgeIds = Edge.getIDList();     
+        for (int i = 0; i < edgeIds.size(); i++) {
+            String edgeId = edgeIds.get(i);
+            double co2 = Edge.getCO2Emission(edgeId);
+            co2Emissions.put(edgeId, co2);
+        }
+        
+        return co2Emissions;
+    }
+
+    public Map<String, Double> getNoiseEmissionPerEdge() {
+        Map<String, Double> noiseEmissions = new HashMap<>();
+        
+        StringVector edgeIds = Edge.getIDList();     
+        for (int i = 0; i < edgeIds.size(); i++) {
+            String edgeId = edgeIds.get(i);
+            double noise = Edge.getNoiseEmission(edgeId);
+            noiseEmissions.put(edgeId, noise);
+        }
+        
+        return noiseEmissions;
+    }
+
+    public Map<String, Double> getTopNEdgesByCO2Emission(int N) {
+        Map<String, Double> co2Emissions = getCO2EmissionPerEdge();
+        
+        List<Map.Entry<String, Double>> list = new ArrayList<>(co2Emissions.entrySet());
+        list.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        
+        Map<String, Double> result = new LinkedHashMap<>();
+        for (int i = 0; i < N && i < list.size(); i++) {
+            var entry = list.get(i);
+            result.put(entry.getKey(), entry.getValue());
+        }
+        
+        return result;
+    }
 
 
+    public Map<String, Double> getTopNEdgesByNoiseEmission(int N) {
+        Map<String, Double> noiseEmissions = getNoiseEmissionPerEdge();
+        
+        List<Map.Entry<String, Double>> list = new ArrayList<>(noiseEmissions.entrySet());
+        list.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        
+        Map<String, Double> result = new LinkedHashMap<>();
+        for (int i = 0; i < N && i < list.size(); i++) {
+            var entry = list.get(i);
+            result.put(entry.getKey(), entry.getValue());
+        }
+        
+        return result;
+    }
 
-
-
+    
 
 }
