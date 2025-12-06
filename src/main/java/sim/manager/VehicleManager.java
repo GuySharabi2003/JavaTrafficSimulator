@@ -71,16 +71,12 @@ public class VehicleManager {
      * @param routeId Route-ID, die im SUMO-Szenario existiert
      * @param depart  Abfahrtszeit in Sekunden (aktuelle SimTime oder später)
      */
-    public void addLiveVehicle(String vehId, String routeId, double depart) {
-        // PSEUDOCODE – AN DEINEN WRAPPER ANPASSEN!
-        // Beispiel, wenn du direkt TraCI verwendest:
-        // traci.vehicle.add(vehId, routeId, depart, "car"); // type = "car" oder dein Typ
-        String typeId = "car";
-        String departStr = Double.toString(depart);  // oder String.valueOf(depart)
+    public void addLiveVehicle(String vehId, String routeId, String typeId, double depart) {
+        String departStr = Double.toString(depart);
 
         Vehicle.add(vehId, routeId, typeId, departStr);
 
-        System.out.println("Live-Fahrzeug angelegt: " + vehId
-                + " auf Route " + routeId + " (depart=" + depart + ")");
-        }
+        System.out.println("Live vehicle added: " + vehId
+                + " on route " + routeId + " (depart=" + depart + ", type=" + typeId + ")");
+    }
 }

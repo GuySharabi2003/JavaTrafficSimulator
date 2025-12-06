@@ -4,33 +4,33 @@ import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.Vehicle;
 
 /**
- * Kapselt Routing-Funktionen über TraCI (Simulation.findRoute).
+ * Encapsulates routing functions over TraCI (Simulation.findRoute).
  */
 public class RouteManager {
 
     /**
-     * Berechnet eine Route zwischen zwei Edges und setzt sie für ein bestehendes Fahrzeug.
+     * Calculates a route between two edges and assigns it to an existing vehicle.
      *
-     * @param vehId    Fahrzeug-ID in SUMO
-     * @param fromEdge Start-Edge-ID
-     * @param toEdge   Ziel-Edge-ID
-     * @param vType    Fahrzeugtyp (z.B. "car")
+     * @param vehId    Vehicle ID in SUMO
+     * @param fromEdge Start edge ID
+     * @param toEdge   Destination edge ID
+     * @param vType    Vehicle type (e.g., "car")
      */
     public void assignRouteToVehicle(String vehId,
                                      String fromEdge,
                                      String toEdge,
                                      String vType) throws Exception {
-        // Route über TraCI berechnen
+        // Calculate route via TraCI
         var result = Simulation.findRoute(fromEdge, toEdge, vType);
         var edges = result.getEdges();
 
         if (edges == null || edges.isEmpty()) {
-            System.err.println("Keine Route von " + fromEdge + " nach " + toEdge + " gefunden.");
+            System.err.println("No route from " + fromEdge + " to " + toEdge + " found.");
             return;
         }
 
-        // Berechnete Route direkt auf das Fahrzeug anwenden
+        // Apply calculated route directly to the vehicle
         Vehicle.setRoute(vehId, edges);
-        System.out.println("Neue Route für " + vehId + ": " + edges);
+        System.out.println("New route for " + vehId + ": " + edges);
     }
 }

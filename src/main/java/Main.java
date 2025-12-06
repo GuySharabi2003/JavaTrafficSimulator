@@ -5,6 +5,10 @@ import sim.manager.TrafficLightManager;
 import sim.manager.RouteManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
+import sim.manager.EdgeManager;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 public class Main {
@@ -54,7 +58,7 @@ public class Main {
             VehicleManager vehicleManager = controller.getVehicleManager();
             TrafficLightManager tlManager = controller.getTrafficLightManager();
             RouteManager routeManager = new RouteManager();
-
+            EdgeManager edgeManager = new EdgeManager();
 
             controller.start(cmd);
 
@@ -70,10 +74,26 @@ public class Main {
                     for (int i = 0; i < count; i++) {
                         RandomVehicles.spawnLiveVehicle(controller, vehicleManager, routeId, i);
                     }
-                } **/
+                } **/ 
+                List<String> edges = edgeManager.getAllNormalEdges();
+                System.out.println(edges);
+                String fromEdge = edges.get((int)(Math.random() * edges.size()));
+                String toEdge = edges.get((int)(Math.random() * edges.size()));
+                double r = Math.random();
+                String typeId;
 
-                String fromEdge = "A0B0";   // Start-Straße aus GUI
-                String toEdge   = "C3D3";   // Ziel-Straße aus GUI
+                if (r < 0.55) {
+                    typeId = "car";        // 55%
+                } else if (r < 0.70) {
+                    typeId = "bus";        // 15%
+                } else if (r < 0.85) {
+                    typeId = "truck";      // 15%
+                } else if (r < 0.95) {
+                    typeId = "taxi";       // 10%
+                } else {
+                    typeId = "emergency";  // 5%
+                }
+
                 int count = 10;
 
                 for (int i = 0; i < count; i++) {
@@ -82,7 +102,8 @@ public class Main {
                                             routeManager,
                                             fromEdge,
                                             toEdge,
-                                            i);
+                                            i,
+                                            typeId);
                 }
 
                 var tlsIds = tlManager.getAllTrafficLights();

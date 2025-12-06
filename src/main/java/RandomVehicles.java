@@ -45,9 +45,7 @@ public class RandomVehicles {
             String base = java.nio.file.Files.readString(basePath);
 
             // insert vType + generated vehicles before closing </routes>
-            String insert = """
-    <vType id="car" accel="2.0" decel="4.5" sigma="0.5" length="5.0" width="2.0" maxSpeed="14"/>
-""" + rVehicles;
+            String insert = rVehicles;
 
             String finalFile = base.replace("</routes>", insert + "\n</routes>\n");
 
@@ -123,25 +121,31 @@ public class RandomVehicles {
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;   // minimal in der Zukunft
 
-        vehicleManager.addLiveVehicle(vehId, routeId, depart);
+        String typeId = "car";   // oder randomTypeId();
+
+        vehicleManager.addLiveVehicle(vehId, "r0", typeId, depart);
     }
 
     public static void spawnLiveVehicleWithRouting(SimulationController controller,
-                                                VehicleManager vehicleManager,
-                                                RouteManager routeManager,
-                                                String fromEdge,
-                                                String toEdge,
-                                                int index) throws Exception {
-
+                                               VehicleManager vehicleManager,
+                                               RouteManager routeManager,
+                                               String fromEdge,
+                                               String toEdge,
+                                               int index,
+                                               String typeId) {
         String vehId = "liveVeh_" + System.currentTimeMillis() + "_" + index;
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
-        // Fahrzeug mit irgendeiner gültigen RouteId anlegen (z.B. r0)
-        vehicleManager.addLiveVehicle(vehId, "r0", depart);
+        String routeId = "r0";
 
-        // Danach Route per findRoute berechnen und setzen
-        routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, "car");
+        vehicleManager.addLiveVehicle(vehId, routeId, typeId, depart);
+
+        try {
+            routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
+        } catch (Exception e) {
+            System.err.println("Failed to assign route for " + vehId + ": " + e.getMessage());
+        }
     }
 
 }
