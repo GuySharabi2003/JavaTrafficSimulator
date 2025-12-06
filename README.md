@@ -99,7 +99,10 @@ You can override this by setting the environment variable `SUMO_BINARY`:
 
 - Windows (PowerShell):
 
-  ```powershell
+  ```
+  [System.Environment]::SetEnvironmentVariable("SUMO_BINARY","C:\Users\User\Downloads\sumo-win64-1.25.0\sumo-1.25.0\bin\sumo-gui.exe","User")
+  
+  powershell
   $env:SUMO_BINARY = "C:\Path\to\sumo-gui.exe"
   mvn exec:java
   ```
