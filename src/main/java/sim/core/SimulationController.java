@@ -3,16 +3,19 @@ package sim.core;
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
 
-import sim.manager.VehicleManager;
-import sim.manager.TrafficLightManager;
-import sim.manager.StatisticsManager;
 import sim.manager.EdgeManager;
 import sim.manager.RouteManager;
+<<<<<<< HEAD
 import sim.control.InterfaceTrafficLightController;
 import sim.control.TrafficLightController;
 import sim.control.RoundRobinTrafficLightController;
 import sim.control.RandomTrafficLightController;
 import sim.config.SimConfig;
+=======
+import sim.manager.StatisticsManager;
+import sim.manager.TrafficLightManager;
+import sim.manager.VehicleManager;
+>>>>>>> 0985da1 (Bugfixes for StatisticsManager)
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.

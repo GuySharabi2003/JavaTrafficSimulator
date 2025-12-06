@@ -1,6 +1,19 @@
+<<<<<<< HEAD
 package sim;
 
 import java.util.List;
+=======
+import java.util.List;
+
+import org.eclipse.sumo.libtraci.StringVector;
+
+import sim.core.SimulationController;
+import sim.manager.EdgeManager;
+import sim.manager.RouteManager;
+import sim.manager.StatisticsManager;
+import sim.manager.TrafficLightManager;
+import sim.manager.VehicleManager;
+>>>>>>> 0985da1 (Bugfixes for StatisticsManager)
 
 import org.eclipse.sumo.libtraci.StringVector;
 
@@ -42,6 +55,7 @@ public class Main {
 
             RandomVehicles.randomVehicles(config.getInitialRandomVehicles());
 
+<<<<<<< HEAD
             StringVector cmd = buildSumoCommand(config, sumoBinary);
 
             controller = new SimulationController(
@@ -49,6 +63,38 @@ public class Main {
                     new VehicleManager(),
                     config
             );
+=======
+            // SUMO Binary auswählen
+            String envBinary = System.getenv("SUMO_BINARY");
+            String sumoBinary;
+            if (envBinary != null && !envBinary.isBlank()) {
+                sumoBinary = envBinary;
+            } else if (os.contains("win")) {
+                sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
+            } else if (os.contains("mac")) {
+                sumoBinary = "/opt/homebrew/bin/sumo-gui";
+            } else {
+                sumoBinary = "sumo-gui";
+            }
+
+            // Zufällige Fahrzeuge erzeugen
+            RandomVehicles.randomVehicles(100);
+            String configFile = "SumoConfig/sumo.sumocfg";
+
+            StringVector cmd = new StringVector();
+            cmd.add("\"" + sumoBinary + "\"");            
+            cmd.add("-c");
+            cmd.add(configFile);
+            cmd.add("--step-length");
+            cmd.add("1.0");
+
+            controller = new SimulationController();
+            VehicleManager vehicleManager = controller.getVehicleManager();
+            TrafficLightManager tlManager = controller.getTrafficLightManager();
+            RouteManager routeManager = controller.getRouteManager();
+            EdgeManager edgeManager = controller.getEdgeManager();
+            StatisticsManager statsManager = controller.getStatisticsManager();
+>>>>>>> 0985da1 (Bugfixes for StatisticsManager)
 
             controller.start(cmd);
 
@@ -103,6 +149,50 @@ public class Main {
                 }
 
                 double simTime = controller.getStatisticsManager().getCurrentTime();
+<<<<<<< HEAD
+=======
+
+                controller.getStatisticsManager().recordAverageSpeed();
+
+                if (t % 10 == 0) {
+                    // ----- Speed Statistics -----
+                    double currentAvg = statsManager.getAverageSpeed();
+                    double avg10 = statsManager.getAverageSpeedOverTime(10);
+                    System.out.println("=== Speed Stats (Tick " + t + ") ===");
+                    System.out.println("  Current avg: " + String.format("%.2f", currentAvg) + " m/s");
+                    System.out.println("  Last 10 steps avg: " + String.format("%.2f", avg10) + " m/s");
+                
+                    // ----- Edge Statistics -----
+                    var topEdges = statsManager.getTopNEdgesByVehicleCount(5);
+                    System.out.println("\n=== Top 5 Edges by Vehicle Count ===");
+                    for (var entry : topEdges.entrySet()) {
+                    System.out.println("  " + entry.getKey() + ": " + entry.getValue() + " vehicles");
+                    }
+                
+                    // ----- Lane Statistics ----
+                    var topLanes = statsManager.getTopNLanesByVehicleCount(3);
+                    System.out.println("\n=== Top 3 Lanes by Vehicle Count ===");
+                    for (var entry : topLanes.entrySet()) {
+                        System.out.println("  " + entry.getKey() + ": " + entry.getValue() + " vehicles");
+                    }
+                    System.out.println("\n");
+                }
+
+                /** 
+                if (t % 50 == 0) {
+                    String routeId = "r10";          // existierende Route-ID aus .rou(.gen).xml
+                    int count = 20;                   // später: GUI-Variable
+                    for (int i = 0; i < count; i++) {
+                        RandomVehicles.spawnLiveVehicle(controller, vehicleManager, routeId, i);
+                    }
+                } **/ 
+                List<String> edges = edgeManager.getAllNormalEdges();
+                System.out.println(edges);
+                String fromEdge = edges.get((int)(Math.random() * edges.size()));
+                String toEdge = edges.get((int)(Math.random() * edges.size()));
+                double r = Math.random();
+                String typeId;
+>>>>>>> 0985da1 (Bugfixes for StatisticsManager)
 
                 logTrafficLights(tlManager, config, t, simTime);
                 logVehicles(vehicleManager, config, t);
@@ -131,6 +221,7 @@ public class Main {
     // Logging
     // ---------------------------------------------------------
 
+<<<<<<< HEAD
     /**
      * Logs the current state of all traffic lights if enabled in the config.
      *
@@ -178,12 +269,19 @@ public class Main {
         if (config.isLogVehicleDetails()) {
             for (SimVehicle v : vehicles) {
                 try {
+=======
+                var vehicles = vehicleManager.getVehicles();
+                System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
+                /* 
+                for (SimVehicle v : vehicles) {
+>>>>>>> 0985da1 (Bugfixes for StatisticsManager)
                     System.out.println("Vehicle ID: " + v.getId());
                     System.out.println("  Speed: " + v.getSpeed());
                     System.out.println("  RoadID: " + v.getRoadId());
                 } catch (Exception ex) {
                     System.out.println("  Error for vehicle " + v.getId() + ": " + ex.getMessage());
                 }
+<<<<<<< HEAD
                 System.out.println("---");
             }
 
@@ -196,6 +294,14 @@ public class Main {
 
             if (slow > 0) {
                 System.out.println("Slow vehicles (<3 m/s) this tick: " + slow);
+=======
+                */
+
+
+                
+                t++;                // Tick erhöhen
+                Thread.sleep(100);  // Realzeit-Takt
+>>>>>>> 0985da1 (Bugfixes for StatisticsManager)
             }
         }
     }
