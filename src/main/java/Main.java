@@ -1,36 +1,34 @@
 import org.eclipse.sumo.libtraci.StringVector;
 
+import sim.control.TrafficLightController;
 import sim.core.SimulationController;
 import sim.manager.TrafficLightManager;
 import sim.manager.RouteManager;
 import sim.manager.VehicleManager;
-import sim.model.SimVehicle;
 import sim.manager.EdgeManager;
+import sim.model.SimVehicle;
 
-import java.util.ArrayList;
 import java.util.List;
-
 
 public class Main {
     public static void main(String[] args) {
-        SimulationController controller = null;   // Controller außerhalb von try
+        SimulationController controller = null;
         try {
             String baseDir = System.getProperty("user.dir");
             String os = System.getProperty("os.name").toLowerCase();
 
-            // Native library auswählen
+            // Native libtraci-JNI laden
             String libPath;
             if (os.contains("win")) {
-                libPath = baseDir + "\\lib\\libtracijni.dll"; // Windows DLL
+                libPath = baseDir + "\\lib\\libtracijni.dll";
             } else if (os.contains("mac")) {
-                libPath = baseDir + "/lib/libtracijni.jnilib"; // macOS
-            } else { // Linux
+                libPath = baseDir + "/lib/libtracijni.jnilib";
+            } else {
                 libPath = baseDir + "/lib/libtracijni.so";
             }
+            System.load(libPath);
 
-            System.load(libPath); // Native Library laden
-
-            // SUMO Binary auswählen
+            // SUMO-Binary bestimmen
             String envBinary = System.getenv("SUMO_BINARY");
             String sumoBinary;
             if (envBinary != null && !envBinary.isBlank()) {
@@ -43,12 +41,13 @@ public class Main {
                 sumoBinary = "sumo-gui";
             }
 
-            // Zufällige Fahrzeuge erzeugen
+            // Zufällige Startfahrzeuge erzeugen
             RandomVehicles.randomVehicles(100);
+
             String configFile = "SumoConfig/sumo.sumocfg";
 
             StringVector cmd = new StringVector();
-            cmd.add(sumoBinary);          // kein zusätzliches "..."
+            cmd.add(sumoBinary);
             cmd.add("-c");
             cmd.add(configFile);
             cmd.add("--step-length");
@@ -60,62 +59,63 @@ public class Main {
             RouteManager routeManager = controller.getRouteManager();
             EdgeManager edgeManager = controller.getEdgeManager();
 
+            // Neuer Ampel-Controller
+            TrafficLightController tlController =
+                    new TrafficLightController(tlManager, vehicleManager);
+
             controller.start(cmd);
 
-            long t = 0;   // Tick-Zähler
+            long t = 0;
 
             while (controller.isRunning()) {
                 controller.step();
                 double simTime = controller.getStatisticsManager().getCurrentTime();
-                /** 
-                if (t % 50 == 0) {
-                    String routeId = "r10";          // existierende Route-ID aus .rou(.gen).xml
-                    int count = 20;                   // später: GUI-Variable
-                    for (int i = 0; i < count; i++) {
-                        RandomVehicles.spawnLiveVehicle(controller, vehicleManager, routeId, i);
-                    }
-                } **/ 
+
+                // Live-Injection mit Routing + Fahrzeugtypen
                 List<String> edges = edgeManager.getAllNormalEdges();
-                System.out.println(edges);
-                String fromEdge = edges.get((int)(Math.random() * edges.size()));
-                String toEdge = edges.get((int)(Math.random() * edges.size()));
+                String fromEdge = edges.get((int) (Math.random() * edges.size()));
+                String toEdge = edges.get((int) (Math.random() * edges.size()));
+
                 double r = Math.random();
                 String typeId;
-
                 if (r < 0.55) {
-                    typeId = "car";        // 55%
+                    typeId = "car";        // 55 %
                 } else if (r < 0.70) {
-                    typeId = "bus";        // 15%
+                    typeId = "bus";        // 15 %
                 } else if (r < 0.85) {
-                    typeId = "truck";      // 15%
+                    typeId = "truck";      // 15 %
                 } else if (r < 0.95) {
-                    typeId = "taxi";       // 10%
+                    typeId = "taxi";       // 10 %
                 } else {
-                    typeId = "emergency";  // 5%
+                    typeId = "emergency";  // 5 %
                 }
 
-                int count = 10;
-
+                int count = 5;
                 for (int i = 0; i < count; i++) {
-                    RandomVehicles.spawnLiveVehicleWithRouting(controller,
-                                            vehicleManager,
-                                            routeManager,
-                                            fromEdge,
-                                            toEdge,
-                                            i,
-                                            typeId);
+                    RandomVehicles.spawnLiveVehicleWithRouting(
+                            controller,
+                            vehicleManager,
+                            routeManager,
+                            fromEdge,
+                            toEdge,
+                            i,
+                            typeId
+                    );
                 }
 
+                // Ampelsteuerung pro Tick
+                tlController.update();
+
+                // Logging TLS
                 var tlsIds = tlManager.getAllTrafficLights();
                 System.out.println("Tick " + t + " (t=" + simTime + "s) | TLS: " + tlsIds);
-
                 for (String tlsId : tlsIds) {
                     System.out.println("TLS " + tlsId + " phase: " + tlManager.getCurrentPhase(tlsId));
                 }
-
+                /*
+                // Logging Fahrzeuge
                 var vehicles = vehicleManager.getVehicles();
                 System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
-
                 for (SimVehicle v : vehicles) {
                     System.out.println("Vehicle ID: " + v.getId());
                     System.out.println("  Speed: " + v.getSpeed());
@@ -127,15 +127,13 @@ public class Main {
                     System.out.println("  Angle: " + v.getAngle());
                     System.out.println("  RouteID: " + v.getRouteID());
                     System.out.println("  NextTLS: " + v.getNextTlsInfo());
-                }
-
-                t++;                // Tick erhöhen
-                Thread.sleep(100);  // Realzeit-Takt
+                } */
+                t++;
+                Thread.sleep(200);
             }
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
-            // Stopp der Simulation, falls gestartet
             try {
                 if (controller != null && controller.isRunning()) {
                     controller.stop();
