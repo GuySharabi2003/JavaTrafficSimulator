@@ -6,6 +6,8 @@ import java.util.List;
 import org.eclipse.sumo.libtraci.StringVector;
 import org.eclipse.sumo.libtraci.TraCIPosition;
 import org.eclipse.sumo.libtraci.Vehicle;
+import org.eclipse.sumo.libtraci.TraCINextTLSData;
+import org.eclipse.sumo.libtraci.TraCINextTLSVector;
 
 import sim.model.SimVehicle;
 
@@ -42,6 +44,24 @@ public class VehicleManager {
                 double width = Vehicle.getWidth(id);
                 double angle = Vehicle.getAngle(id);
 
+                // Optional: information about the next traffic light for this vehicle
+                String nextTlsInfo = null;
+                try {
+                    TraCINextTLSVector tlsVec = Vehicle.getNextTLS(id);
+                    if (tlsVec != null && tlsVec.size() > 0) {
+                        TraCINextTLSData first = tlsVec.get(0);
+                        String tlsId = first.getId();
+                        double dist = first.getDist();
+                        char state = first.getState();
+                        int tlIndex = first.getTlIndex();
+
+                        nextTlsInfo = String.format("tls=%s index=%d dist=%.1f state=%c",
+                                tlsId, tlIndex, dist, state);
+                    }
+                } catch (Exception e) {
+                    // If TLS data is not available for this vehicle, just leave nextTlsInfo as null
+                }
+
                 SimVehicle v = new SimVehicle(
                         id,
                         x,
@@ -54,7 +74,8 @@ public class VehicleManager {
                         typeId,
                         length,
                         width,
-                        angle
+                        angle,
+                        nextTlsInfo
                 );
                 result.add(v);
             } catch (Exception e) {
@@ -78,5 +99,31 @@ public class VehicleManager {
 
         System.out.println("Live vehicle added: " + vehId
                 + " on route " + routeId + " (depart=" + depart + ", type=" + typeId + ")");
+    }
+
+    /**
+     * Returns the next TLS information for a given vehicle.
+     *
+     * @param id the ID of the vehicle
+     * @return the next TLS information (e.g., "TLS in 12.3m, state=G")
+     */
+    public String getNextTLSInfo(String id) {
+        String nextTlsInfo = null;
+        try {
+            TraCINextTLSVector tlsVec = Vehicle.getNextTLS(id);
+            if (tlsVec != null && tlsVec.size() > 0) {
+                TraCINextTLSData first = tlsVec.get(0);
+                String tlsId = first.getId();
+                double dist = first.getDist();
+                char state = first.getState();
+                int tlIndex = first.getTlIndex();
+
+                nextTlsInfo = String.format("tls=%s index=%d dist=%.1f state=%c",
+                        tlsId, tlIndex, dist, state);
+            }
+        } catch (Exception ignore) {
+            // wenn TLS-Daten nicht verfügbar sind, geben wir einfach null zurück
+        }
+        return nextTlsInfo;
     }
 }

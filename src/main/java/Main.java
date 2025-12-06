@@ -126,6 +126,7 @@ public class Main {
                     System.out.println("  Width: " + v.getWidth());
                     System.out.println("  Angle: " + v.getAngle());
                     System.out.println("  RouteID: " + v.getRouteID());
+                    System.out.println("  NextTLS: " + v.getNextTlsInfo());
                 }
 
                 t++;                // Tick erhöhen

@@ -17,23 +17,8 @@ public class SimVehicle {
     private final double length;
     private final double width;
     private final double angle;
+    private final String nextTlsInfo;
 
-    /**
-     * Creates a new immutable snapshot of a vehicle.
-     *
-     * @param id        vehicle id in SUMO
-     * @param x         x position in world coordinates
-     * @param y         y position in world coordinates
-     * @param speed     current speed [m/s]
-     * @param roadId    current edge/road id
-     * @param laneId    current lane id
-     * @param laneIndex lane index on the edge (0 = rightmost)
-     * @param routeId   current route id
-     * @param typeId    vehicle type id
-     * @param length    vehicle length [m]
-     * @param width     vehicle width [m]
-     * @param angle     heading angle [deg]
-     */
     public SimVehicle(String id,
                       double x,
                       double y,
@@ -45,7 +30,8 @@ public class SimVehicle {
                       String typeId,
                       double length,
                       double width,
-                      double angle) {
+                      double angle,
+                      String nextTlsInfo) {
         this.id = id;
         this.x = x;
         this.y = y;
@@ -58,6 +44,7 @@ public class SimVehicle {
         this.length = length;
         this.width = width;
         this.angle = angle;
+        this.nextTlsInfo = nextTlsInfo;
     }
 
     public String getId()      { return id; }
@@ -72,4 +59,5 @@ public class SimVehicle {
     public double getLength()  { return length; }
     public double getWidth()   { return width; }
     public double getAngle()   { return angle; }
+    public String getNextTlsInfo() { return nextTlsInfo; }
 }
