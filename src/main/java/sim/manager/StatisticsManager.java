@@ -1,8 +1,15 @@
 package sim.manager;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.eclipse.sumo.libtraci.Edge;
+import org.eclipse.sumo.libtraci.Lane;
 import org.eclipse.sumo.libtraci.Simulation;
+import org.eclipse.sumo.libtraci.StringVector;
 
 import sim.model.SimVehicle;
 
@@ -13,12 +20,17 @@ import sim.model.SimVehicle;
 public class StatisticsManager {
 
     private final VehicleManager vehicleManager;
+    private final List<Double> averageSpeedHistory;
+    private final int maxHistorySize;
 
+    
     /**
      * @param vehicleManager source for per-vehicle data
      */
     public StatisticsManager(VehicleManager vehicleManager) {
         this.vehicleManager = vehicleManager;
+        this.averageSpeedHistory = new ArrayList<>();
+        this.maxHistorySize = 100;
     }
 
     /**
@@ -34,6 +46,9 @@ public class StatisticsManager {
     public int getVehicleCount() {
         return vehicleManager.getVehiclesCached().size();
     }
+
+    
+    // ------ Speed Statistics --------
 
     /**
      * Computes the average speed over all vehicles in the current step.
@@ -51,4 +66,181 @@ public class StatisticsManager {
         }
         return sum / vehicles.size();
     }
+
+    public void recordAverageSpeed(){
+        double currentAverageSpeed = getAverageSpeed();
+        averageSpeedHistory.add(currentAverageSpeed);
+        if (averageSpeedHistory.size() > maxHistorySize) {
+            averageSpeedHistory.remove(0);
+        }
+    }
+
+    public double getAverageSpeedOverTime(int steps) {
+        if (averageSpeedHistory.isEmpty() || steps <= 0) {
+            return 0.0;
+        }
+        
+        int startIndex = Math.max(0, averageSpeedHistory.size() - steps);
+        double time_sum = 0.0;
+
+        for (int i = startIndex; i < averageSpeedHistory.size(); i++) {
+            time_sum += averageSpeedHistory.get(i);
+        }
+        return time_sum / (averageSpeedHistory.size() - startIndex);
+    }
+
+    public List<SimVehicle> getVehicleBetweenSpeed(double minSpeed, double maxSpeed) {
+        List<SimVehicle> betweenVehicles = new ArrayList<>();
+        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        for (SimVehicle v : vehicles) {
+            if (v.getSpeed() >= minSpeed && v.getSpeed() <= maxSpeed) {
+                betweenVehicles.add(v);
+            }
+        }
+        return betweenVehicles;
+    }
+
+    public List<SimVehicle> getVehiclesExceedingSpeed(double speed) {
+        return getVehicleBetweenSpeed(speed, Double.MAX_VALUE);
+    }
+
+    public List<SimVehicle> getVehiclesBelowSpeed(double speed) {
+        return getVehicleBetweenSpeed(0.0, speed);
+    }
+
+    public List<SimVehicle> getNVehiclesWithHighestSpeed(int n) {
+        List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
+        vehicles.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
+        return vehicles.subList(0, Math.min(n, vehicles.size()));
+    }
+
+    public List<SimVehicle> getNVehiclesWithLowestSpeed(int n) {
+        List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
+        vehicles.sort((a, b) -> Double.compare(a.getSpeed(), b.getSpeed()));
+        return vehicles.subList(0, Math.min(n, vehicles.size()));
+    }
+
+
+
+    // ------- Lane Statistics ----------
+
+    double travelTimePerLane(String lane_id) {
+        return Lane.getTraveltime(lane_id);
+    }
+
+    public Map<String, Integer> getVehicleCountsPerLane() {
+    Map<String, Integer> vehicleCounts = new HashMap<>();
+    
+    StringVector laneIds = Lane.getIDList();
+    for (int i = 0; i < laneIds.size(); i++) {
+        String laneId = laneIds.get(i);
+        int count = Lane.getLastStepVehicleNumber(laneId);
+        if (count > 0) {
+            vehicleCounts.put(laneId, count);
+        }
+    }
+    
+    return vehicleCounts;
+    }
+
+
+    public Map<String, Integer> getTopNLanesByVehicleCount(int N) {
+        Map<String, Integer> vehicleCounts = getVehicleCountsPerLane();
+        
+        List<Map.Entry<String, Integer>> list = new ArrayList<>(vehicleCounts.entrySet());
+        list.sort((a, b) -> b.getValue() - a.getValue());
+        
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (int i = 0; i < N && i < list.size(); i++) {
+            var entry = list.get(i);
+            result.put(entry.getKey(), entry.getValue());
+        }
+        
+        return result;
+    }
+
+
+
+
+    // ------- Edge Statistics ----------
+
+    public double getTravelTimePerEdge(String edge_id) {
+        return Edge.getTraveltime(edge_id);
+    }
+
+    public Map<String, Integer> getVehicleCountsPerEdge() {
+        Map<String, Integer> vehicleCounts = new HashMap<>();
+        
+        StringVector edgeIds = Edge.getIDList();
+        for (int i = 0; i < edgeIds.size(); i++) {
+            String edgeId = edgeIds.get(i);
+            int count = Edge.getLastStepVehicleNumber(edgeId);
+            if (count > 0) {
+                vehicleCounts.put(edgeId, count);
+            }
+        }
+    
+        return vehicleCounts;
+    }
+
+    public Map<String, Integer> getAverageSpeedByEdge(){
+        Map<String, Integer> vehicleCounts = new HashMap<>();
+        Map<String, Integer> speedSums = new HashMap<>();
+        
+        StringVector edgeIds = Edge.getIDList();
+        for (int i = 0; i < edgeIds.size(); i++) {
+            String edgeId = edgeIds.get(i);
+            int count = Edge.getLastStepVehicleNumber(edgeId);
+            double speedSum = Edge.getLastStepMeanSpeed(edgeId) * count;
+            if (count > 0) {
+                vehicleCounts.put(edgeId, count);
+                speedSums.put(edgeId, (int)speedSum);
+            }
+        }
+        
+        Map<String, Integer> averageSpeeds = new HashMap<>();
+        for (String edgeId : vehicleCounts.keySet()) {
+            int count = vehicleCounts.get(edgeId);
+            int speedSum = speedSums.get(edgeId);
+            averageSpeeds.put(edgeId, speedSum / count);
+        }
+        
+        return averageSpeeds;
+    }
+
+    public Map<String, Integer> getTopNEdgesByVehicleCount(int N) {
+        Map<String, Integer> vehicleCounts = getVehicleCountsPerEdge();
+        
+        List<Map.Entry<String, Integer>> list = new ArrayList<>(vehicleCounts.entrySet());
+        list.sort((a, b) -> b.getValue() - a.getValue());
+        
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (int i = 0; i < N && i < list.size(); i++) {
+            var entry = list.get(i);
+            result.put(entry.getKey(), entry.getValue());
+        }
+        
+        return result;
+        }
+
+    public double averageAmounttOfCarsPerEdge() {
+        Map<String, Integer> vehicleCounts = getVehicleCountsPerEdge();
+        if (vehicleCounts.isEmpty()) {
+            return 0.0;
+        }
+        double sum = 0.0;
+        for (int count : vehicleCounts.values()) {
+            sum += count;
+        }
+        return sum / vehicleCounts.size();
+    }
+
+
+
+
+
+
+
+
+
 }
