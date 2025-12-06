@@ -1,15 +1,15 @@
+import java.util.List;
+
 import org.eclipse.sumo.libtraci.StringVector;
 
 import sim.config.SimConfig;
 import sim.control.TrafficLightController;
 import sim.core.SimulationController;
-import sim.manager.TrafficLightManager;
-import sim.manager.RouteManager;
-import sim.manager.VehicleManager;
 import sim.manager.EdgeManager;
+import sim.manager.RouteManager;
+import sim.manager.TrafficLightManager;
+import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
-
-import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
@@ -50,7 +50,7 @@ public class Main {
             RandomVehicles.randomVehicles(config.getInitialRandomVehicles());
 
             StringVector cmd = new StringVector();
-            cmd.add(sumoBinary);
+            cmd.add("\"" + sumoBinary + "\"");
             cmd.add("-c");
             cmd.add(configFile);
             cmd.add("--step-length");
