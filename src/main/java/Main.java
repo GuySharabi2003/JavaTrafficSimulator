@@ -57,8 +57,8 @@ public class Main {
             controller = new SimulationController();
             VehicleManager vehicleManager = controller.getVehicleManager();
             TrafficLightManager tlManager = controller.getTrafficLightManager();
-            RouteManager routeManager = new RouteManager();
-            EdgeManager edgeManager = new EdgeManager();
+            RouteManager routeManager = controller.getRouteManager();
+            EdgeManager edgeManager = controller.getEdgeManager();
 
             controller.start(cmd);
 

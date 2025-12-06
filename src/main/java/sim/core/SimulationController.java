@@ -6,6 +6,8 @@ import org.eclipse.sumo.libtraci.StringVector;
 import sim.manager.VehicleManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.StatisticsManager;
+import sim.manager.EdgeManager;
+import sim.manager.RouteManager;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
@@ -22,6 +24,8 @@ public class SimulationController {
     private final VehicleManager vehicleManager;
     private final TrafficLightManager trafficLightManager;
     private final StatisticsManager statisticsManager;
+    private final EdgeManager edgeManager;
+    private final RouteManager routeManager;
 
     private boolean running = false;
 
@@ -29,6 +33,8 @@ public class SimulationController {
         this.vehicleManager = new VehicleManager();
         this.trafficLightManager = new TrafficLightManager();
         this.statisticsManager = new StatisticsManager(vehicleManager);
+        this.edgeManager = new EdgeManager();
+        this.routeManager = new RouteManager();
     }
 
     /**
@@ -53,10 +59,21 @@ public class SimulationController {
     }
 
     /**
+     * @return shared {@link EdgeManager} instance
+     */
+    public EdgeManager getEdgeManager() {
+        return edgeManager;
+    }
+
+    /**
+     * @return shared {@link RouteManager} instance
+     */
+    public RouteManager getRouteManager() {
+        return routeManager;
+    }
+
+    /**
      * Starts SUMO via libtraci with the given command-line arguments.
-     *
-     * @param cmd command vector (binary + args), e.g. "sumo-gui -c config.sumocfg ..."
-     * @throws Exception if starting the simulation fails
      */
     public void start(StringVector cmd) throws Exception {
         Simulation.start(cmd);
@@ -65,9 +82,6 @@ public class SimulationController {
 
     /**
      * Advances the simulation by one step.
-     *
-     * @throws IllegalStateException if simulation has not been started
-     * @throws Exception             if libtraci fails
      */
     public void step() throws Exception {
         if (!running) {
@@ -99,9 +113,6 @@ public class SimulationController {
 
     /**
      * Convenience method to access the current simulation time.
-     *
-     * @return current simulation time from SUMO (in seconds)
-     * @throws Exception if libtraci access fails
      */
     public double getSimTime() throws Exception {
         return Simulation.getTime();
