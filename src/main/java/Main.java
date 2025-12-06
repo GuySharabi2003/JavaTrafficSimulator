@@ -45,7 +45,7 @@ public class Main {
             String configFile = "SumoConfig/sumo.sumocfg";
 
             StringVector cmd = new StringVector();
-            cmd.add(sumoBinary);
+            cmd.add("\"" + sumoBinary + "\"");  // Wrap sumo binary in quote to handle windows spaces
             cmd.add("-c");
             cmd.add(configFile);
             cmd.add("--step-length");
