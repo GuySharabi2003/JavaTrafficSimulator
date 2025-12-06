@@ -2,6 +2,10 @@ import java.util.*;
 import javax.xml.parsers.*;
 import org.w3c.dom.*;
 
+import sim.core.SimulationController;
+import sim.manager.RouteManager;
+import sim.manager.VehicleManager;
+
 public class RandomVehicles {
 
     // Number of random vehicles to create
@@ -102,4 +106,42 @@ public class RandomVehicles {
 
         wrapFinalFile(vehicles.toString());
     }
+
+    /**
+     * Erzeugt zur Laufzeit ein neues Fahrzeug.
+     *
+     * @param controller   SimulationController für Zugriff auf SimTime
+     * @param vehicleManager VehicleManager, der das Fahrzeug in SUMO anlegt
+     * @param routeId      Route-ID (wird später aus GUI kommen)
+     * @param index        Nummer (für eindeutige ID)
+     */
+    public static void spawnLiveVehicle(SimulationController controller,
+                                        VehicleManager vehicleManager,
+                                        String routeId,
+                                        int index) {
+        String vehId = "liveVeh_" + System.currentTimeMillis() + "_" + index;
+        double currentTime = controller.getStatisticsManager().getCurrentTime();
+        double depart = currentTime + 0.1;   // minimal in der Zukunft
+
+        vehicleManager.addLiveVehicle(vehId, routeId, depart);
+    }
+
+    public static void spawnLiveVehicleWithRouting(SimulationController controller,
+                                                VehicleManager vehicleManager,
+                                                RouteManager routeManager,
+                                                String fromEdge,
+                                                String toEdge,
+                                                int index) throws Exception {
+
+        String vehId = "liveVeh_" + System.currentTimeMillis() + "_" + index;
+        double currentTime = controller.getStatisticsManager().getCurrentTime();
+        double depart = currentTime + 0.1;
+
+        // Fahrzeug mit irgendeiner gültigen RouteId anlegen (z.B. r0)
+        vehicleManager.addLiveVehicle(vehId, "r0", depart);
+
+        // Danach Route per findRoute berechnen und setzen
+        routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, "car");
+    }
+
 }

@@ -2,15 +2,14 @@ import org.eclipse.sumo.libtraci.StringVector;
 
 import sim.core.SimulationController;
 import sim.manager.TrafficLightManager;
+import sim.manager.RouteManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
-/**
- * Console entry point for the SUMO + libtraci demo.
- * Sets up SUMO, starts the simulation, and prints basic statistics each step.
- */
+
 public class Main {
     public static void main(String[] args) {
+        SimulationController controller = null;   // Controller außerhalb von try
         try {
             String baseDir = System.getProperty("user.dir");
             String os = System.getProperty("os.name").toLowerCase();
@@ -22,7 +21,7 @@ public class Main {
             } else if (os.contains("mac")) {
                 libPath = baseDir + "/lib/libtracijni.jnilib"; // macOS
             } else { // Linux
-                libPath = baseDir + "/lib/libtracijni.so"; 
+                libPath = baseDir + "/lib/libtracijni.so";
             }
 
             System.load(libPath); // Native Library laden
@@ -45,21 +44,46 @@ public class Main {
             String configFile = "SumoConfig/sumo.sumocfg";
 
             StringVector cmd = new StringVector();
-            cmd.add("\"" + sumoBinary + "\"");
+            cmd.add(sumoBinary);          // kein zusätzliches "..."
             cmd.add("-c");
             cmd.add(configFile);
             cmd.add("--step-length");
             cmd.add("1.0");
 
-            SimulationController controller = new SimulationController();
+            controller = new SimulationController();
             VehicleManager vehicleManager = controller.getVehicleManager();
             TrafficLightManager tlManager = controller.getTrafficLightManager();
+            RouteManager routeManager = new RouteManager();
+
 
             controller.start(cmd);
 
-            for (int t = 0; t < 100; t++) {
+            long t = 0;   // Tick-Zähler
+
+            while (controller.isRunning()) {
                 controller.step();
                 double simTime = controller.getStatisticsManager().getCurrentTime();
+                /** 
+                if (t % 50 == 0) {
+                    String routeId = "r10";          // existierende Route-ID aus .rou(.gen).xml
+                    int count = 20;                   // später: GUI-Variable
+                    for (int i = 0; i < count; i++) {
+                        RandomVehicles.spawnLiveVehicle(controller, vehicleManager, routeId, i);
+                    }
+                } **/
+
+                String fromEdge = "A0B0";   // Start-Straße aus GUI
+                String toEdge   = "C3D3";   // Ziel-Straße aus GUI
+                int count = 10;
+
+                for (int i = 0; i < count; i++) {
+                    RandomVehicles.spawnLiveVehicleWithRouting(controller,
+                                            vehicleManager,
+                                            routeManager,
+                                            fromEdge,
+                                            toEdge,
+                                            i);
+                }
 
                 var tlsIds = tlManager.getAllTrafficLights();
                 System.out.println("Tick " + t + " (t=" + simTime + "s) | TLS: " + tlsIds);
@@ -83,15 +107,17 @@ public class Main {
                     System.out.println("  RouteID: " + v.getRouteID());
                 }
 
-                Thread.sleep(100);
+                t++;                // Tick erhöhen
+                Thread.sleep(100);  // Realzeit-Takt
             }
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
             // Stopp der Simulation, falls gestartet
             try {
-                SimulationController controller = new SimulationController();
-                controller.stop();
+                if (controller != null && controller.isRunning()) {
+                    controller.stop();
+                }
             } catch (Exception ignored) {}
         }
     }
