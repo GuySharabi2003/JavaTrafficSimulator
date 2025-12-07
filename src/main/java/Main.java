@@ -152,12 +152,12 @@ public class Main {
 
                     List<String> edges;
                     if (config.isUseRandomEdgesForSpawn() || config.getSpawnEdgeWhitelist().isEmpty()) {
-                        edges = edgeManager.getAllNormalEdges();
+                        edges = edgeManager.getAllNormalEdgesCached();
                     } else {
                         edges = config.getSpawnEdgeWhitelist();
                     }
-                    String fromEdge = edges.get((int) (Math.random() * edges.size()));
-                    String toEdge   = edges.get((int) (Math.random() * edges.size()));
+                    String fromEdge = edgeManager.getRandomNormalEdge();
+                    String toEdge   = edgeManager.getRandomNormalEdge();
 
                     for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
                         double r = Math.random();

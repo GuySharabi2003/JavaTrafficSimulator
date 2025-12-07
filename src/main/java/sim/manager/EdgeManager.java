@@ -7,15 +7,30 @@ import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.StringVector;
 
 /**
- * High-level abstraction over libtraci's Edge API.
- * Provides simple access to edge ids.
+ * High-level abstraction over libtraci's {@link Edge} API.
+ * <p>
+ * This manager collects all edge-related helper methods in one place.
+ * It is mainly used to get lists of road edges that are suitable for
+ * spawning and routing vehicles, without dealing with TraCI directly
+ * in other parts of the code.
  */
 public class EdgeManager {
 
     /**
-     * Returns all edge ids from the current SUMO network.
+     * Cache for the list of normal edges.
+     * The edge set usually does not change during a simulation run,
+     * so the list can be built once and reused.
+     */
+    private List<String> cachedNormalEdges = null;
+
+    /**
+     * Returns all edge ids from the current SUMO network, excluding internal edges.
+     * <p>
+     * Internal edges in SUMO normally start with ":" and represent internal
+     * junction connections. These are not useful as spawn edges in this
+     * project, so they are filtered out here.
      *
-     * @return list of edge ids (may be empty, never null)
+     * @return list of edge ids (may be empty, never {@code null})
      */
     public List<String> getAllNormalEdges() {
         StringVector ids = Edge.getIDList();
@@ -28,6 +43,165 @@ public class EdgeManager {
             }
         }
         return result;
+    }
+
+    /**
+     * Returns the list of normal edges using a simple in-memory cache.
+     * <p>
+     * If the cache is still empty, it is filled once using
+     * {@link #getAllNormalEdges()}. Subsequent calls reuse the same list.
+     * This avoids repeated calls to {@link Edge#getIDList()}.
+     *
+     * @return cached list of normal edges (may be empty, never {@code null})
+     */
+    public synchronized List<String> getAllNormalEdgesCached() {
+        if (cachedNormalEdges == null) {
+            cachedNormalEdges = getAllNormalEdges();
+        }
+        return cachedNormalEdges;
+    }
+
+    /**
+     * Clears the internal cache of normal edges.
+     * <p>
+     * This can be called when the SUMO network is reloaded or when a new
+     * simulation is started and the edge list should be refreshed.
+     */
+    public synchronized void clearCache() {
+        cachedNormalEdges = null;
+    }
+
+    /**
+     * Returns all normal edges whose id starts with the given prefix.
+     * <p>
+     * This is a lightweight way to group edges by a simple naming scheme,
+     * for example all edges starting with a certain letter or node id.
+     * The method works only on the edge id strings and does not parse
+     * the full network graph.
+     *
+     * @param prefix the prefix the edge id should start with
+     * @return list of matching edge ids (may be empty, never {@code null})
+     */
+    public List<String> getEdgesStartingWith(String prefix) {
+        List<String> all = getAllNormalEdges();
+        List<String> result = new ArrayList<>();
+        for (String id : all) {
+            if (id.startsWith(prefix)) {
+                result.add(id);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Picks a single random normal edge from the network.
+     * <p>
+     * If there are no normal edges, this method returns {@code null}.
+     * This is mainly used for simple experiments where a random start
+     * or destination edge is needed.
+     *
+     * @return a random normal edge id, or {@code null} if no such edge exists
+     */
+    public String getRandomNormalEdge() {
+        List<String> edges = getAllNormalEdgesCached();
+        if (edges.isEmpty()) {
+            return null;
+        }
+        int idx = (int) (Math.random() * edges.size());
+        return edges.get(idx);
+    }
+
+    /**
+     * Returns a list containing {@code count} randomly chosen normal edges.
+     * <p>
+     * Edges may appear multiple times in the result list because the method
+     * samples with replacement. For simple tests this behaviour is fine.
+     * If a unique set of edges is required, the implementation can be
+     * changed later to use a shuffled copy of the cached edge list.
+     *
+     * @param count how many random edges should be returned
+     * @return list with {@code count} random edge ids (may be empty)
+     */
+    public List<String> getRandomNormalEdges(int count) {
+        List<String> edges = getAllNormalEdgesCached();
+        List<String> result = new ArrayList<>();
+        if (edges.isEmpty() || count <= 0) {
+            return result;
+        }
+        for (int i = 0; i < count; i++) {
+            int idx = (int) (Math.random() * edges.size());
+            result.add(edges.get(idx));
+        }
+        return result;
+    }
+
+    /**
+     * Checks if a given edge id exists in the current SUMO network.
+     * <p>
+     * This helper can be used to validate configuration values, for example
+     * checking if an edge id from a spawn edge whitelist is actually present
+     * in the loaded network.
+     *
+     * @param edgeId the id of the edge to check
+     * @return {@code true} if the edge exists, otherwise {@code false}
+     */
+    public boolean edgeExists(String edgeId) {
+        StringVector ids = Edge.getIDList();
+        for (int i = 0; i < ids.size(); i++) {
+            if (edgeId.equals(ids.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns all normal edges that start with the given node id.
+     * <p>
+     * This method assumes that the from-node is encoded at the beginning
+     * of the edge id according to the network naming convention.
+     * It is a simple string-based helper and does not inspect the full
+     * SUMO network structure.
+     *
+     * @param fromNode the node id that the edge id should start with
+     * @return list of matching edge ids (may be empty, never {@code null})
+     */
+    public List<String> getEdgesFromNode(String fromNode) {
+        List<String> all = getAllNormalEdgesCached();
+        List<String> result = new ArrayList<>();
+        for (String id : all) {
+            if (id.startsWith(fromNode)) {
+                result.add(id);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Returns the number of normal edges in the current SUMO network.
+     *
+     * @return number of normal edges (always {@code >= 0})
+     */
+    public int getNormalEdgeCount() {
+        return getAllNormalEdgesCached().size();
+    }
+
+    /**
+     * Prints a small summary of the edges in the current network to stdout.
+     * <p>
+     * The summary contains the total number of normal edges and up to ten
+     * example edge ids. This is mainly intended as a debugging and
+     * inspection helper.
+     */
+    public void printEdgeSummary() {
+        List<String> edges = getAllNormalEdgesCached();
+        System.out.println("Total normal edges: " + edges.size());
+        if (!edges.isEmpty()) {
+            System.out.println("Example edges: ");
+            for (int i = 0; i < Math.min(10, edges.size()); i++) {
+                System.out.println("  " + edges.get(i));
+            }
+        }
     }
 
 }
