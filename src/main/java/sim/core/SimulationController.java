@@ -90,11 +90,15 @@ public class SimulationController {
             Simulation.start(cmd);
             running = true;
         } catch (Exception e) {
-            System.err.println("Failed to start SUMO/TraCI: " + e.getMessage());
-            e.printStackTrace();
+            System.err.println("Could not start SUMO (GUI may have been closed or config invalid): "
+                    + e.getMessage());
             running = false;
+            try {
+                Simulation.close();
+            } catch (Exception ignore) {}
         }
     }
+
 
     /**
      * Advance simulation by one step.
@@ -106,21 +110,18 @@ public class SimulationController {
         try {
             Simulation.step();
             vehicleManager.updateCache();
-
         } catch (Exception e) {
-            System.err.println("Simulation step failed (TraCI connection?): " + e.getMessage());
-            e.printStackTrace();
+            System.err.println("SUMO GUI was closed, stopping simulation: " + e.getMessage());
             running = false;
             try {
                 Simulation.close();
             } catch (Exception ignore) {}
         }
 
-        if (tlController != null) {
+        if (tlController != null && running) {
             tlController.update();
         }
     }
-
 
 
     /**
@@ -130,8 +131,8 @@ public class SimulationController {
         if (!running) return;
         try {
             Simulation.close();
-        } catch (Exception e) {
-            System.err.println("Simulation.close failed: " + e.getMessage());
+        } catch (Throwable t) {
+            System.err.println("Simulation.close failed: " + t.getMessage());
         } finally {
             running = false;
         }

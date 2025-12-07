@@ -51,10 +51,16 @@ public class Main {
             );
 
             controller.start(cmd);
+
+            if (!controller.isRunning()) {
+                System.out.println("SUMO did not start or was closed. Exiting.");
+                return;
+            }
+
             runSimulationLoop(controller, config);
 
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (Throwable t) {
+            System.out.println("Simulation terminated: " + t.getMessage());
         } finally {
             shutdown(controller);
         }
@@ -87,23 +93,39 @@ public class Main {
         long t = 0;
 
         while (controller.isRunning()) {
-            controller.step();
-            double simTime = controller.getStatisticsManager().getCurrentTime();
+            try {
+                controller.step();
 
-            logTrafficLights(tlManager, config, t, simTime);
-            logVehicles(vehicleManager, config, t);
+                // Falls die Verbindung in step() abgebrochen wurde
+                if (!controller.isRunning()) {
+                    System.out.println("Simulation stopped due to TraCI connection loss.");
+                    break;
+                }
 
-            handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                double simTime = controller.getStatisticsManager().getCurrentTime();
 
-            if (config.getMaxSimulationTime() > 0
-                    && simTime >= config.getMaxSimulationTime()) {
+                logTrafficLights(tlManager, config, t, simTime);
+                logVehicles(vehicleManager, config, t);
+
+                handleLiveSpawning(controller, edgeManager, config, t, simTime);
+
+                if (config.getMaxSimulationTime() > 0
+                        && simTime >= config.getMaxSimulationTime()) {
+                    System.out.println("Max simulation time reached.");
+                    break;
+                }
+
+                t++;
+                Thread.sleep(config.getTickSleepMillis());
+
+            } catch (Exception e) {
+                System.err.println("Simulation loop aborted due to TraCI error:");
+                System.err.println(e.getMessage());
                 break;
             }
-
-            t++;
-            Thread.sleep(config.getTickSleepMillis());
         }
     }
+
 
     // ---------------------------------------------------------
     // Logging
@@ -306,7 +328,7 @@ public class Main {
             if (controller != null && controller.isRunning()) {
                 controller.stop();
             }
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     // ---------------------------------------------------------
