@@ -67,6 +67,11 @@ public class StatisticsManager {
         return sum / vehicles.size();
     }
 
+    /** 
+     * Records the current average speed into the averageSpeedHistory List  
+     * 
+     * 
+     */
     public void recordAverageSpeed(){
         double currentAverageSpeed = getAverageSpeed();
         averageSpeedHistory.add(currentAverageSpeed);
@@ -75,6 +80,13 @@ public class StatisticsManager {
         }
     }
 
+    /**
+     * Computes the average speed for the last simulation steps.
+     * 
+     * @param steps int number of steps to be considered
+     * 
+     * @return average speed in [m/s] over the last 'steps' simulation steps
+     */
     public double getAverageSpeedOverTime(int steps) {
         if (averageSpeedHistory.isEmpty() || steps <= 0) {
             return 0.0;
@@ -89,6 +101,14 @@ public class StatisticsManager {
         return time_sum / (averageSpeedHistory.size() - startIndex);
     }
 
+    /**
+     * Returns a list of vehicles that have a speed between minSpeed and maxSpeed.
+     * 
+     * @param minSpeed minimum speed
+     * @param maxSpeed maximum speed
+     * 
+     * @return list of vehicles that have a speed between minSpeed and maxSpeed
+     */
     public List<SimVehicle> getVehicleBetweenSpeed(double minSpeed, double maxSpeed) {
         List<SimVehicle> betweenVehicles = new ArrayList<>();
         List<SimVehicle> vehicles = vehicleManager.getVehicles();
@@ -100,14 +120,36 @@ public class StatisticsManager {
         return betweenVehicles;
     }
 
+    /**
+     * Returns a list of vehicles that exceed the given speed.
+     * 
+     * @param speed speed threshold
+     * 
+     * @return list of vehicles that have a speed exceeding the given speed
+     */
     public List<SimVehicle> getVehiclesExceedingSpeed(double speed) {
         return getVehicleBetweenSpeed(speed, Double.MAX_VALUE);
     }
 
+
+    /**
+     * Returns a list of vehicles that are below the given speed.
+     * 
+     * @param speed speed threshold
+     * 
+     * @return list of vehicles that have a speed below the given speed
+     */
     public List<SimVehicle> getVehiclesBelowSpeed(double speed) {
         return getVehicleBetweenSpeed(0.0, speed);
     }
 
+    /**
+     * Returns a list of the n fastest vehicles.
+     * 
+     * @param n number of vehicles to return
+     * 
+     * @return list of n vehicles with the highest speed
+     */
     public List<SimVehicle> getNVehiclesWithHighestSpeed(int n) {
         List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
         vehicles.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
@@ -121,6 +163,11 @@ public class StatisticsManager {
         return Lane.getTraveltime(lane_id);
     }
 
+    /**
+     * Returns a map of lanes and their vehicle counts in the last simulation step.
+     * 
+     * @return map of lane IDs to vehicle counts
+     */
     public Map<String, Integer> getVehicleCountsPerLane() {
         Map<String, Integer> vehicleCounts = new HashMap<>();
         
@@ -137,6 +184,13 @@ public class StatisticsManager {
     }
 
 
+    /**
+     * Returns a map of the top N lanes by vehicle count in the last simulation step.
+     * 
+     * @param N number of the n most crowded lanes to return
+     * 
+     * @return map of n most crowded lanes to vehicle counts
+     */
     public Map<String, Integer> getTopNLanesByVehicleCount(int N) {
         Map<String, Integer> vehicleCounts = getVehicleCountsPerLane();
         
