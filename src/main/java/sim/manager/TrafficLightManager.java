@@ -11,8 +11,19 @@ import org.eclipse.sumo.libtraci.TraCIPhaseVector;
 
 import sim.model.SimTrafficLight;
 
+/**
+ * Manager class for accessing traffic light information via TraCI.
+ * <p>
+ * This class provides simple helper methods to list all traffic lights,
+ * read their current state and change the active phase if needed.
+ */
 public class TrafficLightManager {
 
+    /**
+     * Returns the IDs of all traffic lights in the current SUMO network.
+     *
+     * @return list of traffic light IDs
+     */
     public List<String> getAllTrafficLights() {
         StringVector ids = TrafficLight.getIDList();
         List<String> result = new ArrayList<>();
@@ -22,10 +33,26 @@ public class TrafficLightManager {
         return result;
     }
 
+    /**
+     * Returns the current red-yellow-green state string of a traffic light.
+     * <p>
+     * The state is a sequence of characters such as {@code "GrGr"} where each
+     * position corresponds to one signal group.
+     *
+     * @param tlsId traffic light ID in SUMO
+     * @return current red-yellow-green state string
+     */
     public String getCurrentPhase(String tlsId) {
         return TrafficLight.getRedYellowGreenState(tlsId);
     }
 
+    /**
+     * Creates simple {@link SimTrafficLight} objects for all traffic lights.
+     * <p>
+     * Each object contains the traffic light ID and its current state string.
+     *
+     * @return list of {@link SimTrafficLight} snapshots
+     */
     public List<SimTrafficLight> getTrafficLights() {
         List<SimTrafficLight> result = new ArrayList<>();
         StringVector ids = TrafficLight.getIDList();
@@ -37,6 +64,15 @@ public class TrafficLightManager {
         return result;
     }
 
+    /**
+     * Returns the number of phases in the first program logic of this traffic light.
+     * <p>
+     * If no logic is found or if the logic has no phases, the method returns 0.
+     *
+     * @param tlsId traffic light ID in SUMO
+     * @return number of phases in the main program logic, or 0 if unknown
+     * @throws Exception if the TraCI call fails
+     */
     public int getPhaseCount(String tlsId) throws Exception {
         TraCILogicVector logics = TrafficLight.getCompleteRedYellowGreenDefinition(tlsId);
         if (logics == null || logics.isEmpty()) {
@@ -50,6 +86,15 @@ public class TrafficLightManager {
         return phases.size();
     }
 
+    /**
+     * Sets the current phase of a traffic light by index.
+     * <p>
+     * The index refers to the phase list in the active program logic.
+     *
+     * @param tlsId      traffic light ID in SUMO
+     * @param phaseIndex index of the phase to activate
+     * @throws Exception if the TraCI call fails
+     */
     public void setPhase(String tlsId, int phaseIndex) throws Exception {
         TrafficLight.setPhase(tlsId, phaseIndex);
     }
