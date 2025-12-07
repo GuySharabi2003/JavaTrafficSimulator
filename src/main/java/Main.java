@@ -3,10 +3,8 @@ import java.util.List;
 import org.eclipse.sumo.libtraci.StringVector;
 
 import sim.config.SimConfig;
-import sim.control.TrafficLightController;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
-import sim.manager.RouteManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
@@ -65,7 +63,6 @@ public class Main {
 
             VehicleManager vehicleManager = controller.getVehicleManager();
             TrafficLightManager tlManager = controller.getTrafficLightManager();
-            RouteManager routeManager = controller.getRouteManager();
             EdgeManager edgeManager = controller.getEdgeManager();
 
             controller.start(cmd);
@@ -150,12 +147,10 @@ public class Main {
                         && simTime >= config.getLiveSpawnStartTime()
                         && simTime <= config.getLiveSpawnEndTime()) {
 
-                    List<String> edges;
-                    if (config.isUseRandomEdgesForSpawn() || config.getSpawnEdgeWhitelist().isEmpty()) {
-                        edges = edgeManager.getAllNormalEdgesCached();
-                    } else {
-                        edges = config.getSpawnEdgeWhitelist();
-                    }
+                    // Cache einmal initialisieren, falls noch nicht passiert
+                    edgeManager.getAllNormalEdgesCached();
+
+                    // Einfach die Helper-Methode nutzen
                     String fromEdge = edgeManager.getRandomNormalEdge();
                     String toEdge   = edgeManager.getRandomNormalEdge();
 
@@ -177,8 +172,6 @@ public class Main {
 
                         RandomVehicles.spawnLiveVehicleWithRouting(
                                 controller,
-                                vehicleManager,
-                                routeManager,
                                 fromEdge,
                                 toEdge,
                                 i,

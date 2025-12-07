@@ -127,24 +127,30 @@ public class RandomVehicles {
     }
 
     public static void spawnLiveVehicleWithRouting(SimulationController controller,
-                                               VehicleManager vehicleManager,
-                                               RouteManager routeManager,
                                                String fromEdge,
                                                String toEdge,
                                                int index,
                                                String typeId) {
+        VehicleManager vehicleManager = controller.getVehicleManager();
+        RouteManager routeManager = controller.getRouteManager();
+
         String vehId = "liveVeh_" + System.currentTimeMillis() + "_" + index;
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
-        String routeId = "r0";
+        String routeId = "r0"; // Start-Route, wird gleich überschrieben
 
         vehicleManager.addLiveVehicle(vehId, routeId, typeId, depart);
 
         try {
-            routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
+            boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
+            if (!ok) {
+                System.err.println("No route assigned for " + vehId +
+                                   " from " + fromEdge + " to " + toEdge);
+            }
         } catch (Exception e) {
             System.err.println("Failed to assign route for " + vehId + ": " + e.getMessage());
+            e.printStackTrace();
         }
     }
 

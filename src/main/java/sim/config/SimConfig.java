@@ -28,9 +28,7 @@ public class SimConfig {
     private int liveSpawnEveryTicks   = 1;     // alle n Ticks
     private int maxLiveVehicles       = 0;     // 0 = unbegrenzt
 
-    // Edges-Auswahl für Spawns
-    private boolean useRandomEdgesForSpawn = true;
-    private java.util.List<String> spawnEdgeWhitelist = java.util.List.of();
+    // Edges-Auswahl für Spawns (keine GUI-Unterstützung im aktuellen Milestone)
 
     // --- 4. Vehicle type distribution ---
     private double probCar       = 0.55;
@@ -112,22 +110,6 @@ public class SimConfig {
 
     public void setMaxLiveVehicles(int maxLiveVehicles) {
         this.maxLiveVehicles = maxLiveVehicles;
-    }
-
-    public boolean isUseRandomEdgesForSpawn() {
-        return useRandomEdgesForSpawn;
-    }
-
-    public void setUseRandomEdgesForSpawn(boolean useRandomEdgesForSpawn) {
-        this.useRandomEdgesForSpawn = useRandomEdgesForSpawn;
-    }
-
-    public java.util.List<String> getSpawnEdgeWhitelist() {
-        return spawnEdgeWhitelist;
-    }
-
-    public void setSpawnEdgeWhitelist(java.util.List<String> spawnEdgeWhitelist) {
-        this.spawnEdgeWhitelist = spawnEdgeWhitelist;
     }
 
     public double getProbCar() {
