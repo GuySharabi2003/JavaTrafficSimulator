@@ -56,7 +56,7 @@ public class SimulationGUI extends Application {
             find_street_button = new Button("Find Street");
             find_vehicle_button = new Button("Find Vehicle");
 
-            //log info
+            //log info 
             log_info = new VBox();
             log_info.getChildren().addAll(
                 new Label("Simulation Log:"),
@@ -64,8 +64,6 @@ public class SimulationGUI extends Application {
             );
             log_scroll = new ScrollPane(log_info);
             
-
-
 
             GridPane root = new GridPane();
 
@@ -96,7 +94,8 @@ public class SimulationGUI extends Application {
             // add a visible border for debugging so we can see the canvas bounds
             canvasCell.setStyle("-fx-border-color: red; -fx-border-width: 2;");
 
-            // Style and add the switch button on top of the canvas (top-left)
+
+            // Button styles and actions
             switch_btn.getStyleClass().add("switch_button");
             switch_btn.setOnAction(e -> {
                 // Handle view switching
@@ -111,27 +110,27 @@ public class SimulationGUI extends Application {
                 // Handle find vehicle action
             });
 
+            // Log scroll styles
+            log_scroll.getStyleClass().add("log_scroll");
+
 
             // Bind canvas size to the canvas cell so it fills the grid cell
             canvas.widthProperty().bind(canvasCell.widthProperty());
             canvas.heightProperty().bind(canvasCell.heightProperty());
 
-            // Canvas spans both rows on the left column
+            // Add components to the grid
             root.add(canvasCell, 0, 0, 1, 4);
 
-            // Place the switch button in the top-right (column 1, row 0)
             root.add(switch_btn, 1, 0);
 
-            // Place the find street button in the bottom-right (column 1, row 1)
             root.add(find_street_button, 1, 1);
 
-            // Place the find vehicle button in the bottom-right (column 1, row 2)
             root.add(find_vehicle_button, 1, 2);
    
             root.add(log_scroll, 1, 3, 1, 3);
 
 
-            root.getStyleClass().add("root"); // CSS styling
+            root.getStyleClass().add("root"); // CSS styling for the background
 
 
             // Draw initial canvas after layout pass so size is available
