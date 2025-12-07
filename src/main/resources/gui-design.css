@@ -24,3 +24,16 @@
     -fx-text-fill: white;
     -fx-font-size: 14px;
 }
+
+.standard_button {
+    -fx-background-color: -btn_clr;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+}
+
+.log_scroll {
+    -fx-background: #979DAC;
+    -fx-border-color: black;
+    -fx-border-width: 2px;
+    -fx-font-size: 12px;
+}

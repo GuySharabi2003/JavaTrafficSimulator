@@ -4,12 +4,12 @@ import org.eclipse.sumo.libtraci.StringVector;
 
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.geometry.HPos;
-import javafx.geometry.VPos;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.RowConstraints;
@@ -22,6 +22,7 @@ import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
+
 /**
  * JavaFX GUI for SUMO traffic simulation visualization
  */
@@ -33,6 +34,10 @@ public class SimulationGUI extends Application {
     private int simStep = 0;
     private Thread simulationThread;
     private Button switch_btn;
+    private Button find_street_button;
+    private Button find_vehicle_button;
+    private VBox log_info; 
+    private ScrollPane log_scroll;
 
     @Override
     public void start(Stage stage) {
@@ -43,21 +48,46 @@ public class SimulationGUI extends Application {
             stage.setWidth(1200);
             stage.setHeight(578);
             
-            canvas = new Canvas(840, 400);
+            // Main canvas for drawing simulation
+            canvas = new Canvas(800, 1000);
+
+            // Buttons
             switch_btn = new Button("Switch to Dashboard");
+            find_street_button = new Button("Find Street");
+            find_vehicle_button = new Button("Find Vehicle");
+
+            //log info
+            log_info = new VBox();
+            log_info.getChildren().addAll(
+                new Label("Simulation Log:"),
+                new Label("------------------")
+            );
+            log_scroll = new ScrollPane(log_info);
+            
+
 
 
             GridPane root = new GridPane();
 
-            // Configure two columns: left for canvas, right for sidebar
+          
+          
+            // Collumns dimensions
             ColumnConstraints leftCol = new ColumnConstraints();
-            leftCol.setPercentWidth(75);
+            leftCol.setPercentWidth(65);
             ColumnConstraints rightCol = new ColumnConstraints();
             rightCol.setPercentWidth(25);
             root.getColumnConstraints().addAll(leftCol, rightCol);
-            RowConstraints row = new RowConstraints();
-            row.setPercentHeight(100);
-            root.getRowConstraints().add(row);
+
+            // Rows dimensions
+            RowConstraints row1 = new RowConstraints();
+            row1.setPercentHeight(15);
+            RowConstraints row2 = new RowConstraints();
+            row2.setPercentHeight(7);
+            RowConstraints row3 = new RowConstraints();
+            row3.setPercentHeight(7);
+            RowConstraints row4 = new RowConstraints();
+            row4.setPercentHeight(7);
+            root.getRowConstraints().addAll(row1, row2, row3, row4);
 
             // Put the canvas into a StackPane cell so we can overlay controls
             StackPane canvasCell = new StackPane();
@@ -70,20 +100,36 @@ public class SimulationGUI extends Application {
             switch_btn.getStyleClass().add("switch_button");
             switch_btn.setOnAction(e -> {
                 // Handle view switching
+ });
+            find_street_button.getStyleClass().add("standard_button");
+            find_street_button.setOnAction(e -> {
+                // Handle find street action
             });
+
+            find_vehicle_button.getStyleClass().add("standard_button");
+            find_vehicle_button.setOnAction(e -> {System.out.println("Find Vehicle button clicked");
+                // Handle find vehicle action
+            });
+
 
             // Bind canvas size to the canvas cell so it fills the grid cell
             canvas.widthProperty().bind(canvasCell.widthProperty());
             canvas.heightProperty().bind(canvasCell.heightProperty());
 
-            root.add(canvasCell, 0, 0, 1, 1);
-            VBox sidebar = new VBox();
-            root.add(sidebar, 1, 0, 1, 1);
+            // Canvas spans both rows on the left column
+            root.add(canvasCell, 0, 0, 1, 4);
 
-            // Place the switch button in the top-right of the grid (column 1, row 0)
+            // Place the switch button in the top-right (column 1, row 0)
             root.add(switch_btn, 1, 0);
-            GridPane.setHalignment(switch_btn, HPos.RIGHT);
-            GridPane.setValignment(switch_btn, VPos.TOP);
+
+            // Place the find street button in the bottom-right (column 1, row 1)
+            root.add(find_street_button, 1, 1);
+
+            // Place the find vehicle button in the bottom-right (column 1, row 2)
+            root.add(find_vehicle_button, 1, 2);
+   
+            root.add(log_scroll, 1, 3, 1, 3);
+
 
             root.getStyleClass().add("root"); // CSS styling
 
