@@ -51,7 +51,8 @@ public class VehicleManager {
     public List<SimVehicle> getVehiclesCached() {
         List<SimVehicle> snapshot = cachedVehicles;
         if (snapshot == null) {
-            return getVehicles();
+            throw new IllegalStateException(
+                "Vehicle cache not initialized. Call updateCache() once per simulation step.");
         }
         return snapshot;
     }

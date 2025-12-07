@@ -31,7 +31,7 @@ public class SimulationController {
     public SimulationController() {
         this.vehicleManager = new VehicleManager();
         this.trafficLightManager = new TrafficLightManager();
-        this.statisticsManager = new StatisticsManager(vehicleManager);
+        this.statisticsManager = new StatisticsManager(this.vehicleManager);
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
         this.tlController = null;
