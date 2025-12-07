@@ -4,10 +4,17 @@ import org.eclipse.sumo.libtraci.StringVector;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.geometry.HPos;
+import javafx.geometry.VPos;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import sim.core.SimulationController;
@@ -25,22 +32,73 @@ public class SimulationGUI extends Application {
     private Canvas canvas;
     private int simStep = 0;
     private Thread simulationThread;
+    private Button switch_btn;
 
     @Override
     public void start(Stage stage) {
         try {
             loadNativeLibrary();
             
-            stage.setTitle("SUMO Traffic Simulation");
-            stage.setWidth(800);
-            stage.setHeight(800);
+            stage.setTitle("SUMO Traffic Simulation - Map");
+            stage.setWidth(1200);
+            stage.setHeight(578);
             
-            canvas = new Canvas(800, 800);
-            drawInitialCanvas();
+            canvas = new Canvas(840, 400);
+            switch_btn = new Button("Switch to Dashboard");
+
+
+            GridPane root = new GridPane();
+
+            // Configure two columns: left for canvas, right for sidebar
+            ColumnConstraints leftCol = new ColumnConstraints();
+            leftCol.setPercentWidth(75);
+            ColumnConstraints rightCol = new ColumnConstraints();
+            rightCol.setPercentWidth(25);
+            root.getColumnConstraints().addAll(leftCol, rightCol);
+            RowConstraints row = new RowConstraints();
+            row.setPercentHeight(100);
+            root.getRowConstraints().add(row);
+
+            // Put the canvas into a StackPane cell so we can overlay controls
+            StackPane canvasCell = new StackPane();
+            canvasCell.getChildren().add(canvas);
+            canvasCell.getStyleClass().add("canvas-cell");
+            // add a visible border for debugging so we can see the canvas bounds
+            canvasCell.setStyle("-fx-border-color: red; -fx-border-width: 2;");
+
+            // Style and add the switch button on top of the canvas (top-left)
+            switch_btn.getStyleClass().add("switch_button");
+            switch_btn.setOnAction(e -> {
+                // Handle view switching
+            });
+
+            // Bind canvas size to the canvas cell so it fills the grid cell
+            canvas.widthProperty().bind(canvasCell.widthProperty());
+            canvas.heightProperty().bind(canvasCell.heightProperty());
+
+            root.add(canvasCell, 0, 0, 1, 1);
+            VBox sidebar = new VBox();
+            root.add(sidebar, 1, 0, 1, 1);
+
+            // Place the switch button in the top-right of the grid (column 1, row 0)
+            root.add(switch_btn, 1, 0);
+            GridPane.setHalignment(switch_btn, HPos.RIGHT);
+            GridPane.setValignment(switch_btn, VPos.TOP);
+
+            root.getStyleClass().add("root"); // CSS styling
+
+
+            // Draw initial canvas after layout pass so size is available
+            Platform.runLater(() -> drawInitialCanvas());
+
+            Scene scene = new Scene(root, 1200, 578);
+
+            scene.getStylesheets().add(
+            getClass().getResource("gui-design.css").toExternalForm()
+            );
             
-            StackPane root = new StackPane(canvas);
-            Scene scene = new Scene(root);
-            
+
+
             stage.setScene(scene);
             stage.show();
             
@@ -57,8 +115,12 @@ public class SimulationGUI extends Application {
 
     private void drawInitialCanvas() {
         GraphicsContext gc = canvas.getGraphicsContext2D();
-        gc.setFill(Color.WHITE);
+        // Paint a visible background so the canvas is easy to see
+        gc.setFill(Color.web("#001233"));
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        // small test marker
+        gc.setFill(Color.ORANGE);
+        gc.fillOval(10, 10, 12, 12);
     }
 
     private void startSimulation() {
@@ -130,8 +192,8 @@ public class SimulationGUI extends Application {
     private void drawSimulation(List<SimVehicle> vehicles) {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         
-        // Clear canvas
-        gc.setFill(Color.WHITE);
+        // Fill canvas background (match CSS) so contents are visible
+        gc.setFill(Color.web("#001233"));
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         
         // Draw grid
