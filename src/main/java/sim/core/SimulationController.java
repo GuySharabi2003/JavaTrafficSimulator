@@ -105,6 +105,8 @@ public class SimulationController {
         }
         try {
             Simulation.step();
+            vehicleManager.updateCache();
+
         } catch (Exception e) {
             System.err.println("Simulation step failed (TraCI connection?): " + e.getMessage());
             e.printStackTrace();
@@ -113,10 +115,13 @@ public class SimulationController {
                 Simulation.close();
             } catch (Exception ignore) {}
         }
+
         if (tlController != null) {
-            tlController.update(); // egal, welche konkrete Strategie
+            tlController.update();
         }
     }
+
+
 
     /**
      * Stop simulation and close TraCI connection.

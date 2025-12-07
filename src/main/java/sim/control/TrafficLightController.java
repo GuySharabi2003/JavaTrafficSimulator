@@ -37,7 +37,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
     public void update() {
         try {
             List<String> tlsIds = tlManager.getAllTrafficLights();
-            List<SimVehicle> vehicles = vehicleManager.getVehicles();
+            List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
 
             for (String tlsId : tlsIds) {
                 int phaseCount = tlManager.getPhaseCount(tlsId);

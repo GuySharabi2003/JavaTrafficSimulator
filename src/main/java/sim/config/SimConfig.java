@@ -56,10 +56,10 @@ public class SimConfig {
     private boolean logPhaseLaneMapping = false;
 
     // --- 6. Logging / Debug ---
-    private boolean logTrafficLightDecisions = true;
-    private boolean logTlsStatesPerTick = true;
-    private boolean logVehicleCountPerTick = true;
-    private boolean logVehicleDetails = false;
+    private boolean logTrafficLightDecisions = false;
+    private boolean logTlsStatesPerTick = false;
+    private boolean logVehicleCountPerTick = false;
+    private boolean logVehicleDetails = true;
 
     // danach die Getter/Setter in derselben Reihenfolge ...
 

@@ -88,7 +88,7 @@ public class Main {
 
                 // Vehicle-Infos loggen
                 if (config.isLogVehicleDetails() || config.isLogVehicleCountPerTick()) {
-                    List<SimVehicle> vehicles = vehicleManager.getVehicles();
+                    List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
 
                     if (config.isLogVehicleCountPerTick()) {
                         System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
@@ -123,6 +123,25 @@ public class Main {
                             }
                             System.out.println("---");
                         }
+                    }
+                }
+
+                // Zusätzliche Auswertung: stehende und langsame Fahrzeuge (optional)
+                if (config.isLogVehicleDetails()) {
+                    // Beispiel: alle stehenden Fahrzeuge (Speed ~ 0)
+                    List<SimVehicle> stopped = vehicleManager.getStoppedVehicles();
+                    if (!stopped.isEmpty()) {
+                        System.out.println("Stopped vehicles this tick: " + stopped.size());
+                    }
+
+                    // Beispiel: alle sehr langsamen Fahrzeuge (< 3 m/s)
+                    List<SimVehicle> slow = vehicleManager.getSlowVehicles(3.0);
+                    if (!slow.isEmpty()) {
+                        System.out.println("Slow vehicles (<3 m/s) this tick: " + slow.size());
+                    }
+                    List<SimVehicle> vehiclesByType = vehicleManager.getVehiclesByType( "car");
+                    if (!vehiclesByType.isEmpty()) {
+                        System.out.println("Vehicles of type " + "car" + " this tick: " + vehiclesByType.size());
                     }
                 }
 

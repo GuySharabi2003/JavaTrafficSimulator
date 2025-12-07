@@ -2,6 +2,7 @@ package sim.manager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collections;
 
 import org.eclipse.sumo.libtraci.StringVector;
 import org.eclipse.sumo.libtraci.TraCIPosition;
@@ -12,17 +13,69 @@ import org.eclipse.sumo.libtraci.TraCINextTLSVector;
 import sim.model.SimVehicle;
 
 /**
- * High-level abstraction over libtraci's Vehicle API.
- * Converts the raw libtraci data into {@link SimVehicle} model objects.
+ * High-level abstraction layer for accessing and controlling vehicles via libtraci.
+ * 
+ * This manager provides:
+ * - A cached snapshot of all vehicles per simulation tick
+ * - Lightweight vehicle snapshots for visualization and control
+ * - Full vehicle objects with extended statistic data
+ * - Filtering and query methods
+ * - Live vehicle control (add, remove, speed, routing)
  */
 public class VehicleManager {
 
+    // =====================================================
+    // =============== VEHICLE SNAPSHOT CACHE ==============
+    // =====================================================
+
     /**
-     * Returns a snapshot list of all vehicles in the current simulation step.
-     * <p>
-     * Each call queries libtraci and creates new {@link SimVehicle} instances.
+     * Cached list of vehicles for the current simulation tick.
+     * This avoids expensive repeated libtraci calls.
+     */
+    private volatile List<SimVehicle> cachedVehicles = null;
+
+    /**
+     * Updates the internal vehicle cache.
+     * This method must be called exactly once per simulation step.
+     */
+    public synchronized void updateCache() {
+        cachedVehicles = Collections.unmodifiableList(getVehicles());
+    }
+
+    /**
+     * Returns the cached vehicle list of the current simulation step.
+     * If the cache was not initialized yet, a direct query is performed.
      *
-     * @return list of vehicles for the current SUMO step (may be empty, never null)
+     * @return snapshot list of vehicles (never null)
+     */
+    public List<SimVehicle> getVehiclesCached() {
+        List<SimVehicle> snapshot = cachedVehicles;
+        if (snapshot == null) {
+            return getVehicles();
+        }
+        return snapshot;
+    }
+
+    /**
+     * Clears the internal cache.
+     * Can be used when restarting or resetting the simulation.
+     */
+    public synchronized void clearCache() {
+        cachedVehicles = null;
+    }
+
+    // =====================================================
+    // =============== BASIC VEHICLE SNAPSHOT ===============
+    // =====================================================
+
+    /**
+     * Queries libtraci for all currently active vehicles and returns
+     * lightweight {@link SimVehicle} objects.
+     * 
+     * This method performs direct TraCI access and should therefore
+     * not be called repeatedly within a single simulation tick.
+     *
+     * @return list of vehicles for the current simulation step
      */
     public List<SimVehicle> getVehicles() {
         List<SimVehicle> result = new ArrayList<>();
@@ -32,98 +85,251 @@ public class VehicleManager {
             String id = ids.get(i);
             try {
                 TraCIPosition pos = Vehicle.getPosition(id);
-                double x = pos.getX();
-                double y = pos.getY();
-                double speed = Vehicle.getSpeed(id);
-                String roadId = Vehicle.getRoadID(id);
-                String laneId = Vehicle.getLaneID(id);
-                int laneIndex = Vehicle.getLaneIndex(id);
-                String routeId = Vehicle.getRouteID(id);
-                String typeId = Vehicle.getTypeID(id);
-                double length = Vehicle.getLength(id);
-                double width = Vehicle.getWidth(id);
-                double angle = Vehicle.getAngle(id);
-
-                // Optional: information about the next traffic light for this vehicle
-                String nextTlsInfo = null;
-                try {
-                    TraCINextTLSVector tlsVec = Vehicle.getNextTLS(id);
-                    if (tlsVec != null && tlsVec.size() > 0) {
-                        TraCINextTLSData first = tlsVec.get(0);
-                        String tlsId = first.getId();
-                        double dist = first.getDist();
-                        char state = first.getState();
-                        int tlIndex = first.getTlIndex();
-
-                        nextTlsInfo = String.format("tls=%s index=%d dist=%.1f state=%c",
-                                tlsId, tlIndex, dist, state);
-                    }
-                } catch (Exception e) {
-                    // If TLS data is not available for this vehicle, just leave nextTlsInfo as null
-                }
 
                 SimVehicle v = new SimVehicle(
                         id,
-                        x,
-                        y,
-                        speed,
-                        roadId,
-                        laneId,
-                        laneIndex,
-                        routeId,
-                        typeId,
-                        length,
-                        width,
-                        angle,
-                        nextTlsInfo
+                        pos.getX(),
+                        pos.getY(),
+                        Vehicle.getSpeed(id),
+                        Vehicle.getRoadID(id),
+                        Vehicle.getLaneID(id),
+                        Vehicle.getLaneIndex(id),
+                        Vehicle.getRouteID(id),
+                        Vehicle.getTypeID(id),
+                        Vehicle.getLength(id),
+                        Vehicle.getWidth(id),
+                        Vehicle.getAngle(id),
+                        getNextTLSInfo(id)
                 );
+
                 result.add(v);
-            } catch (Exception e) {
-                // Skip this vehicle if any libtraci call failed
+            } catch (Exception ignore) {
+                // If a TraCI call fails for a single vehicle,
+                // the remaining vehicles are still processed.
             }
         }
         return result;
     }
 
+    // =====================================================
+    // =============== FULL VEHICLE WITH STATISTICS =========
+    // =====================================================
+
     /**
-     * Fügt zur Laufzeit ein neues Fahrzeug hinzu.
+     * Returns a full {@link SimVehicle} object including extended
+     * statistical and emission data.
      *
-     * @param vehId   eindeutige Fahrzeug-ID
-     * @param routeId Route-ID, die im SUMO-Szenario existiert
-     * @param depart  Abfahrtszeit in Sekunden (aktuelle SimTime oder später)
+     * This method executes multiple TraCI calls and should only be used
+     * when detailed data is explicitly required.
+     *
+     * @param id the vehicle ID
+     * @return full vehicle object or null if an error occurred
      */
-    public void addLiveVehicle(String vehId, String routeId, String typeId, double depart) {
-        String departStr = Double.toString(depart);
+    public SimVehicle getFullVehicleById(String id) {
+        try {
+            TraCIPosition pos = Vehicle.getPosition(id);
 
-        Vehicle.add(vehId, routeId, typeId, departStr);
+            return new SimVehicle(
+                    id,
+                    pos.getX(),
+                    pos.getY(),
+                    Vehicle.getSpeed(id),
+                    Vehicle.getRoadID(id),
+                    Vehicle.getLaneID(id),
+                    Vehicle.getLaneIndex(id),
+                    Vehicle.getRouteID(id),
+                    Vehicle.getTypeID(id),
+                    Vehicle.getLength(id),
+                    Vehicle.getWidth(id),
+                    Vehicle.getAngle(id),
+                    getNextTLSInfo(id),
 
-        System.out.println("Live vehicle added: " + vehId
-                + " on route " + routeId + " (depart=" + depart + ", type=" + typeId + ")");
+                    Vehicle.getLateralSpeed(id),
+                    Vehicle.getAcceleration(id),
+                    Vehicle.getSlope(id),
+                    Vehicle.getWaitingTime(id),
+                    Vehicle.getDistance(id),
+                    Vehicle.getAccumulatedWaitingTime(id),
+                    Vehicle.getTimeLoss(id),
+                    Vehicle.getCO2Emission(id),
+                    Vehicle.getHCEmission(id),
+                    Vehicle.getPMxEmission(id),
+                    Vehicle.getNOxEmission(id),
+                    Vehicle.getCOEmission(id),
+                    Vehicle.getNoiseEmission(id),
+                    Vehicle.getFuelConsumption(id),
+                    Vehicle.getElectricityConsumption(id)
+            );
+        } catch (Exception e) {
+            return null;
+        }
     }
 
+    // =====================================================
+    // =============== TRAFFIC LIGHT INFORMATION ============
+    // =====================================================
+
     /**
-     * Returns the next TLS information for a given vehicle.
+     * Returns information about the next traffic light the vehicle will pass.
      *
-     * @param id the ID of the vehicle
-     * @return the next TLS information (e.g., "TLS in 12.3m, state=G")
+     * @param id vehicle ID
+     * @return formatted string with TLS data or null if no TLS is available
      */
     public String getNextTLSInfo(String id) {
-        String nextTlsInfo = null;
         try {
             TraCINextTLSVector tlsVec = Vehicle.getNextTLS(id);
             if (tlsVec != null && tlsVec.size() > 0) {
                 TraCINextTLSData first = tlsVec.get(0);
-                String tlsId = first.getId();
-                double dist = first.getDist();
-                char state = first.getState();
-                int tlIndex = first.getTlIndex();
-
-                nextTlsInfo = String.format("tls=%s index=%d dist=%.1f state=%c",
-                        tlsId, tlIndex, dist, state);
+                return String.format(
+                        "tls=%s index=%d dist=%.1f state=%c",
+                        first.getId(),
+                        first.getTlIndex(),
+                        first.getDist(),
+                        first.getState()
+                );
             }
-        } catch (Exception ignore) {
-            // wenn TLS-Daten nicht verfügbar sind, geben wir einfach null zurück
+        } catch (Exception ignore) {}
+        return null;
+    }
+
+    // =====================================================
+    // ===================== FILTER METHODS =================
+    // =====================================================
+
+    /**
+     * Returns a vehicle with the given ID from the current cache.
+     */
+    public SimVehicle getVehicleById(String id) {
+        for (SimVehicle v : getVehiclesCached()) {
+            if (v.getId().equals(id)) return v;
         }
-        return nextTlsInfo;
+        return null;
+    }
+
+    /**
+     * Returns all vehicles currently on a given edge.
+     */
+    public List<SimVehicle> getVehiclesOnEdge(String edgeId) {
+        List<SimVehicle> result = new ArrayList<>();
+        for (SimVehicle v : getVehiclesCached()) {
+            if (edgeId.equals(v.getRoadId())) result.add(v);
+        }
+        return result;
+    }
+
+    /**
+     * Returns all vehicles on a specific lane.
+     */
+    public List<SimVehicle> getVehiclesOnLane(String laneId) {
+        List<SimVehicle> result = new ArrayList<>();
+        for (SimVehicle v : getVehiclesCached()) {
+            if (laneId.equals(v.getLaneId())) result.add(v);
+        }
+        return result;
+    }
+
+    /**
+     * Returns all vehicles of a specific type.
+     */
+    public List<SimVehicle> getVehiclesByType(String typeId) {
+        List<SimVehicle> result = new ArrayList<>();
+        for (SimVehicle v : getVehiclesCached()) {
+            if (typeId.equals(v.getTypeID())) result.add(v);
+        }
+        return result;
+    }
+
+    /**
+     * Returns all vehicles driving slower than a given speed threshold.
+     */
+    public List<SimVehicle> getSlowVehicles(double speedThreshold) {
+        List<SimVehicle> result = new ArrayList<>();
+        for (SimVehicle v : getVehiclesCached()) {
+            if (v.getSpeed() < speedThreshold) result.add(v);
+        }
+        return result;
+    }
+
+    /**
+     * Returns all vehicles that are currently stopped.
+     */
+    public List<SimVehicle> getStoppedVehicles() {
+        return getSlowVehicles(0.01);
+    }
+
+    /**
+     * Returns all vehicles inside a rectangular area.
+     */
+    public List<SimVehicle> getVehiclesInArea(double minX, double minY, double maxX, double maxY) {
+        List<SimVehicle> result = new ArrayList<>();
+        for (SimVehicle v : getVehiclesCached()) {
+            if (v.getX() >= minX && v.getX() <= maxX
+             && v.getY() >= minY && v.getY() <= maxY) {
+                result.add(v);
+            }
+        }
+        return result;
+    }
+
+    // =====================================================
+    // ===================== LIVE CONTROL ===================
+    // =====================================================
+
+    /**
+     * Adds a new vehicle dynamically during the simulation.
+     */
+    public void addLiveVehicle(String vehId, String routeId, String typeId, double depart) {
+        Vehicle.add(vehId, routeId, typeId, Double.toString(depart));
+    }
+
+    /**
+     * Removes a vehicle from the simulation.
+     */
+    public void removeVehicle(String vehId) {
+        try { Vehicle.remove(vehId); } catch (Exception ignore) {}
+    }
+
+    /**
+     * Sets a fixed speed for a vehicle.
+     */
+    public void setVehicleSpeed(String vehId, double speed) {
+        try { Vehicle.setSpeed(vehId, speed); } catch (Exception ignore) {}
+    }
+
+    /**
+     * Stops a vehicle by setting its speed to zero.
+     */
+    public void stopVehicle(String vehId) {
+        setVehicleSpeed(vehId, 0.0);
+    }
+
+    /**
+     * Releases a previously stopped vehicle.
+     */
+    public void resumeVehicle(String vehId) {
+        setVehicleSpeed(vehId, -1.0);
+    }
+
+    /**
+     * Changes the route of a vehicle during runtime.
+     */
+    public void changeVehicleRoute(String vehId, String newRouteId) {
+        try { Vehicle.setRouteID(vehId, newRouteId); } catch (Exception ignore) {}
+    }
+
+    // =====================================================
+    // ===================== VEHICLE IDS ====================
+    // =====================================================
+
+    /**
+     * Returns the IDs of all vehicles currently present in the simulation.
+     */
+    public List<String> getAllVehicleIds() {
+        List<String> vehicleIds = new ArrayList<>();
+        StringVector ids = Vehicle.getIDList();
+        for (int i = 0; i < ids.size(); i++) {
+            vehicleIds.add(ids.get(i));
+        }
+        return vehicleIds;
     }
 }
