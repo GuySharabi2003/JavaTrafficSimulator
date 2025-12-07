@@ -40,8 +40,12 @@ public class SimConfig {
     private double probEmergency = 0.05;
 
     // --- 5. Traffic light control ---
+    // Strategie-Name für die Ampelsteuerung, z.B. "adaptive" oder "roundRobin"
+    private String tlStrategy = "random";
     private int minGreenTicks = 10;
     private int maxGreenTicks = 40;
+    // Wahrscheinlichkeit für zufälligen Phasenwechsel pro Tick zwischen minGreen und maxGreen
+    private double randomTlSwitchProbability = 0.05;
     private int maxRedTicks   = 200;
     private int hysteresis    = 2;
     private double queueSpeedThreshold = 1.0; // [m/s]
@@ -166,6 +170,14 @@ public class SimConfig {
         this.probEmergency = probEmergency;
     }
 
+    public String getTlStrategy() {
+        return tlStrategy;
+    }
+
+    public void setTlStrategy(String tlStrategy) {
+        this.tlStrategy = tlStrategy;
+    }
+
     public int getMinGreenTicks() {
         return minGreenTicks;
     }
@@ -180,6 +192,14 @@ public class SimConfig {
 
     public void setMaxGreenTicks(int maxGreenTicks) {
         this.maxGreenTicks = maxGreenTicks;
+    }
+
+    public double getRandomTlSwitchProbability() {
+        return randomTlSwitchProbability;
+    }
+
+    public void setRandomTlSwitchProbability(double randomTlSwitchProbability) {
+        this.randomTlSwitchProbability = randomTlSwitchProbability;
     }
 
     public int getMaxRedTicks() {

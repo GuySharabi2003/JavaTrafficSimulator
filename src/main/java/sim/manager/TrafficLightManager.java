@@ -5,6 +5,9 @@ import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
 import org.eclipse.sumo.libtraci.TrafficLight;
+import org.eclipse.sumo.libtraci.TraCILogic;
+import org.eclipse.sumo.libtraci.TraCILogicVector;
+import org.eclipse.sumo.libtraci.TraCIPhaseVector;
 
 import sim.model.SimTrafficLight;
 
@@ -35,8 +38,16 @@ public class TrafficLightManager {
     }
 
     public int getPhaseCount(String tlsId) throws Exception {
-        // Anzahl Phasen aus kompletter Definition
-        return TrafficLight.getCompleteRedYellowGreenDefinition(tlsId).size();
+        TraCILogicVector logics = TrafficLight.getCompleteRedYellowGreenDefinition(tlsId);
+        if (logics == null || logics.isEmpty()) {
+            return 0;
+        }
+        TraCILogic logic = logics.get(0);
+        TraCIPhaseVector phases = logic.getPhases();
+        if (phases == null) {
+            return 0;
+        }
+        return phases.size();
     }
 
     public void setPhase(String tlsId, int phaseIndex) throws Exception {

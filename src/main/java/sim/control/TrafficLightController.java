@@ -17,7 +17,7 @@ import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
-public class TrafficLightController {
+public class TrafficLightController implements InterfaceTrafficLightController {
 
     private final TrafficLightManager tlManager;
     private final VehicleManager vehicleManager;

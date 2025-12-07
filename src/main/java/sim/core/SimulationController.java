@@ -8,6 +8,11 @@ import sim.manager.TrafficLightManager;
 import sim.manager.StatisticsManager;
 import sim.manager.EdgeManager;
 import sim.manager.RouteManager;
+import sim.control.InterfaceTrafficLightController;
+import sim.control.TrafficLightController;
+import sim.control.RoundRobinTrafficLightController;
+import sim.control.RandomTrafficLightController;
+import sim.config.SimConfig;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
@@ -19,6 +24,7 @@ public class SimulationController {
     private final StatisticsManager statisticsManager;
     private final EdgeManager edgeManager;
     private final RouteManager routeManager;
+    private final InterfaceTrafficLightController tlController;
 
     private boolean running = false;
 
@@ -28,6 +34,28 @@ public class SimulationController {
         this.statisticsManager = new StatisticsManager(vehicleManager);
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
+        this.tlController = null;
+    }
+
+    public SimulationController(TrafficLightManager tlManager,
+                                VehicleManager vehicleManager,
+                                SimConfig config) {
+
+        this.vehicleManager = vehicleManager;
+        this.trafficLightManager = tlManager;
+        this.statisticsManager = new StatisticsManager(vehicleManager);
+        this.edgeManager = new EdgeManager();
+        this.routeManager = new RouteManager();
+
+        // Auswahl der Variante über Config
+        String strategy = config.getTlStrategy();
+        if ("roundRobin".equalsIgnoreCase(strategy)) {
+            this.tlController = new RoundRobinTrafficLightController(tlManager, vehicleManager, config);
+        } else if ("random".equalsIgnoreCase(strategy)) {
+            this.tlController = new RandomTrafficLightController(tlManager, vehicleManager, config);
+        } else { // "adaptive" or unknown -> default: adaptive controller
+            this.tlController = new TrafficLightController(tlManager, vehicleManager, config);
+        }
     }
 
     public VehicleManager getVehicleManager() {
@@ -48,6 +76,10 @@ public class SimulationController {
 
     public RouteManager getRouteManager() {
         return routeManager;
+    }
+
+    public InterfaceTrafficLightController getTlController() {
+        return tlController;
     }
 
     /**
@@ -80,6 +112,9 @@ public class SimulationController {
             try {
                 Simulation.close();
             } catch (Exception ignore) {}
+        }
+        if (tlController != null) {
+            tlController.update(); // egal, welche konkrete Strategie
         }
     }
 

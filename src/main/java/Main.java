@@ -56,14 +56,17 @@ public class Main {
             cmd.add("--step-length");
             cmd.add(Double.toString(config.getStepLengthSeconds()));
 
-            controller = new SimulationController();
+            // SimulationController mit Strategie-Auswahl über Config initialisieren
+            controller = new SimulationController(
+                    new TrafficLightManager(),
+                    new VehicleManager(),
+                    config
+            );
+
             VehicleManager vehicleManager = controller.getVehicleManager();
             TrafficLightManager tlManager = controller.getTrafficLightManager();
             RouteManager routeManager = controller.getRouteManager();
             EdgeManager edgeManager = controller.getEdgeManager();
-
-            TrafficLightController tlController =
-                    new TrafficLightController(tlManager, vehicleManager, config);
 
             controller.start(cmd);
 
@@ -164,9 +167,6 @@ public class Main {
                         );
                     }
                 }
-
-                // Ampelsteuerung pro Tick
-                tlController.update();
 
                 t++;
                 Thread.sleep(config.getTickSleepMillis());
