@@ -1,3 +1,5 @@
+package sim;
+
 import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
@@ -8,194 +10,326 @@ import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
+import sim.RandomVehicles;
 
+/**
+ * Entry point for the SUMO/libtraci traffic simulation.
+ * <p>
+ * This class prepares the configuration, starts SUMO via TraCI and
+ * runs the main simulation loop. Logging and live vehicle spawning
+ * are also coordinated from here.
+ */
 public class Main {
+
+    /**
+     * Starts the simulation.
+     * <p>
+     * This method creates the configuration, loads the native TraCI library,
+     * resolves the SUMO binary, spawns initial vehicles and then starts
+     * the {@link SimulationController}. After that, the main simulation loop
+     * is executed until the simulation is finished or an error occurs.
+     *
+     * @param args command line arguments (not used at the moment)
+     */
     public static void main(String[] args) {
         SimulationController controller = null;
+
         try {
-            SimConfig config = new SimConfig(); // zentrale Konfiguration
+            SimConfig config = new SimConfig();
 
-            String baseDir = System.getProperty("user.dir");
-            String os = System.getProperty("os.name").toLowerCase();
+            loadNativeLib();
+            String sumoBinary = resolveSumoBinary(config);
 
-            // Native libtraci-JNI laden
-            String libPath;
-            if (os.contains("win")) {
-                libPath = baseDir + "\\lib\\libtracijni.dll";
-            } else if (os.contains("mac")) {
-                libPath = baseDir + "/lib/libtracijni.jnilib";
-            } else {
-                libPath = baseDir + "/lib/libtracijni.so";
-            }
-            System.load(libPath);
-
-            // SUMO-Binary bestimmen
-            String envBinary = System.getenv("SUMO_BINARY");
-            String sumoBinary;
-            if (envBinary != null && !envBinary.isBlank()) {
-                sumoBinary = envBinary;
-            } else if (os.contains("win")) {
-                sumoBinary = config.getDefaultWindowsSumo();
-            } else if (os.contains("mac")) {
-                sumoBinary = config.getDefaultMacSumo();
-            } else {
-                sumoBinary = config.getDefaultLinuxSumo();
-            }
-
-            String configFile = config.getSumoConfigFile();
-
-            // Zufällige Startfahrzeuge erzeugen
             RandomVehicles.randomVehicles(config.getInitialRandomVehicles());
 
-            StringVector cmd = new StringVector();
-            cmd.add("\"" + sumoBinary + "\"");
-            cmd.add("-c");
-            cmd.add(configFile);
-            cmd.add("--step-length");
-            cmd.add(Double.toString(config.getStepLengthSeconds()));
+            StringVector cmd = buildSumoCommand(config, sumoBinary);
 
-            // SimulationController mit Strategie-Auswahl über Config initialisieren
             controller = new SimulationController(
                     new TrafficLightManager(),
                     new VehicleManager(),
                     config
             );
 
-            VehicleManager vehicleManager = controller.getVehicleManager();
-            TrafficLightManager tlManager = controller.getTrafficLightManager();
-            EdgeManager edgeManager = controller.getEdgeManager();
-
             controller.start(cmd);
+            runSimulationLoop(controller, config);
 
-            long t = 0;
-
-            while (controller.isRunning()) {
-                controller.step();
-                double simTime = controller.getStatisticsManager().getCurrentTime();
-
-                // TLS-Zustände loggen
-                if (config.isLogTlsStatesPerTick()) {
-                    List<String> tlsIds = tlManager.getAllTrafficLights();
-                    System.out.println("Tick " + t + " (t=" + simTime + "s) | TLS: " + tlsIds);
-                    for (String tlsId : tlsIds) {
-                        String currentPhase = tlManager.getCurrentPhase(tlsId);
-                        System.out.println("  TLS " + tlsId + " current phase: " + currentPhase);
-                    }
-                }
-
-                // Vehicle-Infos loggen
-                if (config.isLogVehicleDetails() || config.isLogVehicleCountPerTick()) {
-                    List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
-
-                    if (config.isLogVehicleCountPerTick()) {
-                        System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
-                    }
-
-                    if (config.isLogVehicleDetails()) {
-                        for (SimVehicle v : vehicles) {
-                            try {
-                                System.out.println("Vehicle ID: " + v.getId());
-                                System.out.println("  Position: x=" + v.getX() + ", y=" + v.getY());
-                                System.out.println("  Speed: " + v.getSpeed());
-                                System.out.println("  RoadID: " + v.getRoadId());
-                                System.out.println("  LaneID: " + v.getLaneId());
-                                System.out.println("  Lane index: " + v.getLaneIndex());
-                                System.out.println("  RouteID: " + v.getRouteID());
-                                System.out.println("  Type: " + v.getTypeID());
-                                System.out.println("  Length: " + v.getLength());
-                                System.out.println("  Width: " + v.getWidth());
-                                System.out.println("  Angle: " + v.getAngle());
-
-                                System.out.println("-------------- Next TLS --------------");
-                                String next = v.getNextTlsInfo();
-                                if (next == null || next.isEmpty()) {
-                                    System.out.println("No NextTLS info for vehicle " + v.getId());
-                                } else {
-                                    System.out.println(next);
-                                }
-                                System.out.println("--------------------------------------");
-
-                            } catch (Exception ex) {
-                                System.out.println("  Error for vehicle " + v.getId() + ": " + ex.getMessage());
-                            }
-                            System.out.println("---");
-                        }
-                    }
-                }
-
-                // Zusätzliche Auswertung: stehende und langsame Fahrzeuge (optional)
-                if (config.isLogVehicleDetails()) {
-                    // Beispiel: alle stehenden Fahrzeuge (Speed ~ 0)
-                    List<SimVehicle> stopped = vehicleManager.getStoppedVehicles();
-                    if (!stopped.isEmpty()) {
-                        System.out.println("Stopped vehicles this tick: " + stopped.size());
-                    }
-
-                    // Beispiel: alle sehr langsamen Fahrzeuge (< 3 m/s)
-                    List<SimVehicle> slow = vehicleManager.getSlowVehicles(3.0);
-                    if (!slow.isEmpty()) {
-                        System.out.println("Slow vehicles (<3 m/s) this tick: " + slow.size());
-                    }
-                    List<SimVehicle> vehiclesByType = vehicleManager.getVehiclesByType( "car");
-                    if (!vehiclesByType.isEmpty()) {
-                        System.out.println("Vehicles of type " + "car" + " this tick: " + vehiclesByType.size());
-                    }
-                }
-
-                // Live-Injection mit Timing aus Config
-                if (t % config.getLiveSpawnEveryTicks() == 0
-                        && simTime >= config.getLiveSpawnStartTime()
-                        && simTime <= config.getLiveSpawnEndTime()) {
-
-                    // Cache einmal initialisieren, falls noch nicht passiert
-                    edgeManager.getAllNormalEdgesCached();
-
-                    // Einfach die Helper-Methode nutzen
-                    String fromEdge = edgeManager.getRandomNormalEdge();
-                    String toEdge   = edgeManager.getRandomNormalEdge();
-
-                    for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
-                        double r = Math.random();
-                        String typeId;
-                        if (r < config.getProbCar()) {
-                            typeId = "car";
-                        } else if (r < config.getProbCar() + config.getProbBus()) {
-                            typeId = "bus";
-                        } else if (r < config.getProbCar() + config.getProbBus() + config.getProbTruck()) {
-                            typeId = "truck";
-                        } else if (r < config.getProbCar() + config.getProbBus()
-                                + config.getProbTruck() + config.getProbTaxi()) {
-                            typeId = "taxi";
-                        } else {
-                            typeId = "emergency";
-                        }
-
-                        RandomVehicles.spawnLiveVehicleWithRouting(
-                                controller,
-                                fromEdge,
-                                toEdge,
-                                i,
-                                typeId
-                        );
-                    }
-                }
-
-                t++;
-                Thread.sleep(config.getTickSleepMillis());
-
-                if (config.getMaxSimulationTime() > 0
-                        && simTime >= config.getMaxSimulationTime()) {
-                    break;
-                }
-            }
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
-            try {
-                if (controller != null && controller.isRunning()) {
-                    controller.stop();
-                }
-            } catch (Exception ignored) {}
+            shutdown(controller);
         }
+    }
+
+    // ---------------------------------------------------------
+    // Simulation Loop
+    // ---------------------------------------------------------
+
+    /**
+     * Runs the main simulation loop.
+     * <p>
+     * In each tick this method advances the simulation, logs selected
+     * information about traffic lights and vehicles, and optionally
+     * spawns new live vehicles. The loop stops when the controller is no
+     * longer running or when the maximum simulation time from the config
+     * is reached.
+     *
+     * @param controller central simulation controller
+     * @param config     simulation configuration with timing and logging options
+     * @throws InterruptedException if the thread sleep between ticks is interrupted
+     */
+    private static void runSimulationLoop(SimulationController controller, SimConfig config)
+            throws InterruptedException {
+
+        VehicleManager vehicleManager = controller.getVehicleManager();
+        TrafficLightManager tlManager = controller.getTrafficLightManager();
+        EdgeManager edgeManager = controller.getEdgeManager();
+
+        long t = 0;
+
+        while (controller.isRunning()) {
+            controller.step();
+            double simTime = controller.getStatisticsManager().getCurrentTime();
+
+            logTrafficLights(tlManager, config, t, simTime);
+            logVehicles(vehicleManager, config, t);
+
+            handleLiveSpawning(controller, edgeManager, config, t, simTime);
+
+            if (config.getMaxSimulationTime() > 0
+                    && simTime >= config.getMaxSimulationTime()) {
+                break;
+            }
+
+            t++;
+            Thread.sleep(config.getTickSleepMillis());
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Logging
+    // ---------------------------------------------------------
+
+    /**
+     * Logs the current state of all traffic lights if enabled in the config.
+     *
+     * @param tlManager traffic light manager used to query TLS data
+     * @param config    simulation configuration (controls logging flags)
+     * @param t         current simulation tick counter
+     * @param simTime   current simulation time in seconds
+     */
+    private static void logTrafficLights(TrafficLightManager tlManager, SimConfig config,
+                                         long t, double simTime) {
+
+        if (!config.isLogTlsStatesPerTick()) return;
+
+        List<String> tlsIds = tlManager.getAllTrafficLights();
+        System.out.println("Tick " + t + " (t=" + simTime + "s) | TLS: " + tlsIds);
+
+        for (String tlsId : tlsIds) {
+            String currentPhase = tlManager.getCurrentPhase(tlsId);
+            System.out.println("  TLS " + tlsId + " current phase: " + currentPhase);
+        }
+    }
+
+    /**
+     * Logs information about vehicles if enabled in the config.
+     * <p>
+     * Depending on the flags in {@link SimConfig}, this method prints the
+     * total number of vehicles and/or basic details for each vehicle
+     * (ID, speed and road ID). It also reports how many vehicles are
+     * currently stopped or very slow.
+     *
+     * @param vehicleManager vehicle manager that provides cached vehicle data
+     * @param config         simulation configuration with logging options
+     * @param t              current simulation tick counter
+     */
+    private static void logVehicles(VehicleManager vehicleManager, SimConfig config, long t) {
+
+        if (!config.isLogVehicleDetails() && !config.isLogVehicleCountPerTick()) return;
+
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+
+        if (config.isLogVehicleCountPerTick()) {
+            System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
+        }
+
+        if (config.isLogVehicleDetails()) {
+            for (SimVehicle v : vehicles) {
+                try {
+                    System.out.println("Vehicle ID: " + v.getId());
+                    System.out.println("  Speed: " + v.getSpeed());
+                    System.out.println("  RoadID: " + v.getRoadId());
+                } catch (Exception ex) {
+                    System.out.println("  Error for vehicle " + v.getId() + ": " + ex.getMessage());
+                }
+                System.out.println("---");
+            }
+
+            int stopped = vehicleManager.getStoppedVehicles().size();
+            int slow = vehicleManager.getSlowVehicles(3.0).size();
+
+            if (stopped > 0) {
+                System.out.println("Stopped vehicles this tick: " + stopped);
+            }
+
+            if (slow > 0) {
+                System.out.println("Slow vehicles (<3 m/s) this tick: " + slow);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Live Spawning
+    // ---------------------------------------------------------
+
+    /**
+     * Spawns new live vehicles during the simulation if the current time
+     * is within the configured spawn window.
+     * <p>
+     * The method checks the spawn interval, start and end times. For each
+     * spawn, a random start edge, a random destination edge and a vehicle
+     * type are chosen. The actual creation and routing of the vehicle is
+     * delegated to {@link RandomVehicles#spawnLiveVehicleWithRouting}.
+     *
+     * @param controller simulation controller that provides access to managers
+     * @param edgeManager manager for SUMO edges
+     * @param config     simulation configuration (spawn rate and timing)
+     * @param t          current simulation tick counter
+     * @param simTime    current simulation time in seconds
+     */
+    private static void handleLiveSpawning(SimulationController controller,
+                                           EdgeManager edgeManager,
+                                           SimConfig config,
+                                           long t,
+                                           double simTime) {
+
+        if (t % config.getLiveSpawnEveryTicks() != 0) return;
+        if (simTime < config.getLiveSpawnStartTime()) return;
+        if (simTime > config.getLiveSpawnEndTime()) return;
+
+        edgeManager.getAllNormalEdgesCached();
+
+        for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
+            String fromEdge = edgeManager.getRandomNormalEdge();
+            String toEdge   = edgeManager.getRandomNormalEdge();
+            String typeId   = pickRandomType(config);
+
+            RandomVehicles.spawnLiveVehicleWithRouting(
+                    controller,
+                    fromEdge,
+                    toEdge,
+                    i,
+                    typeId
+            );
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Setup Helpers
+    // ---------------------------------------------------------
+
+    /**
+     * Loads the native TraCI JNI library depending on the current OS.
+     * <p>
+     * The library is expected in the {@code lib/} folder of the project
+     * directory, with an OS-specific file extension.
+     *
+     * @throws UnsatisfiedLinkError if the library cannot be loaded
+     */
+    private static void loadNativeLib() {
+        String baseDir = System.getProperty("user.dir");
+        String os = System.getProperty("os.name").toLowerCase();
+
+        String libPath;
+        if (os.contains("win")) {
+            libPath = baseDir + "\\lib\\libtracijni.dll";
+        } else if (os.contains("mac")) {
+            libPath = baseDir + "/lib/libtracijni.jnilib";
+        } else {
+            libPath = baseDir + "/lib/libtracijni.so";
+        }
+
+        System.load(libPath);
+    }
+
+    /**
+     * Resolves the SUMO binary to use for starting the simulation.
+     * <p>
+     * If the environment variable {@code SUMO_BINARY} is set and not blank,
+     * its value is used. Otherwise, a platform-specific default from
+     * {@link SimConfig} is returned.
+     *
+     * @param config simulation configuration with default paths
+     * @return path to the SUMO or SUMO-GUI executable
+     */
+    private static String resolveSumoBinary(SimConfig config) {
+        String os = System.getProperty("os.name").toLowerCase();
+        String envBinary = System.getenv("SUMO_BINARY");
+
+        if (envBinary != null && !envBinary.isBlank()) {
+            return envBinary;
+        }
+
+        if (os.contains("win")) return config.getDefaultWindowsSumo();
+        if (os.contains("mac")) return config.getDefaultMacSumo();
+
+        return config.getDefaultLinuxSumo();
+    }
+
+    /**
+     * Builds the command line arguments for starting SUMO via TraCI.
+     *
+     * @param config     simulation configuration for config file and step length
+     * @param sumoBinary path to the SUMO executable
+     * @return a {@link StringVector} containing the full command
+     */
+    private static StringVector buildSumoCommand(SimConfig config, String sumoBinary) {
+        StringVector cmd = new StringVector();
+        cmd.add("\"" + sumoBinary + "\"");
+        cmd.add("-c");
+        cmd.add(config.getSumoConfigFile());
+        cmd.add("--step-length");
+        cmd.add(Double.toString(config.getStepLengthSeconds()));
+        return cmd;
+    }
+
+    /**
+     * Stops the simulation controller if it is still running.
+     * <p>
+     * This method is intended to be called in a {@code finally} block
+     * to ensure that the TraCI connection is cleaned up correctly.
+     *
+     * @param controller simulation controller instance, may be {@code null}
+     */
+    private static void shutdown(SimulationController controller) {
+        try {
+            if (controller != null && controller.isRunning()) {
+                controller.stop();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    // ---------------------------------------------------------
+    // Vehicle Type Selection
+    // ---------------------------------------------------------
+
+    /**
+     * Chooses a random vehicle type based on the probabilities from {@link SimConfig}.
+     *
+     * @param config simulation configuration that defines type probabilities
+     * @return one of {@code "car"}, {@code "bus"}, {@code "truck"},
+     *         {@code "taxi"} or {@code "emergency"}
+     */
+    private static String pickRandomType(SimConfig config) {
+        double r = Math.random();
+
+        if (r < config.getProbCar()) return "car";
+        if (r < config.getProbCar() + config.getProbBus()) return "bus";
+        if (r < config.getProbCar() + config.getProbBus() + config.getProbTruck()) return "truck";
+        if (r < config.getProbCar() + config.getProbBus()
+                + config.getProbTruck() + config.getProbTaxi()) {
+            return "taxi";
+        }
+        return "emergency";
     }
 }

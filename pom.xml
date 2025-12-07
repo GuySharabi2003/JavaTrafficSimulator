@@ -48,7 +48,7 @@
 
         <!-- Standard-Konfiguration: Java-Main starten -->
         <configuration>
-          <mainClass>Main</mainClass>
+          <mainClass>sim.Main</mainClass>
           <additionalClasspathElements>
             <additionalClasspathElement>${project.basedir}/libs/libtraci-1.25.0.jar</additionalClasspathElement>
           </additionalClasspathElements>
