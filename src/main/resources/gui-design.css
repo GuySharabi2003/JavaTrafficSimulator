@@ -49,24 +49,43 @@
 .stop_button {
     -fx-background-color: #D00000;
     -fx-text-fill: white;
-    -fx-font-size: 14px;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
     -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-background-radius: 40px;       /* rund */
+    -fx-border-radius: 40px;           /* rund */
+    -fx-border-color: #800000;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 5,0,0,2); /* Schatten */
+    -fx-cursor: hand;                  /* Mauszeiger */
+}
+/* Hover Effekt */
+.stop_button:hover {
+    -fx-background-color: #FF3333;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8,0,0,3);
 }
 .start_button {
     -fx-background-color: #00B300;
     -fx-text-fill: white;
     -fx-font-size: 14px;
     -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-font-weight: bold;
 }
 .step_button {
     -fx-background-color: #0353A4;
     -fx-text-fill: white;
     -fx-font-size: 14px;
     -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-font-weight: bold;
 }
 .pause_button {
     -fx-background-color: #FFA500;
     -fx-text-fill: white;
     -fx-font-size: 14px;
     -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-font-weight: bold;
 }

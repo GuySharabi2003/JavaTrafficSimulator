@@ -71,18 +71,29 @@ public class SimulationGUI extends Application {
           
         // --- Columns ---
         ColumnConstraints col1 = new ColumnConstraints();
-        col1.setPercentWidth(65);
+        col1.setPercentWidth(10);
 
         ColumnConstraints col2 = new ColumnConstraints();
-        col2.setPercentWidth(5);  
+        col2.setPercentWidth(10);
 
         ColumnConstraints col3 = new ColumnConstraints();
         col3.setPercentWidth(25);
 
         ColumnConstraints col4 = new ColumnConstraints();
-        col4.setPercentWidth(5);
+        col4.setPercentWidth(10);  
 
-        root.getColumnConstraints().addAll(col1, col2, col3, col4);
+        ColumnConstraints col5 = new ColumnConstraints();
+        col5.setPercentWidth(10);  
+
+        ColumnConstraints col6 = new ColumnConstraints();
+        col6.setPercentWidth(30);
+
+        ColumnConstraints col7 = new ColumnConstraints();
+        col7.setPercentWidth(5);
+
+        
+
+        root.getColumnConstraints().addAll(col1, col2, col3, col4, col5, col6, col7);
 
         // --- Rows ---
 
@@ -94,13 +105,13 @@ public class SimulationGUI extends Application {
         // Next 6 rows
         for (int i = 0; i < 8; i++) {
             RowConstraints row = new RowConstraints();
-            row.setPercentHeight(7);
+            row.setPercentHeight(10);
             root.getRowConstraints().add(row);
         }
 
             // Main canvas for drawing simulation
             canvas = new Canvas(800, 800);
-
+            canvas.setManaged(false);
             // Buttons
             switch_btn = new Button("Switch to Dashboard");
             delete_vehicle_btn = new Button("Delete Vehicle");
@@ -165,7 +176,7 @@ public class SimulationGUI extends Application {
             canvasCell.getStyleClass().add("canvas-cell");
             // add a visible border for debugging so we can see the canvas bounds
             canvasCell.setStyle("-fx-border-color: red; -fx-border-width: 2;");
-
+            
 
             // Button styles and actions
             switch_btn.getStyleClass().add("switch_button");
@@ -230,19 +241,19 @@ public class SimulationGUI extends Application {
             canvas.heightProperty().bind(canvasCell.heightProperty());
 
             // Add components to the grid
-            root.add(canvasCell, 0, 0, 1, 8);
-            root.add(switch_btn, 2, 0);
-            root.add(find_street_field, 2, 1);
-            root.add(find_vehicle_field, 2, 2);
-            root.add(add_car_field, 2, 3);
-            root.add(log_scroll, 2, 7, 1, 3);
-            root.add(vehicle_parameters, 2, 4);
-            root.add(delete_vehicle_btn, 2, 5);
-            root.add(filter_vehicles, 2, 6);
-            root.add(stop_btn, 3, 5);
-            root.add(start_btn, 3, 4);
-            root.add(step_btn, 3, 6);
-            root.add(pause_btn, 3, 7);
+            root.add(canvasCell, 0, 0, 4, 6);
+            root.add(switch_btn, 5, 0);
+            root.add(find_street_field, 5, 1);
+            root.add(find_vehicle_field, 5, 2);
+            root.add(add_car_field, 5, 3);
+            root.add(log_scroll, 5, 7, 1, 3);
+            root.add(vehicle_parameters, 5, 4);
+            root.add(delete_vehicle_btn, 5, 5);
+            root.add(filter_vehicles, 5, 6);
+            root.add(stop_btn, 0, 8);
+            root.add(start_btn, 0, 7);
+            root.add(step_btn, 1, 8);
+            root.add(pause_btn, 1, 7);
 
             root.getStyleClass().add("root"); // CSS styling for the background
 
