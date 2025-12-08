@@ -36,6 +36,7 @@
     -fx-border-color: black;
     -fx-border-width: 2px;
     -fx-font-size: 12px;
+    -fx-font-weight: bold;
 }
 
 .textfield {
@@ -43,4 +44,29 @@
     -fx-text-fill: white;
     -fx-font-size: 14px;
     -fx-prompt-text-fill: gray;
+}
+
+.stop_button {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-pref-width: 80px;
+}
+.start_button {
+    -fx-background-color: #00B300;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-pref-width: 80px;
+}
+.step_button {
+    -fx-background-color: #0353A4;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-pref-width: 80px;
+}
+.pause_button {
+    -fx-background-color: #FFA500;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-pref-width: 80px;
 }

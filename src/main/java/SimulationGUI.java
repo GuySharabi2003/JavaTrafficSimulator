@@ -36,16 +36,25 @@ public class SimulationGUI extends Application {
     private int simStep = 0;
     private Thread simulationThread;
     private Button switch_btn;
+    private Button delete_vehicle_btn;
+    private Button stop_btn;
+    private Button start_btn;
+    private Button step_btn;
+    private Button pause_btn;
     private TextField find_street_field;
     private TextField find_vehicle_field;
     private TextField add_car_field;
     private TextField speed_param_field;
     private TextField color_param_field;
     private TextField route_param_field;
+    private TextField filter_max_speed_field;
+    private TextField filter_min_speed_field;
+    private TextField filter_color_field;
     private VBox log_info; 
     private ScrollPane log_scroll;
     private Canvas canvas;
     private ComboBox<TextField> vehicle_parameters;
+    private ComboBox<TextField> filter_vehicles;
 
     @Override
     public void start(Stage stage) {
@@ -61,16 +70,19 @@ public class SimulationGUI extends Application {
 
           
         // --- Columns ---
-        ColumnConstraints leftCol = new ColumnConstraints();
-        leftCol.setPercentWidth(65);
+        ColumnConstraints col1 = new ColumnConstraints();
+        col1.setPercentWidth(65);
 
-        ColumnConstraints middleCol = new ColumnConstraints();
-        middleCol.setPercentWidth(25);  
+        ColumnConstraints col2 = new ColumnConstraints();
+        col2.setPercentWidth(5);  
 
-        ColumnConstraints rightCol = new ColumnConstraints();
-        rightCol.setPercentWidth(10);
+        ColumnConstraints col3 = new ColumnConstraints();
+        col3.setPercentWidth(25);
 
-        root.getColumnConstraints().addAll(leftCol, middleCol, rightCol);
+        ColumnConstraints col4 = new ColumnConstraints();
+        col4.setPercentWidth(5);
+
+        root.getColumnConstraints().addAll(col1, col2, col3, col4);
 
         // --- Rows ---
 
@@ -80,7 +92,7 @@ public class SimulationGUI extends Application {
         root.getRowConstraints().add(row1);
 
         // Next 6 rows
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 8; i++) {
             RowConstraints row = new RowConstraints();
             row.setPercentHeight(7);
             root.getRowConstraints().add(row);
@@ -91,7 +103,11 @@ public class SimulationGUI extends Application {
 
             // Buttons
             switch_btn = new Button("Switch to Dashboard");
-            
+            delete_vehicle_btn = new Button("Delete Vehicle");
+            stop_btn = new Button("Stop");
+            start_btn = new Button("Start");
+            step_btn = new Button("Step");
+            pause_btn = new Button("Pause");
 
             // Text fields
             find_street_field = new TextField();
@@ -108,14 +124,30 @@ public class SimulationGUI extends Application {
             color_param_field.setPromptText("Color");
             route_param_field = new TextField();
             route_param_field.setPromptText("Route");
+            filter_max_speed_field = new TextField();
+            filter_max_speed_field.setPromptText("Max Speed");
+            filter_min_speed_field = new TextField();
+            filter_min_speed_field.setPromptText("Min Speed");
+            filter_color_field = new TextField();
+            filter_color_field.setPromptText("Color");
 
             // Dropdowns
             vehicle_parameters = new ComboBox<>();
+            vehicle_parameters.setPromptText("Vehicle Parameters");
             vehicle_parameters.getItems().addAll(
                 speed_param_field,
                 color_param_field,
                 route_param_field
             );
+
+            filter_vehicles = new ComboBox<>();
+            filter_vehicles.setPromptText("Filter Vehicles by");
+            filter_vehicles.getItems().addAll(
+                filter_max_speed_field,
+                filter_min_speed_field,
+                filter_color_field
+            );
+            
 
             // Log info 
             log_info = new VBox();
@@ -139,7 +171,27 @@ public class SimulationGUI extends Application {
             switch_btn.getStyleClass().add("switch_button");
             switch_btn.setOnAction(e -> {
                 // Handle view switching
- });
+            });
+            delete_vehicle_btn.getStyleClass().add("standard_button");
+            delete_vehicle_btn.setOnAction(e -> {
+                // Handle vehicle deletion
+            });
+            stop_btn.getStyleClass().add("stop_button");
+            stop_btn.setOnAction(e -> {
+                // Handle simulation stop
+            });
+            start_btn.getStyleClass().add("start_button");
+            start_btn.setOnAction(e -> {
+                // Handle simulation start
+            });
+            step_btn.getStyleClass().add("step_button");
+            step_btn.setOnAction(e -> {
+                // Handle simulation step
+            });
+            pause_btn.getStyleClass().add("pause_button");
+            pause_btn.setOnAction(e -> {
+                // Handle simulation pause
+            });
 
             // Text field styles and actions
             find_street_field.getStyleClass().add("textfield");
@@ -157,12 +209,17 @@ public class SimulationGUI extends Application {
                 // Handle add car action
             });
 
+
             speed_param_field.getStyleClass().add("textfield");
             color_param_field.getStyleClass().add("textfield");
             route_param_field.getStyleClass().add("textfield");
+            filter_max_speed_field.getStyleClass().add("textfield");
+            filter_min_speed_field.getStyleClass().add("textfield");
+            filter_color_field.getStyleClass().add("textfield");
 
             // Dropdown styles
             vehicle_parameters.getStyleClass().add("textfield");
+            filter_vehicles.getStyleClass().add("textfield");
             
             // Log scroll styles
             log_scroll.getStyleClass().add("log_scroll");
@@ -173,14 +230,19 @@ public class SimulationGUI extends Application {
             canvas.heightProperty().bind(canvasCell.heightProperty());
 
             // Add components to the grid
-            root.add(canvasCell, 0, 0, 1, 6);
-            root.add(switch_btn, 1, 0);
-            root.add(find_street_field, 1, 1);
-            root.add(find_vehicle_field, 1, 2);
-            root.add(add_car_field, 1, 3);
-            root.add(log_scroll, 1, 6, 1, 3);
-            root.add(vehicle_parameters, 1, 4);
-
+            root.add(canvasCell, 0, 0, 1, 8);
+            root.add(switch_btn, 2, 0);
+            root.add(find_street_field, 2, 1);
+            root.add(find_vehicle_field, 2, 2);
+            root.add(add_car_field, 2, 3);
+            root.add(log_scroll, 2, 7, 1, 3);
+            root.add(vehicle_parameters, 2, 4);
+            root.add(delete_vehicle_btn, 2, 5);
+            root.add(filter_vehicles, 2, 6);
+            root.add(stop_btn, 3, 5);
+            root.add(start_btn, 3, 4);
+            root.add(step_btn, 3, 6);
+            root.add(pause_btn, 3, 7);
 
             root.getStyleClass().add("root"); // CSS styling for the background
 
