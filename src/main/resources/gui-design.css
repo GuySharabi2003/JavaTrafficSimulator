@@ -37,3 +37,10 @@
     -fx-border-width: 2px;
     -fx-font-size: 12px;
 }
+
+.textfield {
+    -fx-background-color: #001845;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-prompt-text-fill: gray;
+}

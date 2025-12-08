@@ -8,8 +8,10 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.RowConstraints;
@@ -30,14 +32,20 @@ public class SimulationGUI extends Application {
     private SimulationController controller;
     private VehicleManager vehicleManager;
     private TrafficLightManager tlManager;
-    private Canvas canvas;
+
     private int simStep = 0;
     private Thread simulationThread;
     private Button switch_btn;
-    private Button find_street_button;
-    private Button find_vehicle_button;
+    private TextField find_street_field;
+    private TextField find_vehicle_field;
+    private TextField add_car_field;
+    private TextField speed_param_field;
+    private TextField color_param_field;
+    private TextField route_param_field;
     private VBox log_info; 
     private ScrollPane log_scroll;
+    private Canvas canvas;
+    private ComboBox<TextField> vehicle_parameters;
 
     @Override
     public void start(Stage stage) {
@@ -48,15 +56,68 @@ public class SimulationGUI extends Application {
             stage.setWidth(1200);
             stage.setHeight(578);
             
+
+        GridPane root = new GridPane();
+
+          
+        // --- Columns ---
+        ColumnConstraints leftCol = new ColumnConstraints();
+        leftCol.setPercentWidth(65);
+
+        ColumnConstraints middleCol = new ColumnConstraints();
+        middleCol.setPercentWidth(25);  
+
+        ColumnConstraints rightCol = new ColumnConstraints();
+        rightCol.setPercentWidth(10);
+
+        root.getColumnConstraints().addAll(leftCol, middleCol, rightCol);
+
+        // --- Rows ---
+
+        // First row
+        RowConstraints row1 = new RowConstraints();
+        row1.setPercentHeight(15);
+        root.getRowConstraints().add(row1);
+
+        // Next 6 rows
+        for (int i = 0; i < 6; i++) {
+            RowConstraints row = new RowConstraints();
+            row.setPercentHeight(7);
+            root.getRowConstraints().add(row);
+        }
+
             // Main canvas for drawing simulation
-            canvas = new Canvas(800, 1000);
+            canvas = new Canvas(800, 800);
 
             // Buttons
             switch_btn = new Button("Switch to Dashboard");
-            find_street_button = new Button("Find Street");
-            find_vehicle_button = new Button("Find Vehicle");
+            
 
-            //log info 
+            // Text fields
+            find_street_field = new TextField();
+            find_street_field.setPromptText("Find Street");
+            find_vehicle_field = new TextField();
+            find_vehicle_field.setPromptText("Find Vehicle");
+            add_car_field = new TextField();
+            add_car_field.setPromptText("Add Car at (x,y)");
+
+            // Dropdown Text fields
+            speed_param_field = new TextField();
+            speed_param_field.setPromptText("Speed");
+            color_param_field = new TextField();
+            color_param_field.setPromptText("Color");
+            route_param_field = new TextField();
+            route_param_field.setPromptText("Route");
+
+            // Dropdowns
+            vehicle_parameters = new ComboBox<>();
+            vehicle_parameters.getItems().addAll(
+                speed_param_field,
+                color_param_field,
+                route_param_field
+            );
+
+            // Log info 
             log_info = new VBox();
             log_info.getChildren().addAll(
                 new Label("Simulation Log:"),
@@ -65,27 +126,6 @@ public class SimulationGUI extends Application {
             log_scroll = new ScrollPane(log_info);
             
 
-            GridPane root = new GridPane();
-
-          
-          
-            // Collumns dimensions
-            ColumnConstraints leftCol = new ColumnConstraints();
-            leftCol.setPercentWidth(65);
-            ColumnConstraints rightCol = new ColumnConstraints();
-            rightCol.setPercentWidth(25);
-            root.getColumnConstraints().addAll(leftCol, rightCol);
-
-            // Rows dimensions
-            RowConstraints row1 = new RowConstraints();
-            row1.setPercentHeight(15);
-            RowConstraints row2 = new RowConstraints();
-            row2.setPercentHeight(7);
-            RowConstraints row3 = new RowConstraints();
-            row3.setPercentHeight(7);
-            RowConstraints row4 = new RowConstraints();
-            row4.setPercentHeight(7);
-            root.getRowConstraints().addAll(row1, row2, row3, row4);
 
             // Put the canvas into a StackPane cell so we can overlay controls
             StackPane canvasCell = new StackPane();
@@ -100,16 +140,30 @@ public class SimulationGUI extends Application {
             switch_btn.setOnAction(e -> {
                 // Handle view switching
  });
-            find_street_button.getStyleClass().add("standard_button");
-            find_street_button.setOnAction(e -> {
+
+            // Text field styles and actions
+            find_street_field.getStyleClass().add("textfield");
+            find_street_field.setOnAction(e -> {
                 // Handle find street action
             });
 
-            find_vehicle_button.getStyleClass().add("standard_button");
-            find_vehicle_button.setOnAction(e -> {System.out.println("Find Vehicle button clicked");
+            find_vehicle_field.getStyleClass().add("textfield");
+            find_vehicle_field.setOnAction(e -> {System.out.println("Find Vehicle button clicked");
                 // Handle find vehicle action
             });
 
+            add_car_field.getStyleClass().add("textfield");
+            add_car_field.setOnAction(e -> {
+                // Handle add car action
+            });
+
+            speed_param_field.getStyleClass().add("textfield");
+            color_param_field.getStyleClass().add("textfield");
+            route_param_field.getStyleClass().add("textfield");
+
+            // Dropdown styles
+            vehicle_parameters.getStyleClass().add("textfield");
+            
             // Log scroll styles
             log_scroll.getStyleClass().add("log_scroll");
 
@@ -119,15 +173,13 @@ public class SimulationGUI extends Application {
             canvas.heightProperty().bind(canvasCell.heightProperty());
 
             // Add components to the grid
-            root.add(canvasCell, 0, 0, 1, 4);
-
+            root.add(canvasCell, 0, 0, 1, 6);
             root.add(switch_btn, 1, 0);
-
-            root.add(find_street_button, 1, 1);
-
-            root.add(find_vehicle_button, 1, 2);
-   
-            root.add(log_scroll, 1, 3, 1, 3);
+            root.add(find_street_field, 1, 1);
+            root.add(find_vehicle_field, 1, 2);
+            root.add(add_car_field, 1, 3);
+            root.add(log_scroll, 1, 6, 1, 3);
+            root.add(vehicle_parameters, 1, 4);
 
 
             root.getStyleClass().add("root"); // CSS styling for the background
@@ -183,11 +235,11 @@ public class SimulationGUI extends Application {
                 String os = System.getProperty("os.name").toLowerCase();
                 String sumoBinary;
                 if (os.contains("win")) {
-                    sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
+                    sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
                 } else if (os.contains("mac")) {
-                    sumoBinary = "/opt/homebrew/bin/sumo-gui";
+                    sumoBinary = "/opt/homebrew/bin/sumo";
                 } else {
-                    sumoBinary = "sumo-gui";
+                    sumoBinary = "sumo";
                 }
                 
                 cmd.add(sumoBinary);
