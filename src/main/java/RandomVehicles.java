@@ -135,7 +135,7 @@ public class RandomVehicles {
         VehicleManager vehicleManager = controller.getVehicleManager();
         RouteManager routeManager = controller.getRouteManager();
 
-        String vehId = "liveVeh_" + System.currentTimeMillis() + "_" + index;
+        String vehId = "live_" + typeId + "_" + System.currentTimeMillis() + "_" + index;
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
