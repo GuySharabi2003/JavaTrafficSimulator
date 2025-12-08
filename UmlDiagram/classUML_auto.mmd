@@ -2,252 +2,77 @@
 classDiagram
     direction TB
 
-    class SumoCommand {
+    class Simulation {
         <<external>>
     }
 
-    class SumoPosition2D {
+    class StringVector {
         <<external>>
     }
 
-    class SumoStringList {
+    class TraCILogic {
         <<external>>
     }
 
-    class SumoTraciConnection {
+    class TraCILogicVector {
         <<external>>
     }
 
-    class Command {
-        +id() int
-        +content() Storage
-        +writeRawTo(out: Storage) void
-        +rawSize() int
+    class TraCINextTLSData {
+        <<external>>
     }
 
-    class Constants {
+    class TraCINextTLSVector {
+        <<external>>
     }
 
-    class Edge {
-        +getAdaptedTraveltime$(edgeID: String, time: double) SumoCommand
-        +getCO2Emission$(edgeID: String) SumoCommand
-        +getCOEmission$(edgeID: String) SumoCommand
-        +getEffort$(edgeID: String, time: double) SumoCommand
-        +getElectricityConsumption$(edgeID: String) SumoCommand
-        +getFuelConsumption$(edgeID: String) SumoCommand
-        +getHCEmission$(edgeID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getIDList$() SumoCommand
-        +getLaneNumber$(edgeID: String) SumoCommand
-        +getLastStepHaltingNumber$(edgeID: String) SumoCommand
-        +getLastStepLength$(edgeID: String) SumoCommand
-        +getLastStepMeanSpeed$(edgeID: String) SumoCommand
-        +getLastStepPersonIDs$(edgeID: String) SumoCommand
-        +getLastStepOccupancy$(edgeID: String) SumoCommand
-        +getLastStepVehicleIDs$(edgeID: String) SumoCommand
-        +getLastStepVehicleNumber$(edgeID: String) SumoCommand
-        +getNOxEmission$(edgeID: String) SumoCommand
-        +getNoiseEmission$(edgeID: String) SumoCommand
-        +getPMxEmission$(edgeID: String) SumoCommand
-        +getTraveltime$(edgeID: String) SumoCommand
-        +getWaitingTime$(edgeID: String) SumoCommand
-        +getParameter$(edgeID: String, param: String) SumoCommand
-        +setParameter$(edgeID: String, param: String, value: String) SumoCommand
-        +adaptTraveltime$(edgeID: String, time: double) SumoCommand
-        +adaptTraveltime$(edgeID: String, time: double, begin: double, end: double) SumoCommand
-        +setEffort$(edgeID: String, effort: double) SumoCommand
-        +setEffort$(edgeID: String, effort: double, begin: double, end: double) SumoCommand
-        +setMaxSpeed$(edgeID: String, speed: double) SumoCommand
+    class TraCIPhaseVector {
+        <<external>>
     }
 
-    class Gui {
-        +getBoundary$(viewID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getOffset$(viewID: String) SumoCommand
-        +getSchema$(viewID: String) SumoCommand
-        +getZoom$(viewID: String) SumoCommand
-        +screenshot$(viewID: String, filename: String) SumoCommand
-        +setBoundary$(viewID: String, xmin: double, ymin: double, xmax: double, ymax: double) SumoCommand
-        +setOffset$(viewID: String, x: double, y: double) SumoCommand
-        +setSchema$(viewID: String, schemeName: String) SumoCommand
-        +setZoom$(viewID: String, zoom: double) SumoCommand
-        +trackVehicle$(viewID: String, vehID: String) SumoCommand
+    class TraCIPosition {
+        <<external>>
     }
 
-    class Inductionloop {
-        +getIDList$() SumoCommand
-        +getIDCount$() SumoCommand
-        +getParameter$(loopID: String, param: String) SumoCommand
-        +getLaneID$(loopID: String) SumoCommand
-        +getLastStepMeanLength$(loopID: String) SumoCommand
-        +getLastStepMeanSpeed$(loopID: String) SumoCommand
-        +getLastStepOccupancy$(loopID: String) SumoCommand
-        +getLastStepVehicleIDs$(loopID: String) SumoCommand
-        +getLastStepVehicleNumber$(loopID: String) SumoCommand
-        +getPosition$(loopID: String) SumoCommand
-        +getTimeSinceDetection$(loopID: String) SumoCommand
-        +getVehicleData$(loopID: String) SumoCommand
+    class TrafficLight {
+        <<external>>
     }
 
-    class Junction {
-        +getIDList$() SumoCommand
-        +getIDCount$() SumoCommand
-        +getPosition$(junctionID: String) SumoCommand
-        +getShape$(junctionID: String) SumoCommand
+    class Vehicle {
+        <<external>>
     }
 
-    class Lane {
-        +getAllowed$(laneID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getCO2Emission$(laneID: String) SumoCommand
-        +getCOEmission$(laneID: String) SumoCommand
-        +getDisallowed$(laneID: String) SumoCommand
-        +getEdgeID$(laneID: String) SumoCommand
-        +getElectricityConsumption$(laneID: String) SumoCommand
-        +getFoes$(laneID: String, toLane: String) SumoCommand
-        +getInternalFoes$(laneID: String) SumoCommand
-        +getFuelConsumption$(laneID: String) SumoCommand
-        +getHCEmission$(laneID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getLastStepHaltingNumber$(laneID: String) SumoCommand
-        +getLastStepLength$(laneID: String) SumoCommand
-        +getLastStepMeanSpeed$(laneID: String) SumoCommand
-        +getLastStepOccupancy$(laneID: String) SumoCommand
-        +getLastStepVehicleIDs$(laneID: String) SumoCommand
-        +getLastStepVehicleNumber$(laneID: String) SumoCommand
-        +getLength$(laneID: String) SumoCommand
-        +getLinkNumber$(laneID: String) SumoCommand
-        +getLinks$(laneID: String) SumoCommand
-        +getMaxSpeed$(laneID: String) SumoCommand
-        +getNOxEmission$(laneID: String) SumoCommand
-        +getNoiseEmission$(laneID: String) SumoCommand
-        +getParameter$(laneID: String, param: String) SumoCommand
-        +setParameter$(laneID: String, param: String, value: String) SumoCommand
-        +getPMxEmission$(laneID: String) SumoCommand
-        +getShape$(laneID: String) SumoCommand
-        +getTraveltime$(laneID: String) SumoCommand
-        +getWidth$(laneID: String) SumoCommand
-        +getWaitingTime$(laneID: String) SumoCommand
-        +setAllowed$(laneID: String, allowedClasses: SumoStringList) SumoCommand
-        +setDisallowed$(laneID: String, disallowedClasses: SumoStringList) SumoCommand
-        +setLength$(laneID: String, length: double) SumoCommand
-        +setMaxSpeed$(laneID: String, speed: double) SumoCommand
-    }
-
-    class Lanearea {
-        +getIDList$() SumoCommand
-        +getLastStepVehicleNumber$(loopID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getLastStepHaltingNumber$(loopID: String) SumoCommand
-        +getLastStepVehicleIDs$(loopID: String) SumoCommand
-        +getJamLengthVehicle$(loopID: String) SumoCommand
-        +getJamLengthMeters$(loopID: String) SumoCommand
-        +getLastStepMeanSpeed$(loopID: String) SumoCommand
-        +getLastStepOccupancy$(loopID: String) SumoCommand
-        +getPosition$(loopID: String) SumoCommand
-        +getLaneID$(loopID: String) SumoCommand
-        +getLength$(loopID: String) SumoCommand
+    class EdgeManager {
+        ~result$: List<String>
+        ~result$: return
+        ~all$: List<String>
+        ~result$: List<String>
+        ~result$: return
+        ~false$: return
+        ~all$: List<String>
+        ~result$: List<String>
+        ~result$: return
+        ~edges$: List<String>
+        +getAllNormalEdges() List<String>
+        +getEdgesStartingWith(prefix: String) List<String>
+        +getRandomNormalEdge() String
+        +getRandomNormalEdges(count: int) List<String>
+        +edgeExists(edgeId: String) boolean
+        +getEdgesFromNode(fromNode: String) List<String>
+        +getNormalEdgeCount() int
+        +printEdgeSummary() void
     }
 
     class Main {
-        ~baseDir$: String
-        ~libPath$: String
-        ~os$: String
-        ~sumoBinary$: String
-        ~configFile$: String
-        ~cmd$: StringVector
+        ~controller$: SimulationController
         ~vehicleManager$: VehicleManager
         ~tlManager$: TrafficLightManager
-        ~simTime$: double
-        ~tlsIds$: var
-        ~vehicles$: var
+        ~edgeManager$: EdgeManager
+        ~t$: long
+        ~vehicles$: List<SimVehicle>
+        ~stopped$: int
+        ~slow$: int
         +main$(args: String[]) void
-    }
-
-    class Multientryexit {
-        +getIDList$() SumoCommand
-        +getIDCount$() SumoCommand
-        +getLastStepHaltingNumber$(detID: String) SumoCommand
-        +getLastStepMeanSpeed$(detID: String) SumoCommand
-        +getLastStepVehicleIDs$(detID: String) SumoCommand
-        +getLastStepVehicleNumber$(detID: String) SumoCommand
-    }
-
-    class Observable {
-        +addObserver(observer: Observer) void
-        +notifyObservers(so: SubscriptionObject) void
-    }
-
-    class Person {
-        +add$(personID: String, edgeID: String, pos: double, depart: double, typeID: String) SumoCommand
-        +appendWaitingStage$(personID: String, duration: double, description: String, stopID: String) SumoCommand
-        +appendWalkingStage$(personID: String, edges: SumoStringList, arrivalPos: double, duration: double, speed: double, stopID: String) SumoCommand
-        +appendDrivingStage$(personID: String, toEdge: String, lines: String, stopID: String) SumoCommand
-        +removeStage$(personID: String, nextStageIndex: int) SumoCommand
-        +setSpeed$(personID: String, speed: double) SumoCommand
-        +setType$(personID: String, typeID: String) SumoCommand
-        +setWidth$(personID: String, width: double) SumoCommand
-        +setHeight$(personID: String, height: double) SumoCommand
-        +setLength$(personID: String, length: double) SumoCommand
-        +setMinGap$(personID: String, minGap: double) SumoCommand
-        +setColor$(personID: String, color: SumoColor) SumoCommand
-        +getColor$(personID: String) SumoCommand
-        +getLength$(personID: String) SumoCommand
-        +getWaitingTime$(personID: String) SumoCommand
-        +getWidth$(personID: String) SumoCommand
-        +getNextEdge$(personID: String) SumoCommand
-        +getEdges$(personID: String) SumoCommand
-        +getEdges$(personID: String, nextStageIndex: int) SumoCommand
-        +getStage$(personID: String, nextStageIndex: int) SumoCommand
-        +getRemainingStages$(personID: String) SumoCommand
-        +getVehicle$(personID: String) SumoCommand
-        +getLanePosition$(personID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getIDList$() SumoCommand
-        +getParameter$(personID: String, param: String) SumoCommand
-        +setParameter$(personID: String, param: String, value: String) SumoCommand
-        +getSpeed$(personID: String) SumoCommand
-        +getPosition$(personID: String) SumoCommand
-        +getPosition3D$(personID: String) SumoCommand
-        +getAngle$(personID: String) SumoCommand
-        +getRoadID$(personID: String) SumoCommand
-        +getTypeID$(personID: String) SumoCommand
-        +getPersonNumber$(personID: String) SumoCommand
-        +getMinGap$(personID: String) SumoCommand
-        +rerouteTraveltime$(personID: String) SumoCommand
-        +moveToXY$(personID: String, edgeID: String, x: double, y: double, angle: double, keepRoute: byte) SumoCommand
-    }
-
-    class Poi {
-        +add$(poiID: String, x: double, y: double, color: SumoColor, poiType: String, layer: int, imgFile: String, width: double, height: double, angle: double) SumoCommand
-        +getIDCount$() SumoCommand
-        +getColor$(poiID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getParameter$(poiID: String, param: String) SumoCommand
-        +setParameter$(poiID: String, param: String, value: String) SumoCommand
-        +getPosition$(poiID: String) SumoCommand
-        +getType$(poiID: String) SumoCommand
-        +remove$(poiID: String, layer: int) SumoCommand
-        +setColor$(poiID: String, color: SumoColor) SumoCommand
-        +setPosition$(poiID: String, x: double, y: double) SumoCommand
-        +setType$(poiID: String, poiType: String) SumoCommand
-    }
-
-    class Polygon {
-        +getColor$(polygonID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getIDCount$() SumoCommand
-        +getParameter$(polygonID: String, param: String) SumoCommand
-        +setParameter$(polygonID: String, param: String, value: String) SumoCommand
-        +getShape$(polygonID: String) SumoCommand
-        +getFilled$(polygonID: String) SumoCommand
-        +getType$(polygonID: String) SumoCommand
-        +add$(polygonID: String, shape: SumoGeometry, color: SumoColor, fill: boolean, polygonType: String, layer: int) SumoCommand
-        +remove$(polygonID: String, layer: int) SumoCommand
-        +setColor$(polygonID: String, color: SumoColor) SumoCommand
-        +setFilled$(polygonID: String, fill: boolean) SumoCommand
-        +setShape$(polygonID: String, shape: SumoStringList) SumoCommand
-        +setType$(polygonID: String, polygonType: String) SumoCommand
     }
 
     class RandomVehicles {
@@ -257,45 +82,104 @@ classDiagram
         ~builder$: var
         ~doc$: var
         ~routes$: NodeList
+        ~vehicleManager$: VehicleManager
+        ~routeManager$: RouteManager
+        ~vehId$: String
+        ~currentTime$: double
+        ~depart$: double
+        ~routeId$: String
         +wrapFinalFile$(rVehicles: String) void
         +randomVehicles$() void
         +randomVehicles$(vehicleCount: int) void
     }
 
-    class RequestMessage {
-        ~buf$: byte[]
-        ~n$: int
-        +append(c: Command) void
-        +writeTo(dos: DataOutputStream) void
-        +commands() List<Command>
+    class RouteManager {
+        +setRoute(vehId: String, edges: StringVector) void
     }
 
-    class ResponseContainer {
-        +getStatus() StatusResponse
-        +getResponse() Command
-        +getSubResponses() List<Command>
+    class SimConfig {
+        +getStepLengthSeconds() double
+        +setStepLengthSeconds(stepLengthSeconds: double) void
+        +getInitialRandomVehicles() int
+        +setInitialRandomVehicles(initialRandomVehicles: int) void
+        +getTickSleepMillis() long
+        +setTickSleepMillis(tickSleepMillis: long) void
+        +getLiveSpawnPerTick() int
+        +setLiveSpawnPerTick(liveSpawnPerTick: int) void
+        +getLiveSpawnStartTime() double
+        +setLiveSpawnStartTime(liveSpawnStartTime: double) void
+        +getLiveSpawnEndTime() double
+        +setLiveSpawnEndTime(liveSpawnEndTime: double) void
+        +getLiveSpawnEveryTicks() int
+        +setLiveSpawnEveryTicks(liveSpawnEveryTicks: int) void
+        +getMaxLiveVehicles() int
+        +setMaxLiveVehicles(maxLiveVehicles: int) void
+        +getProbCar() double
+        +setProbCar(probCar: double) void
+        +getProbBus() double
+        +setProbBus(probBus: double) void
+        +getProbTruck() double
+        +setProbTruck(probTruck: double) void
+        +getProbTaxi() double
+        +setProbTaxi(probTaxi: double) void
+        +getProbEmergency() double
+        +setProbEmergency(probEmergency: double) void
+        +getTlStrategy() String
+        +setTlStrategy(tlStrategy: String) void
+        +getMinGreenTicks() int
+        +setMinGreenTicks(minGreenTicks: int) void
+        +getMaxGreenTicks() int
+        +setMaxGreenTicks(maxGreenTicks: int) void
+        +getRandomTlSwitchProbability() double
+        +setRandomTlSwitchProbability(randomTlSwitchProbability: double) void
+        +getMaxRedTicks() int
+        +setMaxRedTicks(maxRedTicks: int) void
+        +getHysteresis() int
+        +setHysteresis(hysteresis: int) void
+        +getQueueSpeedThreshold() double
+        +setQueueSpeedThreshold(queueSpeedThreshold: double) void
+        +getMaxQueueDistance() double
+        +setMaxQueueDistance(maxQueueDistance: double) void
+        +getSumoConfigFile() String
+        +setSumoConfigFile(sumoConfigFile: String) void
+        +getDefaultWindowsSumo() String
+        +setDefaultWindowsSumo(v: String) void
+        +getDefaultMacSumo() String
+        +setDefaultMacSumo(v: String) void
+        +getDefaultLinuxSumo() String
+        +setDefaultLinuxSumo(v: String) void
+        +isEmergencyPriorityEnabled() boolean
+        +setEmergencyPriorityEnabled(emergencyPriorityEnabled: boolean) void
+        +isUseGui() boolean
+        +setUseGui(useGui: boolean) void
+        +getMaxSimulationTime() double
+        +setMaxSimulationTime(maxSimulationTime: double) void
+        +getEmergencyBoostFactor() double
+        +setEmergencyBoostFactor(emergencyBoostFactor: double) void
+        +isLogTrafficLightDecisions() boolean
+        +setLogTrafficLightDecisions(logTrafficLightDecisions: boolean) void
+        +getMinQueueForSwitch() int
+        +setMinQueueForSwitch(minQueueForSwitch: int) void
+        +isLogPhaseLaneMapping() boolean
+        +setLogPhaseLaneMapping(logPhaseLaneMapping: boolean) void
+        +isLogTlsStatesPerTick() boolean
+        +setLogTlsStatesPerTick(v: boolean) void
+        +isLogVehicleCountPerTick() boolean
+        +setLogVehicleCountPerTick(v: boolean) void
+        +isLogVehicleDetails() boolean
+        +setLogVehicleDetails(v: boolean) void
     }
 
-    class ResponseMessage {
-        ~totalLen$: int
-        ~buffer$: byte[]
-        ~s$: Storage
-        ~sr$: StatusResponse
-        ~responseContainer$: ResponseContainer
-        +responses() List<ResponseContainer>
-    }
-
-    class Route {
-        +getEdges$(routeID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getIDCount$() SumoCommand
-        +getParameter$(routeID: String, param: String) SumoCommand
-        +setParameter$(routeID: String, param: String, value: String) SumoCommand
-        +add$(routeID: String, edges: SumoStringList) SumoCommand
+    class SimTrafficLight {
+        +getId() String
+        +getCurrentPhase() String
+        +toString() String
     }
 
     class SimVehicle {
         +getId() String
+        +getX() double
+        +getY() double
         +getSpeed() double
         +getRoadId() String
         +getLaneId() String
@@ -305,367 +189,113 @@ classDiagram
         +getLength() double
         +getWidth() double
         +getAngle() double
-        +getPosition() String
-        +setSpeed(speed: double) void
-        +toString() String
+        +getNextTlsInfo() String
+        +getLateralSpeed() Double
+        +getAcceleration() Double
+        +getSlope() Double
+        +getWaitingTime() Double
+        +getDistance() Double
+        +getAccumulatedWaitingTime() Double
+        +getTimeLoss() Double
+        +getEmissionsCO2() Double
+        +getEmissionsHC() Double
+        +getEmissionsPMx() Double
+        +getEmissionsNOx() Double
+        +getEmissionCO() Double
+        +getNoiseEmission() Double
+        +getFuelConsumption() Double
+        +getElectricityConsumption() Double
     }
 
-    class Simulation {
-        +convert2D$(edgeID: String, pos: double, laneIndex: byte, toGeo: String) SumoCommand
-        +convert3D$(edgeID: String, pos: double, laneIndex: byte, toGeo: String) SumoCommand
-        +convertGeo$(x: double, y: double, fromGeo: boolean) SumoCommand
-        +convertRoad$(x: double, y: double, isGeo: boolean, vClass: String) SumoCommand
-        +getArrivedIDList$() SumoCommand
-        +getArrivedNumber$() SumoCommand
-        +getBusStopWaiting$() SumoCommand
-        +getParkingEndingVehiclesIDList$() SumoCommand
-        +getParkingEndingVehiclesNumber$() SumoCommand
-        +getParkingStartingVehiclesIDList$() SumoCommand
-        +getParkingStartingVehiclesNumber$() SumoCommand
-        +getStopEndingVehiclesIDList$() SumoCommand
-        +getCollidingVehiclesNumber$() SumoCommand
-        +getCollidingVehiclesIDList$() SumoCommand
-        +getEmergencyStoppingVehiclesNumber$() SumoCommand
-        +getEmergencyStoppingVehiclesIDList$() SumoCommand
-        +getStopEndingVehiclesNumber$() SumoCommand
-        +getStopStartingVehiclesIDList$() SumoCommand
-        +getStopStartingVehiclesNumber$() SumoCommand
-        +getCurrentTime$() SumoCommand
-        +getTime$() SumoCommand
-        +getDeltaT$() SumoCommand
-        +getDepartedIDList$() SumoCommand
-        +getDepartedNumber$() SumoCommand
-        +getDistance2D$(x1: double, y1: double, x2: double, y2: double, isGeo: boolean, isDriving: boolean) SumoCommand
-        +getDistanceRoad$(edgeID1: String, pos1: double, edgeID2: String, pos2: double, isDriving: boolean) SumoCommand
-        +getEndingTeleportIDList$() SumoCommand
-        +getEndingTeleportNumber$() SumoCommand
-        +getLoadedIDList$() SumoCommand
-        +getLoadedNumber$() SumoCommand
-        +getMinExpectedNumber$() SumoCommand
-        +getNetBoundary$() SumoCommand
-        +getStartingTeleportIDList$() SumoCommand
-        +getStartingTeleportNumber$() SumoCommand
-        +clearPending$(routeID: String) SumoCommand
-        +saveState$(filename: String) SumoCommand
-        +findRoute$(fromEdge: String, toEdge: String, vType: String, depart: double, routingMode: int) SumoCommand
+    class SimulationController {
+        +getVehicleManager() VehicleManager
+        +getTrafficLightManager() TrafficLightManager
+        +getStatisticsManager() StatisticsManager
+        +getEdgeManager() EdgeManager
+        +getRouteManager() RouteManager
+        +getTlController() InterfaceTrafficLightController
+        +start(cmd: StringVector) void
+        +step() void
+        +stop() void
+        +isRunning() boolean
+        +getSimTime() double
     }
 
-    class StatusResponse {
-        +id() int
-        +result() int
-        +description() String
-        +writeTo(out: Storage) void
-    }
-
-    class SubscriptionObject {
-    }
-
-    class SumoBestLanes {
-        ~SumoBestLane(laneID: String, length: double, occupation: double, offset: int, allowsContinuation: int, ll: List~String~) public
-    }
-
-    class SumoCommand {
-        ~cmd$: Command
-        ~input3$: String
-        ~info$: String
-        ~response$: int
-        ~output_type$: int
-        ~if(Constants.VAR_ROUTE: input2 ==) else
-        +get_raw() Object[]
-        +get_command() Command
-    }
-
-    class SumoNextTLS {
-        ~ix$: int
-        ~dist$: double
-        ~state$: String
-        ~NextTLS(tlsID: String, ix: int, dist: double, state: String) public
-    }
-
-    class SumoTraciConnection {
-        ~stdout$: boolean
-        ~stderr$: boolean
-        ~stream$: InputStream
-        ~prefix$: String
-        ~br$: BufferedReader
-        ~strLine$: String
-        ~sumoEXE$: String
-        ~waitTime$: int
-        ~waitTime$: int
-        ~argsArray$: String[]
-        ~errStreamLogger$: StreamLogger
-        ~outStreamLogger$: StreamLogger
-        ~StreamLogger(stream: InputStream, prefix: String) public
-        +run() void
-        +addOption(option: String, value: String) void
-        +runServer() void
-        +runServer(_remotePort: int) void
-        +close() void
-        +isClosed() boolean
-        +printSumoOutput(b: boolean) void
-        +printSumoError(b: boolean) void
+    class StatisticsManager {
+        +getCurrentTime() double
+        +getVehicleCount() int
+        +getAverageSpeed() double
     }
 
     class TrafficLightManager {
         +getAllTrafficLights() List<String>
         +getCurrentPhase(tlsId: String) String
-    }
-
-    class Trafficlight {
-        +getCompleteRedYellowGreenDefinition$(tlsID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getPhaseDuration$(tlsID: String) SumoCommand
-        +getControlledLanes$(tlsID: String) SumoCommand
-        +getControlledLinks$(tlsID: String) SumoCommand
-        +getControlledJunctions$(tlsID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getNextSwitch$(tlsID: String) SumoCommand
-        +getParameter$(tlsID: String, param: String) SumoCommand
-        +setParameter$(tlsID: String, param: String, value: String) SumoCommand
-        +getPhase$(tlsID: String) SumoCommand
-        +getPhaseName$(tlsID: String) SumoCommand
-        +getProgram$(tlsID: String) SumoCommand
-        +getRedYellowGreenState$(tlsID: String) SumoCommand
-        +setCompleteRedYellowGreenDefinition$(tlsID: String, tls: SumoTLSProgram) SumoCommand
-        +setPhase$(tlsID: String, index: int) SumoCommand
-        +setPhaseName$(tlsID: String, name: String) SumoCommand
-        +setPhaseDuration$(tlsID: String, phaseDuration: double) SumoCommand
-        +setProgram$(tlsID: String, programID: String) SumoCommand
-        +setRedYellowGreenState$(tlsID: String, state: String) SumoCommand
-    }
-
-    class Vehicle {
-        +getAccel$(vehID: String) SumoCommand
-        +getActionStepLength$(vehID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getAdaptedTraveltime$(vehID: String, time: double, edgeID: String) SumoCommand
-        +getAngle$(vehID: String) SumoCommand
-        +getApparentDecel$(vehID: String) SumoCommand
-        +getMaxSpeedLat$(vehID: String) SumoCommand
-        +getMinGapLat$(vehID: String) SumoCommand
-        +getAllowedSpeed$(vehID: String) SumoCommand
-        +getHeight$(vehID: String) SumoCommand
-        +getLateralLanePosition$(vehID: String) SumoCommand
-        +getLaneChangeState$(vehID: String, direction: int) SumoCommand
-        +getEmergencyDecel$(vehID: String) SumoCommand
-        +getLastActionTime$(vehID: String) SumoCommand
-        +getLateralAlignment$(vehID: String) SumoCommand
-        +getLaneChangeMode$(vehID: String) SumoCommand
-        +getLeader$(vehID: String, dist: double) SumoCommand
-        +getPersonNumber$(vehID: String) SumoCommand
-        +getBestLanes$(vehID: String) SumoCommand
-        +getCO2Emission$(vehID: String) SumoCommand
-        +getCOEmission$(vehID: String) SumoCommand
-        +getColor$(vehID: String) SumoCommand
-        +getDecel$(vehID: String) SumoCommand
-        +getDrivingDistance$(vehID: String, edgeID: String, pos: double, laneID: byte) SumoCommand
-        +getDrivingDistance2D$(vehID: String, x: double, y: double) SumoCommand
-        +getDistance$(vehID: String) SumoCommand
-        +getEffort$(vehID: String, time: double, edgeID: String) SumoCommand
-        +getEmissionClass$(vehID: String) SumoCommand
-        +getElectricityConsumption$(vehID: String) SumoCommand
-        +getFuelConsumption$(vehID: String) SumoCommand
-        +getHCEmission$(vehID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getImperfection$(vehID: String) SumoCommand
-        +getLaneID$(vehID: String) SumoCommand
-        +getLaneIndex$(vehID: String) SumoCommand
-        +getLanePosition$(vehID: String) SumoCommand
-        +getLength$(vehID: String) SumoCommand
-        +getLine$(vehID: String) SumoCommand
-        +getMaxSpeed$(vehID: String) SumoCommand
-        +getMinGap$(vehID: String) SumoCommand
-        +getNextTLS$(vehID: String) SumoCommand
-        +getNextStops$(vehID: String) SumoCommand
-        +getNOxEmission$(vehID: String) SumoCommand
-        +getNoiseEmission$(vehID: String) SumoCommand
-        +getParameter$(vehID: String, param: String) SumoCommand
-        +setParameter$(vehID: String, param: String, value: String) SumoCommand
-        +getPMxEmission$(vehID: String) SumoCommand
-        +getPosition$(vehID: String) SumoCommand
-        +getPosition3D$(vehID: String) SumoCommand
-        +getRoadID$(vehID: String) SumoCommand
-        +getRoute$(vehID: String) SumoCommand
-        +getRouteID$(vehID: String) SumoCommand
-        +getRouteIndex$(vehID: String) SumoCommand
-        +getRoutingMode$(vehID: String) SumoCommand
-        +getShapeClass$(vehID: String) SumoCommand
-        +getSignals$(vehID: String) SumoCommand
-        +getSlope$(vehID: String) SumoCommand
-        +getSpeed$(vehID: String) SumoCommand
-        +getSpeedDeviation$(vehID: String) SumoCommand
-        +getSpeedFactor$(vehID: String) SumoCommand
-        +getSpeedMode$(vehID: String) SumoCommand
-        +getSpeedWithoutTraCI$(vehID: String) SumoCommand
-        +getStopState$(vehID: String) SumoCommand
-        +getTau$(vehID: String) SumoCommand
-        +getVia$(vehID: String) SumoCommand
-        +getWaitingTime$(vehID: String) SumoCommand
-        +getTypeID$(vehID: String) SumoCommand
-        +getPersonIDList$(vehID: String) SumoCommand
-        +getVehicleClass$(vehID: String) SumoCommand
-        +getAccumulatedWaitingTime$(vehID: String) SumoCommand
-        +getWidth$(vehID: String) SumoCommand
-        +isStopped$(vehID: String) SumoCommand
-        +isStoppedTriggered$(vehID: String) SumoCommand
-        +isAtContainerStop$(vehID: String) SumoCommand
-        +isStoppedParking$(vehID: String) SumoCommand
-        +isAtBusStop$(vehID: String) SumoCommand
-        +isRouteValid$(vehID: String) SumoCommand
-        +slowDown$(vehID: String, speed: double, duration: double) SumoCommand
-        +add$(vehID: String, typeID: String, routeID: String, depart: int, pos: double, speed: double, lane: byte) SumoCommand
-        +changeLane$(vehID: String, laneIndex: byte, duration: double) SumoCommand
-        +changeTarget$(vehID: String, edgeID: String) SumoCommand
-        +changeSublane$(vehID: String, latDist: double) SumoCommand
-        +moveTo$(vehID: String, laneID: String, pos: double) SumoCommand
-        +moveToXY$(vehID: String, edgeID: String, lane: int, x: double, y: double, angle: double, keepRoute: byte) SumoCommand
-        +remove$(vehID: String, reason: byte) SumoCommand
-        +rerouteEffort$(vehID: String) SumoCommand
-        +rerouteTraveltime$(vehID: String) SumoCommand
-        +setAccel$(vehID: String, accel: double) SumoCommand
-        +setAdaptedTraveltime$(vehID: String, begTime: double, endTime: double, edgeID: String, time: double) SumoCommand
-        +setLateralAlignment$(vehID: String, align: String) SumoCommand
-        +setApparentDecel$(vehID: String, decel: double) SumoCommand
-        +setMinGapLat$(vehID: String, minGapLat: double) SumoCommand
-        +setColor$(vehID: String, color: SumoColor) SumoCommand
-        +setDecel$(vehID: String, decel: double) SumoCommand
-        +setHeight$(vehID: String, height: double) SumoCommand
-        +setLaneChangeMode$(vehID: String, lcm: int) SumoCommand
-        +setEmergencyDecel$(vehID: String, decel: double) SumoCommand
-        +setRoute$(vehID: String, edgeList: SumoStringList) SumoCommand
-        +setRoutingMode$(vehID: String, routingMode: int) SumoCommand
-        +setType$(vehID: String, typeID: String) SumoCommand
-        +setEffort$(vehID: String, begTime: int, endTime: int, edgeID: String, effort: double) SumoCommand
-        +setEmissionClass$(vehID: String, clazz: String) SumoCommand
-        +setImperfection$(vehID: String, imperfection: double) SumoCommand
-        +setLength$(vehID: String, length: double) SumoCommand
-        +setActionStepLength$(vehID: String, actionStepLength: double, resetActionOffset: boolean) SumoCommand
-        +setLine$(vehID: String, line: String) SumoCommand
-        +setVia$(vehID: String, edgeList: SumoStringList) SumoCommand
-        +setMaxSpeed$(vehID: String, speed: double) SumoCommand
-        +setMaxSpeedLat$(vehID: String, speed: double) SumoCommand
-        +setMinGap$(vehID: String, minGap: double) SumoCommand
-        +setRouteID$(vehID: String, routeID: String) SumoCommand
-        +setShapeClass$(vehID: String, clazz: String) SumoCommand
-        +setSignals$(vehID: String, signals: int) SumoCommand
-        +setSpeed$(vehID: String, speed: double) SumoCommand
-        +setSpeedDeviation$(vehID: String, deviation: double) SumoCommand
-        +setSpeedFactor$(vehID: String, factor: double) SumoCommand
-        +setSpeedMode$(vehID: String, sm: int) SumoCommand
-        +setStop$(vehID: String, edgeID: String, pos: double, laneIndex: byte, duration: double, sf: SumoStopFlags, startPos: double, until: double) SumoCommand
-        +setChargingStationStop$(vehID: String, stopID: String, duration: double, until: double) SumoCommand
-        +setBusStop$(vehID: String, stopID: String, duration: double, until: double) SumoCommand
-        +setContainerStop$(vehID: String, stopID: String, duration: double, until: double) SumoCommand
-        +setParkingAreaStop$(vehID: String, stopID: String, duration: double, until: double) SumoCommand
-        +resume$(vehID: String) SumoCommand
-        +setTau$(vehID: String, tau: double) SumoCommand
-        +setVehicleClass$(vehID: String, clazz: String) SumoCommand
-        +setWidth$(vehID: String, width: double) SumoCommand
-        +updateBestLanes$(vehID: String) SumoCommand
-        +rerouteParkingArea$(vehID: String, parkingAreaID: String) SumoCommand
+        +getTrafficLights() List<SimTrafficLight>
+        +getPhaseCount(tlsId: String) int
+        +setPhase(tlsId: String, phaseIndex: int) void
     }
 
     class VehicleManager {
+        ~result$: List<SimVehicle>
+        ~result$: return
+        ~null$: return
+        ~result$: List<SimVehicle>
+        ~result$: return
+        +getVehiclesCached() List<SimVehicle>
         +getVehicles() List<SimVehicle>
-    }
-
-    class Vehicletype {
-        +getAccel$(typeID: String) SumoCommand
-        +getIDCount$() SumoCommand
-        +getColor$(typeID: String) SumoCommand
-        +getDecel$(typeID: String) SumoCommand
-        +getEmergencyDecel$(typeID: String) SumoCommand
-        +getLateralAlignment$(typeID: String) SumoCommand
-        +getHeight$(typeID: String) SumoCommand
-        +getApparentDecel$(typeID: String) SumoCommand
-        +getMinGapLat$(typeID: String) SumoCommand
-        +getMaxSpeedLat$(typeID: String) SumoCommand
-        +getEmissionClass$(typeID: String) SumoCommand
-        +getIDList$() SumoCommand
-        +getImperfection$(typeID: String) SumoCommand
-        +getLength$(typeID: String) SumoCommand
-        +getMaxSpeed$(typeID: String) SumoCommand
-        +getMinGap$(typeID: String) SumoCommand
-        +getParameter$(typeID: String, param: String) SumoCommand
-        +setParameter$(typeID: String, param: String, value: String) SumoCommand
-        +getShapeClass$(typeID: String) SumoCommand
-        +getSpeedDeviation$(typeID: String) SumoCommand
-        +getSpeedFactor$(typeID: String) SumoCommand
-        +getTau$(typeID: String) SumoCommand
-        +getVehicleClass$(typeID: String) SumoCommand
-        +getWidth$(typeID: String) SumoCommand
-        +setAccel$(typeID: String, accel: double) SumoCommand
-        +setColor$(typeID: String, color: SumoColor) SumoCommand
-        +setDecel$(typeID: String, decel: double) SumoCommand
-        +setEmissionClass$(typeID: String, clazz: String) SumoCommand
-        +setMinGapLat$(typeID: String, minGapLat: double) SumoCommand
-        +setMaxSpeedLat$(typeID: String, speed: double) SumoCommand
-        +setApparentDecel$(typeID: String, decel: double) SumoCommand
-        +setImperfection$(typeID: String, imperfection: double) SumoCommand
-        +setLateralAlignment$(typeID: String, latAlignment: String) SumoCommand
-        +setHeight$(typeID: String, height: double) SumoCommand
-        +setEmergencyDecel$(typeID: String, decel: double) SumoCommand
-        +setLength$(typeID: String, length: double) SumoCommand
-        +setMaxSpeed$(typeID: String, speed: double) SumoCommand
-        +setMinGap$(typeID: String, minGap: double) SumoCommand
-        +setShapeClass$(typeID: String, clazz: String) SumoCommand
-        +setSpeedDeviation$(typeID: String, deviation: double) SumoCommand
-        +setSpeedFactor$(typeID: String, factor: double) SumoCommand
-        +setTau$(typeID: String, tau: double) SumoCommand
-        +setVehicleClass$(typeID: String, clazz: String) SumoCommand
-        +setWidth$(typeID: String, width: double) SumoCommand
-        +setWidth$(typeID: String, newTypeID: String) SumoCommand
+        +getFullVehicleById(id: String) SimVehicle
+        +getNextTLSInfo(id: String) String
+        +getVehicleById(id: String) SimVehicle
+        +getVehiclesOnEdge(edgeId: String) List<SimVehicle>
+        +getVehiclesOnLane(laneId: String) List<SimVehicle>
+        +getVehiclesByType(typeId: String) List<SimVehicle>
+        +getSlowVehicles(speedThreshold: double) List<SimVehicle>
+        +getStoppedVehicles() List<SimVehicle>
+        +getVehiclesInArea(minX: double, minY: double, maxX: double, maxY: double) List<SimVehicle>
+        +addLiveVehicle(vehId: String, routeId: String, typeId: String, depart: double) void
+        +removeVehicle(vehId: String) void
+        +setVehicleSpeed(vehId: String, speed: double) void
+        +stopVehicle(vehId: String) void
+        +resumeVehicle(vehId: String) void
+        +changeVehicleRoute(vehId: String, newRouteId: String) void
+        +getAllVehicleIds() List<String>
     }
 
     %% ===== BEZIEHUNGEN =====
-    Edge --> Constants : uses
-    Edge --> SumoCommand : uses
-    Gui --> Constants : uses
-    Gui --> SumoCommand : uses
-    Inductionloop --> Constants : uses
-    Inductionloop --> SumoCommand : uses
-    Junction --> Constants : uses
-    Junction --> SumoCommand : uses
-    Lane --> Constants : uses
-    Lane --> SumoCommand : uses
-    Lane --> SumoStringList : uses
-    Lanearea --> Constants : uses
-    Lanearea --> SumoCommand : uses
-    Main --> Simulation : uses
+    EdgeManager --> StringVector : uses
+    Main --> EdgeManager : uses
+    Main --> RandomVehicles : uses
+    Main --> SimConfig : uses
+    Main --> SimVehicle : uses
+    Main --> SimulationController : uses
+    Main --> StringVector : uses
     Main --> TrafficLightManager : uses
     Main --> VehicleManager : uses
-    Multientryexit --> Constants : uses
-    Multientryexit --> SumoCommand : uses
-    Observable --> SubscriptionObject : uses
-    Person --> Constants : uses
-    Person --> SumoCommand : uses
-    Person --> SumoStringList : uses
-    Poi --> Constants : uses
-    Poi --> SumoCommand : uses
-    Polygon --> Constants : uses
-    Polygon --> SumoCommand : uses
-    Polygon --> SumoStringList : uses
-    ResponseMessage --> Constants : uses
-    ResponseMessage --> ResponseContainer : uses
-    ResponseMessage --> StatusResponse : uses
-    Route --> Constants : uses
-    Route --> SumoCommand : uses
-    Route --> SumoStringList : uses
-    SimVehicle --> Vehicle : uses
-    Simulation --> Constants : uses
-    Simulation --> SumoCommand : uses
-    Simulation --> SumoPosition2D : uses
-    StatusResponse --> Constants : uses
-    SumoCommand --> Command : uses
-    SumoCommand --> Constants : uses
-    SumoCommand --> SumoPosition2D : uses
-    SumoCommand --> SumoStringList : uses
-    SumoTraciConnection --> SumoCommand : uses
-    Trafficlight --> Constants : uses
-    Trafficlight --> SumoCommand : uses
-    Vehicle --> Constants : uses
-    Vehicle --> SumoCommand : uses
-    Vehicle --> SumoStringList : uses
+    RandomVehicles --> RouteManager : uses
+    RandomVehicles --> SimulationController : uses
+    RandomVehicles --> VehicleManager : uses
+    RouteManager --> Simulation : uses
+    RouteManager --> StringVector : uses
+    RouteManager --> Vehicle : uses
+    SimulationController --> EdgeManager : uses
+    SimulationController --> RouteManager : uses
+    SimulationController --> SimConfig : uses
+    SimulationController --> Simulation : uses
+    SimulationController --> StatisticsManager : uses
+    SimulationController --> StringVector : uses
+    SimulationController --> TrafficLightManager : uses
+    SimulationController --> VehicleManager : uses
+    StatisticsManager --> SimVehicle : uses
+    StatisticsManager --> Simulation : uses
+    TrafficLightManager --> SimTrafficLight : uses
+    TrafficLightManager --> StringVector : uses
+    TrafficLightManager --> TraCILogic : uses
+    TrafficLightManager --> TraCILogicVector : uses
+    TrafficLightManager --> TraCIPhaseVector : uses
+    TrafficLightManager --> TrafficLight : uses
+    VehicleManager --> SimVehicle : uses
+    VehicleManager --> StringVector : uses
+    VehicleManager --> TraCINextTLSData : uses
+    VehicleManager --> TraCINextTLSVector : uses
+    VehicleManager --> TraCIPosition : uses
     VehicleManager --> Vehicle : uses
-    Vehicletype --> Constants : uses
-    Vehicletype --> SumoCommand : uses

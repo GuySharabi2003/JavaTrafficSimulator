@@ -8,7 +8,27 @@
 import os
 import re
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
+
+SUMO_PACKAGE_PREFIXES = (
+    "org.eclipse.sumo.libtraci.",
+)
+
+IMPORTANT_SUMO_CLASSES = {
+    "Simulation",
+    "StringVector",
+    "TrafficLight",
+    "TraCILogic",
+    "TraCILogicVector",
+    "TraCIPhase",
+    "TraCIPhaseVector",
+    "Vehicle",
+    "TraCIPosition",
+    "TraCINextTLSData",
+    "TraCINextTLSVector",
+}
+
+CORE_REQUIRED_CLASSES = {"Main"}
 
 class JavaClass:
     """Represents a Java class with its fields and methods"""
@@ -40,10 +60,14 @@ class JavaParser:
         self.project_path = project_path
         self.classes: Dict[str, JavaClass] = {}
         self.external_classes: Set[str] = set()
+        self.file_contents: Dict[str, str] = {}
+        self.sumo_classes: Set[str] = set()
         
     def parse_project(self):
         """Parse all Java files in the project"""
-        src_path = os.path.join(self.project_path, "src")
+        src_path = os.path.join(self.project_path, "src", "main", "java")
+        if not os.path.exists(src_path):
+            src_path = os.path.join(self.project_path, "src")
         
         if not os.path.exists(src_path):
             print(f"Warning: src directory not found at {src_path}")
@@ -60,6 +84,7 @@ class JavaParser:
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
+                self.file_contents[file_path] = content
         except Exception as e:
             print(f"Error reading {file_path}: {e}")
             return
@@ -78,8 +103,11 @@ class JavaParser:
             java_class.add_import(imp)
             # Extract external class names
             external_class = imp.split('.')[-1]
-            if external_class[0].isupper():  # It's a class, not a package
+            if external_class and external_class[0].isupper():  # It's a class, not a package
                 self.external_classes.add(external_class)
+            if any(imp.startswith(prefix) for prefix in SUMO_PACKAGE_PREFIXES):
+                if external_class in IMPORTANT_SUMO_CLASSES:
+                    self.sumo_classes.add(external_class)
         
         # Extract class body only (everything between "public class Name {" and last "}")
         class_body_match = re.search(r'public\s+class\s+\w+\s*\{(.*)\}\s*$', content, re.DOTALL)
@@ -196,16 +224,19 @@ class JavaParser:
         
         return type_str
 
+    def get_sumo_classes(self) -> Set[str]:
+        """Return detected SUMO/TRACI classes limited to the important subset"""
+        return set(sorted(self.sumo_classes))
+
 
 class RelationshipExtractor:
     """Extracts relationships between classes"""
     
-    def __init__(self, classes: Dict[str, JavaClass]):
+    def __init__(self, classes: Dict[str, JavaClass], external_classes: Set[str]):
         self.classes = classes
         self.relationships: List[Tuple[str, str, str]] = []
-        # External SUMO/TRACI classes
-        self.external_classes = {'SumoTraciConnection', 'SumoPosition2D', 'SumoNextTLS', 
-                                  'SumoStringList', 'SumoCommand'}
+        # External SUMO/TRACI classes detected in the project (defaults to important list if none found)
+        self.external_classes = set(external_classes) if external_classes else set(IMPORTANT_SUMO_CLASSES)
     
     def extract_relationships(self):
         """Extract relationships from class imports and fields"""
@@ -261,14 +292,66 @@ class RelationshipExtractor:
             self.relationships.append(relationship)
 
 
+def filter_used_classes(
+    classes: Dict[str, JavaClass],
+    relationships: List[Tuple[str, str, str]],
+    file_contents: Dict[str, str],
+    external_classes: Set[str],
+    required_classes: Optional[Set[str]] = None,
+) -> Tuple[Dict[str, JavaClass], List[Tuple[str, str, str]], Set[str]]:
+    """Filter classes to only those that are referenced within the main sources."""
+
+    required = set(required_classes or set())
+    used_classes: Set[str] = set(required)
+
+    # Build lookup from file path to declared class names (handles inner classes conservatively)
+    file_to_classes: Dict[str, List[str]] = {}
+    for class_name, java_class in classes.items():
+        file_to_classes.setdefault(java_class.file_path, []).append(class_name)
+
+    # Classes appearing in explicit relationships are definitely used
+    for source, target, _ in relationships:
+        used_classes.add(source)
+        if target in classes:
+            used_classes.add(target)
+
+    # Regex cache for class name occurrences
+    pattern_cache: Dict[str, re.Pattern] = {
+        class_name: re.compile(rf"\b{re.escape(class_name)}\b")
+        for class_name in classes.keys()
+    }
+
+    for class_name, java_class in classes.items():
+        pattern = pattern_cache[class_name]
+        for other_path, content in file_contents.items():
+            if other_path == java_class.file_path:
+                continue
+            if pattern.search(content):
+                used_classes.add(class_name)
+                for referencing_class in file_to_classes.get(other_path, []):
+                    used_classes.add(referencing_class)
+                break
+
+    if not used_classes:
+        used_classes = set(classes.keys())
+
+    filtered_classes = {name: cls for name, cls in classes.items() if name in used_classes}
+    filtered_relationships = [
+        rel
+        for rel in relationships
+        if rel[0] in filtered_classes and (rel[1] in filtered_classes or rel[1] in external_classes)
+    ]
+
+    return filtered_classes, filtered_relationships, used_classes
+
+
 class MermaidGenerator:
     """Generates Mermaid class diagram from parsed Java classes"""
     
-    def __init__(self, classes: Dict[str, JavaClass], relationships: List[Tuple[str, str, str]]):
+    def __init__(self, classes: Dict[str, JavaClass], relationships: List[Tuple[str, str, str]], external_classes: Set[str]):
         self.classes = classes
         self.relationships = relationships
-        self.external_classes = {'SumoTraciConnection', 'SumoPosition2D', 'SumoNextTLS', 
-                                  'SumoStringList', 'SumoCommand'}
+        self.external_classes = set(external_classes)
     
     def generate(self) -> str:
         """Generate Mermaid diagram code"""
@@ -345,15 +428,26 @@ def main():
 
     # Step 2: Extract relationships
     print("\n[2/4] Extracting relationships...")
-    extractor = RelationshipExtractor(parser.classes)
+    sumo_classes = parser.get_sumo_classes()
+    extractor = RelationshipExtractor(parser.classes, sumo_classes)
     relationships = extractor.extract_relationships()
     print(f"      Found {len(set(relationships))} unique relationships")
     for source, target, rel_type in sorted(set(relationships)):
         print(f"      - {source} --> {target} ({rel_type})")
 
-    # Step 3: Generate Mermaid diagram
-    print("\n[3/4] Generating Mermaid diagram...")
-    generator = MermaidGenerator(parser.classes, relationships)
+    # Step 3: Filter to used classes only and prepare Mermaid diagram
+    print("\n[3/4] Filtering diagram content (main + used classes only)...")
+    filtered_classes, filtered_relationships, _ = filter_used_classes(
+        parser.classes,
+        relationships,
+        parser.file_contents,
+        sumo_classes,
+        CORE_REQUIRED_CLASSES,
+    )
+    print(
+        f"      Keeping {len(filtered_classes)} classes and {len(set(filtered_relationships))} relationships after filtering"
+    )
+    generator = MermaidGenerator(filtered_classes, filtered_relationships, sumo_classes)
 
     # Step 4: Save to file in UmlDiagram folder at project root
     print("\n[4/4] Saving diagram...")
