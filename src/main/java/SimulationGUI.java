@@ -83,13 +83,13 @@ public class SimulationGUI extends Application {
         col4.setPercentWidth(10);  
 
         ColumnConstraints col5 = new ColumnConstraints();
-        col5.setPercentWidth(10);  
+        col5.setPercentWidth(5);  
 
         ColumnConstraints col6 = new ColumnConstraints();
-        col6.setPercentWidth(30);
+        col6.setPercentWidth(25);
 
         ColumnConstraints col7 = new ColumnConstraints();
-        col7.setPercentWidth(5);
+        col7.setPercentWidth(15);
 
         
 
@@ -286,7 +286,7 @@ public class SimulationGUI extends Application {
     private void drawInitialCanvas() {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         // Paint a visible background so the canvas is easy to see
-        gc.setFill(Color.web("#001233"));
+        gc.setFill(Color.web("#ffffffff"));
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         // small test marker
         gc.setFill(Color.ORANGE);
@@ -391,7 +391,10 @@ public class SimulationGUI extends Application {
     }
 
     private void addLog(String message) {
-        System.out.println(message);
+        Label log_entry = new Label(message);
+        log_info.getChildren().add(log_entry);
+        log_scroll.setVvalue(1.0);
+
     }
 
     private void loadNativeLibrary() {
