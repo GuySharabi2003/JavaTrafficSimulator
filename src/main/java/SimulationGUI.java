@@ -1,6 +1,9 @@
 import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
+import org.eclipse.sumo.libtraci.Simulation;
+import org.eclipse.sumo.libtraci.Edge;
+import org.eclipse.sumo.libtraci.Lane;
 
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -178,6 +181,9 @@ public class SimulationGUI extends Application {
             canvasCell.setStyle("-fx-border-color: red; -fx-border-width: 2;");
             
 
+
+
+
             // Button styles and actions
             switch_btn.getStyleClass().add("switch_button");
             switch_btn.setOnAction(e -> {
@@ -292,6 +298,15 @@ public class SimulationGUI extends Application {
         gc.setFill(Color.ORANGE);
         gc.fillOval(10, 10, 12, 12);
     }
+
+    private List<String> getEdges() {
+
+
+    
+    }
+    
+
+
 
     private void startSimulation() {
         simulationThread = new Thread(() -> {
