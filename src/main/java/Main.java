@@ -10,7 +10,6 @@ import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
-import sim.RandomVehicles;
 
 /**
  * Entry point for the SUMO/libtraci traffic simulation.
