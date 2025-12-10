@@ -33,12 +33,14 @@ public class StatisticsManager {
         this.maxHistorySize = 100;
     }
 
+
     /**
      * @return current simulation time from SUMO (in seconds)
      */
     public double getCurrentTime() {
         return Simulation.getTime();
     }
+
 
     /**
      * @return number of vehicles in the current simulation step
@@ -67,10 +69,9 @@ public class StatisticsManager {
         return sum / vehicles.size();
     }
 
+
     /** 
      * Records the current average speed into the averageSpeedHistory List  
-     * 
-     * 
      */
     public void recordAverageSpeed(){
         double currentAverageSpeed = getAverageSpeed();
@@ -80,11 +81,11 @@ public class StatisticsManager {
         }
     }
 
+
     /**
      * Computes the average speed for the last simulation steps.
      * 
      * @param steps int number of steps to be considered
-     * 
      * @return average speed in [m/s] over the last 'steps' simulation steps
      */
     public double getAverageSpeedOverTime(int steps) {
@@ -101,12 +102,12 @@ public class StatisticsManager {
         return time_sum / (averageSpeedHistory.size() - startIndex);
     }
 
+
     /**
      * Returns a list of vehicles that have a speed between minSpeed and maxSpeed.
      * 
      * @param minSpeed minimum speed
      * @param maxSpeed maximum speed
-     * 
      * @return list of vehicles that have a speed between minSpeed and maxSpeed
      */
     public List<SimVehicle> getVehicleBetweenSpeed(double minSpeed, double maxSpeed) {
@@ -120,11 +121,11 @@ public class StatisticsManager {
         return betweenVehicles;
     }
 
+
     /**
      * Returns a list of vehicles that exceed the given speed.
      * 
      * @param speed speed threshold
-     * 
      * @return list of vehicles that have a speed exceeding the given speed
      */
     public List<SimVehicle> getVehiclesExceedingSpeed(double speed) {
@@ -136,19 +137,18 @@ public class StatisticsManager {
      * Returns a list of vehicles that are below the given speed.
      * 
      * @param speed speed threshold
-     * 
-     * @return list of vehicles that have a speed below the given speed
+     * @return list of the vehicles that have a speed below the given speed
      */
     public List<SimVehicle> getVehiclesBelowSpeed(double speed) {
         return getVehicleBetweenSpeed(0.0, speed);
     }
 
+
     /**
      * Returns a list of the n fastest vehicles.
      * 
      * @param n number of vehicles to return
-     * 
-     * @return list of n vehicles with the highest speed
+     * @return list of the n vehicles with the highest speed
      */
     public List<SimVehicle> getNVehiclesWithHighestSpeed(int n) {
         List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
@@ -168,24 +168,20 @@ public class StatisticsManager {
         List<SimVehicle> vehicles = vehicleManager.getVehicles();
         double totalDistance = 0.0;
         for (SimVehicle v : vehicles) {
-            totalDistance += v.getDistance();
+            Double distance = v.getDistance();
+            if (distance != null) {
+                totalDistance += distance;
+            }
         }
         return totalDistance;
     }
 
 
-
-
-
-    // ------- Lane Statistics ----------
-
-    public double travelTimePerLane(String lane_id) {
-        return Lane.getTraveltime(lane_id);
-    }
-
-
-
-
+    /**
+     * Returns the total travel time of all lanes combined
+     * 
+     * @return total travel time of all lanes 
+     */
     public double getTotalTravelAllLanes() {
         double totalTravelTime = 0.0;
         
@@ -196,6 +192,19 @@ public class StatisticsManager {
         
         return totalTravelTime;
     }
+
+    // ------- Lane Statistics ----------
+
+    /**
+     * Returns the travel time for a specified lane.
+     * 
+     * @param lane_id
+     * @return
+     */
+    public double travelTimePerLane(String lane_id) {
+        return Lane.getTraveltime(lane_id);
+    }
+
 
     /**
      * Returns a map of lanes and their vehicle counts in the last simulation step.
@@ -222,7 +231,6 @@ public class StatisticsManager {
      * Returns a map of the top N lanes by vehicle count in the last simulation step.
      * 
      * @param N number of the n most crowded lanes to return
-     * 
      * @return map of n most crowded lanes to vehicle counts
      */
     public Map<String, Integer> getTopNLanesByVehicleCount(int N) {
@@ -241,14 +249,24 @@ public class StatisticsManager {
     }
 
 
-
-
     // ------- Edge Statistics ----------
 
+    /**
+     * Returns the travel time for a specified edge.
+     * 
+     * @param edge_id
+     * @return
+     */
     public double getTravelTimePerEdge(String edge_id) {
         return Edge.getTraveltime(edge_id);
     }
 
+
+    /**
+     * Returns a map of edges and the vehicle Count for the last simulation Step on each edge.
+     * 
+     * @return map of edge IDs to vehicle counts
+     */
     public Map<String, Integer> getVehicleCountsPerEdge() {
         Map<String, Integer> vehicleCounts = new HashMap<>();
         
@@ -265,7 +283,12 @@ public class StatisticsManager {
     }
 
 
-
+    /**
+     * Returns a map of edges that have a vehicle count that exceed a given threshold.
+     * 
+     * @param threshold vehicle count threshold
+     * @return map of edgeIds and their vehicle Counts that have vehicle counts exceeding the given threshold
+     */
     public Map<String, Integer> getCongestionHotspots(int threshold) {
         Map<String, Integer> congestionSpots = new HashMap<>();
         
@@ -273,7 +296,7 @@ public class StatisticsManager {
         for (int i = 0; i < edgeIds.size(); i++) {
             String edgeId = edgeIds.get(i);
             int count = Edge.getLastStepVehicleNumber(edgeId);
-            if (count >= threshold) {
+            if (count > threshold) {
                 congestionSpots.put(edgeId, count);
             }
         }
@@ -281,6 +304,12 @@ public class StatisticsManager {
         return congestionSpots;
     }
 
+
+    /**
+     * Returns a map of edges and their average speed foor the last simulation step.
+     * 
+     * @return map of edge IDs to their average speeds
+     */
     public Map<String, Integer> getAverageSpeedByEdge(){
         Map<String, Integer> vehicleCounts = new HashMap<>();
         Map<String, Integer> speedSums = new HashMap<>();
@@ -306,6 +335,12 @@ public class StatisticsManager {
         return averageSpeeds;
     }
 
+    /**
+     * Returns a map of n edges with the highest vehicle counts for the last simulation step.
+     * 
+     * @param N number of the n edges with the highest vehicle counts to return
+     * @return map of nedges that have the highest vehicle counts, to vehicle counts
+     */
     public Map<String, Integer> getTopNEdgesByVehicleCount(int N) {
         Map<String, Integer> vehicleCounts = getVehicleCountsPerEdge();
         
@@ -321,7 +356,12 @@ public class StatisticsManager {
         return result;
         }
 
-    public double averageAmounttOfCarsPerEdge() {
+    /**
+     * Returns the average amount of cars per edge for the last simulation step.
+     * 
+     * @return average amount of cars per edge
+     */
+    public double averageAmountOfCarsPerEdge() {
         Map<String, Integer> vehicleCounts = getVehicleCountsPerEdge();
         if (vehicleCounts.isEmpty()) {
             return 0.0;
@@ -336,6 +376,11 @@ public class StatisticsManager {
 
 
     // ---- Emission Statistics ----
+    /**
+     * Returns the total CO2 emission for all edges combined
+     * 
+     * @return total CO2 emission 
+     */
     public double getTotalCO2Emission() {
         double totalCO2 = 0.0;
         
@@ -347,6 +392,11 @@ public class StatisticsManager {
         return totalCO2;
     }
 
+    /**
+     * Returns the total Noise emission for all edges combined 
+     * 
+     * @return total Noise emission 
+     */
     public double getTotalNoiseEmission() {
         double totalNoise = 0.0;
         
@@ -358,6 +408,11 @@ public class StatisticsManager {
         return totalNoise;
     }
 
+    /**
+     * Returns a map of edges and their CO2 emission for the last simulation step.
+     * 
+     * @return map of edge IDs to their CO2 emissions
+     */
     public Map<String, Double> getCO2EmissionPerEdge() {
         Map<String, Double> co2Emissions = new HashMap<>();
         
@@ -371,6 +426,11 @@ public class StatisticsManager {
         return co2Emissions;
     }
 
+    /**
+     * Returns a map of edges and their Noise emission for the last simulation step.
+     * 
+     * @return map of edge IDs to their Noise emissions
+     */
     public Map<String, Double> getNoiseEmissionPerEdge() {
         Map<String, Double> noiseEmissions = new HashMap<>();
         
@@ -384,6 +444,13 @@ public class StatisticsManager {
         return noiseEmissions;
     }
 
+
+    /**
+     * Returns a map of the n edges with the highest CO2 emissions for the last simulation step
+     * 
+     * @param N number of the n edges with the highest CO2 emissions to return
+     * @return map of the n edges with the highest CO2 emissions, to their CO2 emissions
+     */
     public Map<String, Double> getTopNEdgesByCO2Emission(int N) {
         Map<String, Double> co2Emissions = getCO2EmissionPerEdge();
         
@@ -399,7 +466,12 @@ public class StatisticsManager {
         return result;
     }
 
-
+    /**
+    * Returns a map of the n edges with the highest Noise emissions for the last simulation step
+     * 
+     * @param N number of the n edges with the highest Noise emissions to return
+     * @return map of the n edges with the highest Noise emissions, to their Noise emissions
+     */
     public Map<String, Double> getTopNEdgesByNoiseEmission(int N) {
         Map<String, Double> noiseEmissions = getNoiseEmissionPerEdge();
         
@@ -416,9 +488,13 @@ public class StatisticsManager {
     }
 
 
-
-
     // ----------Waiting Statistics ---------
+
+    /**
+     * Returns the total waiting time for all the lanes combined, so the total waiting time in general
+     * 
+     * @return total waiting time 
+     */
     public double getTotalWaitingTime() {
         double totalWaitingTime = 0.0;
         
@@ -430,6 +506,11 @@ public class StatisticsManager {
         return totalWaitingTime;
     }
 
+    /**
+     * Returns the average waiting time per vehicle
+     * 
+     * @return average waiting time per vehicle
+     */
     public double getAverageWaitingTimePerVehicle() {
         double totalWaitingTime = getTotalWaitingTime();
         int vehicleCount = getVehicleCount();
@@ -441,7 +522,39 @@ public class StatisticsManager {
 
     
 
-  
+    // Statistics Wrapper
+
+    public double getStatistic(String statisticName) {
+        return switch (statisticName.toLowerCase()) {
+            case "average_speed" -> getAverageSpeed();
+            case "total_distance_traveled" -> getTotalDistanceTraveled();
+            case "total_co2_emission" -> getTotalCO2Emission();
+            case "total_noise_emission" -> getTotalNoiseEmission();
+            case "total_waiting_time" -> getTotalWaitingTime();
+            case "average_waiting_time_per_vehicle" -> getAverageWaitingTimePerVehicle();
+            default -> throw new IllegalArgumentException("Unknown statistic: " + statisticName);
+        };
+    }
+
+    public double printAllStatistics() {
+        System.out.println("Current Time: " + getCurrentTime());
+        System.out.println("Vehicle Count: " + getVehicleCount());
+        System.out.println("Average Speed: " + getAverageSpeed());
+        System.out.println("Total Distance Traveled: " + getTotalDistanceTraveled());
+        System.out.println("Total CO2 Emission: " + getTotalCO2Emission());
+        System.out.println("Total Noise Emission: " + getTotalNoiseEmission());
+        System.out.println("Total Waiting Time: " + getTotalWaitingTime());
+        System.out.println("Average Waiting Time per Vehicle: " + getAverageWaitingTimePerVehicle());
+        System.out.println("Leaderboard Statistics:");
+        System.out.println("5 Fastest Vehicles : " + getNVehiclesWithHighestSpeed(5));
+        System.out.println("5 Most Crowded Lanes: " + getTopNLanesByVehicleCount(5));
+        System.out.println("5 Edges with Highest CO2 Emission: " + getTopNEdgesByCO2Emission(5));
+        System.out.println("5 Edges with Highest Noise Emission: " + getTopNEdgesByNoiseEmission(5));
+        System.out.println("5 Edges with Highest Vehicle Count: " + getTopNEdgesByVehicleCount(5));
+        return 0.0;
+    }
+
+
 
 }
 

@@ -10,7 +10,6 @@ import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
-import sim.RandomVehicles;
 
 /**
  * Entry point for the SUMO/libtraci traffic simulation.
@@ -103,6 +102,11 @@ public class Main {
                 }
 
                 double simTime = controller.getStatisticsManager().getCurrentTime();
+
+                // Statistiken alle 5 Schritte ausgeben
+                if (t % 5 == 0) {
+                    controller.getStatisticsManager().printAllStatistics();
+                }
 
                 logTrafficLights(tlManager, config, t, simTime);
                 logVehicles(vehicleManager, config, t);
