@@ -44,7 +44,7 @@ public class StatisticsManager {
      * @return number of vehicles in the current simulation step
      */
     public int getVehicleCount() {
-        return vehicleManager.getVehiclesCached().size();
+        return vehicleManager.getVehicles().size();
     }
 
     
@@ -56,7 +56,7 @@ public class StatisticsManager {
      * @return average speed [m/s], or 0.0 if there are no vehicles
      */
     public double getAverageSpeed() {
-        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+        List<SimVehicle> vehicles = vehicleManager.getVehicles();
         if (vehicles.isEmpty()) {
             return 0.0;
         }
@@ -157,10 +157,44 @@ public class StatisticsManager {
     }
 
 
+    // Total Statistics 
+
+    /**
+     * Computes the total distance traveled by all vehicles in the current step.
+     *
+     * @return total distance [m]
+     */
+    public double getTotalDistanceTraveled() {
+        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        double totalDistance = 0.0;
+        for (SimVehicle v : vehicles) {
+            totalDistance += v.getDistance();
+        }
+        return totalDistance;
+    }
+
+
+
+
+
     // ------- Lane Statistics ----------
 
-    double travelTimePerLane(String lane_id) {
+    public double travelTimePerLane(String lane_id) {
         return Lane.getTraveltime(lane_id);
+    }
+
+
+
+
+    public double getTotalTravelAllLanes() {
+        double totalTravelTime = 0.0;
+        
+        StringVector laneIds = Lane.getIDList();
+        for (int i = 0; i < laneIds.size(); i++) {
+            totalTravelTime += Lane.getTraveltime(laneIds.get(i));
+        }
+        
+        return totalTravelTime;
     }
 
     /**
@@ -381,6 +415,33 @@ public class StatisticsManager {
         return result;
     }
 
+
+
+
+    // ----------Waiting Statistics ---------
+    public double getTotalWaitingTime() {
+        double totalWaitingTime = 0.0;
+        
+        StringVector laneIds = Lane.getIDList();
+        for (int i = 0; i < laneIds.size(); i++) {
+            totalWaitingTime += Lane.getWaitingTime(laneIds.get(i));
+        }
+        
+        return totalWaitingTime;
+    }
+
+    public double getAverageWaitingTimePerVehicle() {
+        double totalWaitingTime = getTotalWaitingTime();
+        int vehicleCount = getVehicleCount();
+        if (vehicleCount == 0) {
+            return 0.0;
+        }
+        return totalWaitingTime / vehicleCount;
+    }
+
     
 
+  
+
 }
+
