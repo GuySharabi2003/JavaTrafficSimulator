@@ -17,7 +17,7 @@ public class SimConfig {
     // --- 2. SUMO / Pfade & Start ---
     private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
     private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
-    private String defaultMacSumo     = "/opt/homebrew/bin/sumo-gui";
+    private String defaultMacSumo     = "/usr/local/bin/sumo-gui";
     private String defaultLinuxSumo   = "sumo-gui";
     private boolean useGui = true; // sumo-gui vs. sumo
 
