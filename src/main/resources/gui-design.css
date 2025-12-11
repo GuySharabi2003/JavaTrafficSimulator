@@ -123,3 +123,12 @@
     -fx-background-color: #FFB733;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8,0,0,3);
 }
+
+.hud_label {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.canvas {
+    -fx-background-color: #09360fff;
+}

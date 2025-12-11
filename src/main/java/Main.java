@@ -5,6 +5,7 @@ import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
+
 /**
  * Console entry point for the SUMO + libtraci demo.
  * Sets up SUMO, starts the simulation, and prints basic statistics each step.
@@ -33,7 +34,7 @@ public class Main {
             if (envBinary != null && !envBinary.isBlank()) {
                 sumoBinary = envBinary;
             } else if (os.contains("win")) {
-                sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
+                sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
             } else if (os.contains("mac")) {
                 sumoBinary = "/opt/homebrew/bin/sumo-gui";
             } else {
@@ -54,7 +55,7 @@ public class Main {
             SimulationController controller = new SimulationController();
             VehicleManager vehicleManager = controller.getVehicleManager();
             TrafficLightManager tlManager = controller.getTrafficLightManager();
-
+            javafx.application.Application.launch(SimulationGUI.class, args);
             controller.start(cmd);
 
             for (int t = 0; t < 100; t++) {
@@ -94,5 +95,7 @@ public class Main {
                 controller.stop();
             } catch (Exception ignored) {}
         }
+    
+
     }
 }

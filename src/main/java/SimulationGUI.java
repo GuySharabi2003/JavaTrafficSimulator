@@ -1,12 +1,18 @@
+import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
-import org.eclipse.sumo.libtraci.StringVector;
-import org.eclipse.sumo.libtraci.Simulation;
-import org.eclipse.sumo.libtraci.Edge;
-import org.eclipse.sumo.libtraci.Lane;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -27,339 +33,292 @@ import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
-
 /**
  * JavaFX GUI for SUMO traffic simulation visualization
+ *
  */
 public class SimulationGUI extends Application {
+
+    // Simulation components
     private SimulationController controller;
     private VehicleManager vehicleManager;
     private TrafficLightManager tlManager;
-
     private int simStep = 0;
     private Thread simulationThread;
-    private Button switch_btn;
-    private Button delete_vehicle_btn;
-    private Button stop_btn;
-    private Button start_btn;
-    private Button step_btn;
-    private Button pause_btn;
-    private TextField find_street_field;
-    private TextField find_vehicle_field;
-    private TextField add_car_field;
-    private TextField speed_param_field;
-    private TextField color_param_field;
-    private TextField route_param_field;
-    private TextField filter_max_speed_field;
-    private TextField filter_min_speed_field;
-    private TextField filter_color_field;
-    private VBox log_info; 
-    private ScrollPane log_scroll;
+
+    // GUI components
+    private Button switchButton;
+    private Button deleteVehicleButton;
+    private Button stopButton;
+    private Button startButton;
+    private Button stepButton;
+    private Button pauseButton;
+    private TextField findStreetField;
+    private TextField findVehicleField;
+    private TextField addCarField;
+    private TextField speedParamField;
+    private TextField colorParamField;
+    private TextField routeParamField;
+    private TextField filterMaxSpeedField;
+    private TextField filterMinSpeedField;
+    private TextField filterColorField;
+    private VBox logInfo; 
+    private ScrollPane logScroll;
     private Canvas canvas;
-    private ComboBox<TextField> vehicle_parameters;
-    private ComboBox<TextField> filter_vehicles;
+    private ComboBox<TextField> vehicleParameters;
+    private ComboBox<TextField> filterVehicles;
+    private Label hudLabel;
+
+    // Network shapes loaded from SUMO .net.xml
+    private final List<List<Point2D>> netPolylines = new ArrayList<>();
+    private double netMinX = Double.POSITIVE_INFINITY;
+    private double netMinY = Double.POSITIVE_INFINITY;
+    private double netMaxX = Double.NEGATIVE_INFINITY;
+    private double netMaxY = Double.NEGATIVE_INFINITY;
 
     @Override
     public void start(Stage stage) {
         try {
-            loadNativeLibrary();
+            
             
             stage.setTitle("SUMO Traffic Simulation - Map");
             stage.setWidth(1200);
             stage.setHeight(578);
             
 
-        GridPane root = new GridPane();
+            GridPane root = new GridPane();
 
-          
-        // --- Columns ---
-        ColumnConstraints col1 = new ColumnConstraints();
-        col1.setPercentWidth(10);
+              
+            // Columns
+            ColumnConstraints col1 = new ColumnConstraints();
+            col1.setPercentWidth(10);
 
-        ColumnConstraints col2 = new ColumnConstraints();
-        col2.setPercentWidth(10);
+            ColumnConstraints col2 = new ColumnConstraints();
+            col2.setPercentWidth(10);
 
-        ColumnConstraints col3 = new ColumnConstraints();
-        col3.setPercentWidth(25);
+            ColumnConstraints col3 = new ColumnConstraints();
+            col3.setPercentWidth(25);
 
-        ColumnConstraints col4 = new ColumnConstraints();
-        col4.setPercentWidth(10);  
+            ColumnConstraints col4 = new ColumnConstraints();
+            col4.setPercentWidth(10);  
 
-        ColumnConstraints col5 = new ColumnConstraints();
-        col5.setPercentWidth(5);  
+            ColumnConstraints col5 = new ColumnConstraints();
+            col5.setPercentWidth(5);  
 
-        ColumnConstraints col6 = new ColumnConstraints();
-        col6.setPercentWidth(25);
+            ColumnConstraints col6 = new ColumnConstraints();
+            col6.setPercentWidth(25);
 
-        ColumnConstraints col7 = new ColumnConstraints();
-        col7.setPercentWidth(15);
+            ColumnConstraints col7 = new ColumnConstraints();
+            col7.setPercentWidth(15);
 
-        
+            root.getColumnConstraints().addAll(col1, col2, col3, col4, col5, col6, col7);
 
-        root.getColumnConstraints().addAll(col1, col2, col3, col4, col5, col6, col7);
+            // Rows
 
-        // --- Rows ---
+            // First row
+            RowConstraints row1 = new RowConstraints();
+            row1.setPercentHeight(15);
+            root.getRowConstraints().add(row1);
 
-        // First row
-        RowConstraints row1 = new RowConstraints();
-        row1.setPercentHeight(15);
-        root.getRowConstraints().add(row1);
-
-        // Next 6 rows
-        for (int i = 0; i < 8; i++) {
-            RowConstraints row = new RowConstraints();
-            row.setPercentHeight(10);
-            root.getRowConstraints().add(row);
-        }
+            // Next 8 rows
+            for (int i = 0; i < 8; i++) {
+                RowConstraints row = new RowConstraints();
+                row.setPercentHeight(10);
+                root.getRowConstraints().add(row);
+            }
 
             // Main canvas for drawing simulation
             canvas = new Canvas(800, 800);
+
+            // Cell for the canvas
+            StackPane canvasCell = new StackPane();
+            canvasCell.getChildren().add(canvas);
+
+            // Bind canvas size to the
             canvas.setManaged(false);
+            canvas.widthProperty().bind(canvasCell.widthProperty());
+            canvas.heightProperty().bind(canvasCell.heightProperty());
+
             // Buttons
-            switch_btn = new Button("Switch to Dashboard");
-            delete_vehicle_btn = new Button("Delete Vehicle");
-            stop_btn = new Button("Stop");
-            start_btn = new Button("Start");
-            step_btn = new Button("Step");
-            pause_btn = new Button("Pause");
+            switchButton = new Button("Switch to Dashboard");
+            deleteVehicleButton = new Button("Delete Vehicle");
+            stopButton = new Button("Stop");
+            startButton = new Button("Start");
+            stepButton = new Button("Step");
+            pauseButton = new Button("Pause");
 
             // Text fields
-            find_street_field = new TextField();
-            find_street_field.setPromptText("Find Street");
-            find_vehicle_field = new TextField();
-            find_vehicle_field.setPromptText("Find Vehicle");
-            add_car_field = new TextField();
-            add_car_field.setPromptText("Add Car at (x,y)");
+            findStreetField = new TextField();
+            findStreetField.setPromptText("Find Street");
+            findVehicleField = new TextField();
+            findVehicleField.setPromptText("Find Vehicle");
+            addCarField = new TextField();
+            addCarField.setPromptText("Add Car at (x,y)");
 
             // Dropdown Text fields
-            speed_param_field = new TextField();
-            speed_param_field.setPromptText("Speed");
-            color_param_field = new TextField();
-            color_param_field.setPromptText("Color");
-            route_param_field = new TextField();
-            route_param_field.setPromptText("Route");
-            filter_max_speed_field = new TextField();
-            filter_max_speed_field.setPromptText("Max Speed");
-            filter_min_speed_field = new TextField();
-            filter_min_speed_field.setPromptText("Min Speed");
-            filter_color_field = new TextField();
-            filter_color_field.setPromptText("Color");
+            speedParamField = new TextField();
+            speedParamField.setPromptText("Speed");
+            colorParamField = new TextField();
+            colorParamField.setPromptText("Color");
+            routeParamField = new TextField();
+            routeParamField.setPromptText("Route");
+            filterMaxSpeedField = new TextField();
+            filterMaxSpeedField.setPromptText("Max Speed");
+            filterMinSpeedField = new TextField();
+            filterMinSpeedField.setPromptText("Min Speed");
+            filterColorField = new TextField();
+            filterColorField.setPromptText("Color");
 
             // Dropdowns
-            vehicle_parameters = new ComboBox<>();
-            vehicle_parameters.setPromptText("Vehicle Parameters");
-            vehicle_parameters.getItems().addAll(
-                speed_param_field,
-                color_param_field,
-                route_param_field
+            vehicleParameters = new ComboBox<>();
+            vehicleParameters.setPromptText("Vehicle Parameters");
+            vehicleParameters.getItems().addAll(
+                speedParamField,
+                colorParamField,
+                routeParamField
             );
 
-            filter_vehicles = new ComboBox<>();
-            filter_vehicles.setPromptText("Filter Vehicles by");
-            filter_vehicles.getItems().addAll(
-                filter_max_speed_field,
-                filter_min_speed_field,
-                filter_color_field
+            filterVehicles = new ComboBox<>();
+            filterVehicles.setPromptText("Filter Vehicles by");
+            filterVehicles.getItems().addAll(
+                filterMaxSpeedField,
+                filterMinSpeedField,
+                filterColorField
             );
             
 
             // Log info 
-            log_info = new VBox();
-            log_info.getChildren().addAll(
+            logInfo = new VBox();
+            logInfo.getChildren().addAll(
                 new Label("Simulation Log:"),
                 new Label("------------------")
             );
-            log_scroll = new ScrollPane(log_info);
-            
+            logScroll = new ScrollPane(logInfo);
 
-
-            // Put the canvas into a StackPane cell so we can overlay controls
-            StackPane canvasCell = new StackPane();
-            canvasCell.getChildren().add(canvas);
-            canvasCell.getStyleClass().add("canvas-cell");
-            // add a visible border for debugging so we can see the canvas bounds
-            canvasCell.setStyle("-fx-border-color: red; -fx-border-width: 2;");
-            
-
-
+            //Labels
+            hudLabel = new Label("Step: " + simStep + "\nVehicles: 0");
 
 
             // Button styles and actions
-            switch_btn.getStyleClass().add("switch_button");
-            switch_btn.setOnAction(e -> {
+            switchButton.getStyleClass().add("switch_button");
+            switchButton.setOnAction(e -> {
                 // Handle view switching
             });
-            delete_vehicle_btn.getStyleClass().add("standard_button");
-            delete_vehicle_btn.setOnAction(e -> {
+            deleteVehicleButton.getStyleClass().add("standard_button");
+            deleteVehicleButton.setOnAction(e -> {
                 // Handle vehicle deletion
             });
-            stop_btn.getStyleClass().add("stop_button");
-            stop_btn.setOnAction(e -> {
+            stopButton.getStyleClass().add("stop_button");
+            stopButton.setOnAction(e -> {
                 // Handle simulation stop
             });
-            start_btn.getStyleClass().add("start_button");
-            start_btn.setOnAction(e -> {
+            startButton.getStyleClass().add("start_button");
+            startButton.setOnAction(e -> {
                 // Handle simulation start
             });
-            step_btn.getStyleClass().add("step_button");
-            step_btn.setOnAction(e -> {
+            stepButton.getStyleClass().add("step_button");
+            stepButton.setOnAction(e -> {
                 // Handle simulation step
             });
-            pause_btn.getStyleClass().add("pause_button");
-            pause_btn.setOnAction(e -> {
+            pauseButton.getStyleClass().add("pause_button");
+            pauseButton.setOnAction(e -> {
                 // Handle simulation pause
             });
 
             // Text field styles and actions
-            find_street_field.getStyleClass().add("textfield");
-            find_street_field.setOnAction(e -> {
+            findStreetField.getStyleClass().add("textfield");
+            findStreetField.setOnAction(e -> {
                 // Handle find street action
             });
 
-            find_vehicle_field.getStyleClass().add("textfield");
-            find_vehicle_field.setOnAction(e -> {System.out.println("Find Vehicle button clicked");
+            findVehicleField.getStyleClass().add("textfield");
+            findVehicleField.setOnAction(e -> {System.out.println("Find Vehicle button clicked");
                 // Handle find vehicle action
             });
 
-            add_car_field.getStyleClass().add("textfield");
-            add_car_field.setOnAction(e -> {
+            addCarField.getStyleClass().add("textfield");
+            addCarField.setOnAction(e -> {
                 // Handle add car action
             });
 
+            //Label styles
+            hudLabel.getStyleClass().add("hud_label");
 
-            speed_param_field.getStyleClass().add("textfield");
-            color_param_field.getStyleClass().add("textfield");
-            route_param_field.getStyleClass().add("textfield");
-            filter_max_speed_field.getStyleClass().add("textfield");
-            filter_min_speed_field.getStyleClass().add("textfield");
-            filter_color_field.getStyleClass().add("textfield");
+            // canvas styles
+            canvasCell.getStyleClass().add("canvas");
+
+
+            speedParamField.getStyleClass().add("textfield");
+            colorParamField.getStyleClass().add("textfield");
+            routeParamField.getStyleClass().add("textfield");
+            filterMaxSpeedField.getStyleClass().add("textfield");
+            filterMinSpeedField.getStyleClass().add("textfield");
+            filterColorField.getStyleClass().add("textfield");
 
             // Dropdown styles
-            vehicle_parameters.getStyleClass().add("textfield");
-            filter_vehicles.getStyleClass().add("textfield");
+            vehicleParameters.getStyleClass().add("textfield");
+            filterVehicles.getStyleClass().add("textfield");
             
-            // Log scroll styles
-            log_scroll.getStyleClass().add("log_scroll");
+            // Log scroll styles and location
+            logScroll.getStyleClass().add("log_scroll");
+            StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
 
-
-            // Bind canvas size to the canvas cell so it fills the grid cell
-            canvas.widthProperty().bind(canvasCell.widthProperty());
-            canvas.heightProperty().bind(canvasCell.heightProperty());
+            // Redraw when canvas size changes
+            canvas.widthProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview());
+            canvas.heightProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview());
 
             // Add components to the grid
             root.add(canvasCell, 0, 0, 4, 6);
-            root.add(switch_btn, 5, 0);
-            root.add(find_street_field, 5, 1);
-            root.add(find_vehicle_field, 5, 2);
-            root.add(add_car_field, 5, 3);
-            root.add(log_scroll, 5, 7, 1, 3);
-            root.add(vehicle_parameters, 5, 4);
-            root.add(delete_vehicle_btn, 5, 5);
-            root.add(filter_vehicles, 5, 6);
-            root.add(stop_btn, 0, 8);
-            root.add(start_btn, 0, 7);
-            root.add(step_btn, 1, 8);
-            root.add(pause_btn, 1, 7);
+            root.add(switchButton, 5, 0);
+            root.add(findStreetField, 5, 1);
+            root.add(findVehicleField, 5, 2);
+            root.add(addCarField, 5, 3);
+            root.add(logScroll, 5, 7, 1, 3);
+            root.add(vehicleParameters, 5, 4);
+            root.add(deleteVehicleButton, 5, 5);
+            root.add(filterVehicles, 5, 6);
+            root.add(stopButton, 0, 8);
+            root.add(startButton, 0, 7);
+            root.add(stepButton, 1, 8);
+            root.add(pauseButton, 1, 7);
+            canvasCell.getChildren().add(hudLabel);
 
-            root.getStyleClass().add("root"); // CSS styling for the background
+            root.getStyleClass().add("root"); // CSS styling for the  main GUI background
 
 
-            // Draw initial canvas after layout pass so size is available
-            Platform.runLater(() -> drawInitialCanvas());
+
 
             Scene scene = new Scene(root, 1200, 578);
 
-            scene.getStylesheets().add(
-            getClass().getResource("gui-design.css").toExternalForm()
-            );
+            try {
+                scene.getStylesheets().add(
+                    getClass().getResource("gui-design.css").toExternalForm()
+                );
+            } catch (Exception e) {
+                // ignore missing CSS while debugging
+            }
             
-
-
+            // Show stage
             stage.setScene(scene);
             stage.show();
             
             stage.setOnCloseRequest(event -> {
-                stopSimulation();
                 System.exit(0);
             });
             
-            startSimulation();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void drawInitialCanvas() {
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-        // Paint a visible background so the canvas is easy to see
-        gc.setFill(Color.web("#ffffffff"));
-        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
-        // small test marker
-        gc.setFill(Color.ORANGE);
-        gc.fillOval(10, 10, 12, 12);
-    }
-
-    private List<String> getEdges() {
-
-
-    
-    }
-    
-
-
-
-    private void startSimulation() {
-        simulationThread = new Thread(() -> {
+            // Load the SUMO net file (path relative to working dir). Adjust path if needed.
             try {
-                controller = new SimulationController();
-                vehicleManager = controller.getVehicleManager();
-                tlManager = controller.getTrafficLightManager();
-                
-                // Generate random vehicles
-                RandomVehicles.randomVehicles(100);
-                String configFile = "SumoConfig/sumo.sumocfg";
-                
-                StringVector cmd = new StringVector();
-                String os = System.getProperty("os.name").toLowerCase();
-                String sumoBinary;
-                if (os.contains("win")) {
-                    sumoBinary = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
-                } else if (os.contains("mac")) {
-                    sumoBinary = "/opt/homebrew/bin/sumo";
-                } else {
-                    sumoBinary = "sumo";
-                }
-                
-                cmd.add(sumoBinary);
-                cmd.add("-c");
-                cmd.add(configFile);
-                cmd.add("--step-length");
-                cmd.add("1.0");
-                
-                controller.start(cmd);
-                
-                for (int t = 0; t < 1000; t++) {
-                    controller.step();
-                    simStep = t;
-                    
-                    Platform.runLater(this::updateGUI);
-                    
-                    Thread.sleep(100);
-                }
-                
+                loadNetFile("SumoConfig/net.net.xml");
+                final String bounds = "[" + netMinX + "," + netMinY + "] - [" + netMaxX + "," + netMaxY + "]";
+                System.out.println("Loaded net polylines: " + netPolylines.size() + " bounds: " + bounds);
             } catch (Exception e) {
+
                 e.printStackTrace();
             }
-        });
-        simulationThread.setDaemon(true);
-        simulationThread.start();
-    }
 
-    private void stopSimulation() {
-        try {
-            if (controller != null) {
-                controller.stop();
-            }
+            // Initial preview draw (so the canvas isn't blank)
+            redrawMapPreview();
+ 
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -367,68 +326,163 @@ public class SimulationGUI extends Application {
 
     private void updateGUI() {
         try {
-            List<SimVehicle> vehicles = vehicleManager.getVehicles();
-            drawSimulation(vehicles);
+                // to be implemented: update HUD, vehicle list, map
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+
     private void drawSimulation(List<SimVehicle> vehicles) {
-        GraphicsContext gc = canvas.getGraphicsContext2D();
+        try {
+            GraphicsContext gc = canvas.getGraphicsContext2D();  
+
+            // Draw network if net file was loaded
+            if (!netPolylines.isEmpty() && netMaxX > netMinX && netMaxY > netMinY) {
+                gc.setStroke(Color.web("#34332fff")); // dark gray for roads
+                gc.setLineWidth(2.0); // road line width
+
+                // Create seperate arrays for X and Y coordinates
+                for (List<Point2D> poly : netPolylines) {
+                    int polylineLength = poly.size();
+                    double[] xs = new double[polylineLength]; // X coordinates
+                    double[] ys = new double[polylineLength]; // Y coordinates
+                    for (int i = 0; i < polylineLength; i++) {
+                        Point2D p = poly.get(i);
+                        Point2D mapped = mapToCanvas(p.getX(), p.getY());
+                        xs[i] = mapped.getX();
+                        ys[i] = mapped.getY();
+                    }
+
+                // Draw the polyline
+                gc.strokePolyline(xs, ys, polylineLength);
+                }
+
+
+
+                    }
+            } catch (Exception e) {
+            e.printStackTrace();}
         
-        // Fill canvas background (match CSS) so contents are visible
-        gc.setFill(Color.web("#001233"));
-        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
-        
-        // Draw grid
-        gc.setStroke(Color.LIGHTGRAY);
-        gc.setLineWidth(0.5);
-        for (int i = 0; i < canvas.getWidth(); i += 50) {
-            gc.strokeLine(i, 0, i, canvas.getHeight());
-        }
-        for (int i = 0; i < canvas.getHeight(); i += 50) {
-            gc.strokeLine(0, i, canvas.getWidth(), i);
-        }
-        
-        // Draw vehicles
-        gc.setFill(Color.BLUE);
-        for (SimVehicle v : vehicles) {
-            double x = v.getX() % canvas.getWidth();
-            double y = v.getY() % canvas.getHeight();
-            gc.fillOval(x - 5, y - 5, 10, 10);
-        }
-        
-        // Info text
-        gc.setFill(Color.BLACK);
-        gc.setFont(javafx.scene.text.Font.font(10));
-        gc.fillText("Step: " + simStep + " | Vehicles: " + vehicles.size(), 10, 20);
+
     }
 
     private void addLog(String message) {
-        Label log_entry = new Label(message);
-        log_info.getChildren().add(log_entry);
-        log_scroll.setVvalue(1.0);
+       
+            Label logEntry = new Label(message);
+            logInfo.getChildren().add(logEntry);
+            logScroll.setVvalue(1.0);
+        
+    }
+
+
+    private void redrawMapPreview() {
+        Platform.runLater(() -> {
+            try {
+                drawSimulation(new ArrayList<>()); // vehicle list to be added later
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+
+    /**
+     * Load SUMO .net.xml and extract lane shapes.
+     * Expects lane elements with a "shape" attribute like "x1,y1 x2,y2 ...".
+     */
+    private void loadNetFile(String netFilePath) {
+        try {
+            File f = new File(netFilePath);
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            Document doc = db.parse(f);
+            
+
+
+            resetNetPolylines(doc);} 
+        catch (Exception e) { 
+            e.printStackTrace();}
+    }
+
+
+    /**
+     * Reset and load polylines from the SUMO net XML Document.
+     * Gets shapes from lanes as strings and converts to lists of Point2D.
+     * Determines network bounds while loading.
+     * 
+     * @param doc XML Document of the SUMO .net.xml file
+     */
+    private void resetNetPolylines(Document doc) {
+        try {
+
+            // Reset bounds to extremes
+            netMinX = Double.POSITIVE_INFINITY;
+            netMinY = Double.POSITIVE_INFINITY;
+            netMaxX = Double.NEGATIVE_INFINITY;
+            netMaxY = Double.NEGATIVE_INFINITY;
+
+            NodeList laneList = doc.getElementsByTagName("lane");
+
+            for (int i = 0; i < laneList.getLength(); i++) {
+                Element lane = (Element) laneList.item(i);
+                String laneShape = lane.getAttribute("shape"); // e.g. "x1,y1 x2,y2 ..."
+                String[] points = laneShape.split("\\s+"); // split by whitespace
+                List<Point2D> poly = new ArrayList<>();
+                for (String p : points) {
+                    String[] xy = p.split(","); // split x and y
+                    double x = Double.parseDouble(xy[0]); // X Coordinate String to double
+                    double y = Double.parseDouble(xy[1]); // Y Coordinate String to double
+                    poly.add(new Point2D(x, y));
+
+                    //determine new bounds
+                    if (x < netMinX) {netMinX = x;}
+                    if (y < netMinY) {netMinY = y;}
+                    if (x > netMaxX) {netMaxX = x;}
+                    if (y > netMaxY) {netMaxY = y;}
+                }
+                
+                netPolylines.add(poly);
+                
+                }
+        } catch (Exception e) {
+            e.printStackTrace();
+            }
 
     }
 
-    private void loadNativeLibrary() {
-        String baseDir = System.getProperty("user.dir");
-        String os = System.getProperty("os.name").toLowerCase();
-        
-        String libPath;
-        if (os.contains("win")) {
-            libPath = baseDir + "\\lib\\libtracijni.dll";
-        } else if (os.contains("mac")) {
-            libPath = baseDir + "/lib/libtracijni.jnilib";
-        } else {
-            libPath = baseDir + "/lib/libtracijni.so";
+    /**
+     * Map SUMO world coordinate to canvas coordinate.
+     * Flips Y so SUMO's +Y up becomes canvas +Y down.
+     */
+    private Point2D mapToCanvas(double worldX, double worldY) {
+        if (canvas == null) {
+            return new Point2D(0, 0); // fail-safe in case canvas not initialized
         }
-        
-        System.load(libPath);
+        double cw = canvas.getWidth();
+        double ch = canvas.getHeight();
+
+        double drawingWidth = netMaxX - netMinX; // width of the area to be drawn
+        double drawingHeight = netMaxY - netMinY; // height of the area to be drawn
+
+        double scale = (ch / drawingHeight) * 0.95; // scale to height (landscape) with small padding (95%)
+
+        //scaling
+        double drawWidth = drawingWidth * scale;
+        double drawHeight = drawingHeight * scale;
+
+        //centering offsets
+        double offsetX = (cw - drawWidth) / 2.0;
+        double offsetY = (ch - drawHeight) / 2.0;
+
+        double x = (worldX - netMinX) * scale + offsetX;
+
+        // flip y: SUMO positive Y is up, canvas positive Y is down
+        double y = (netMaxY - worldY) * scale + offsetY;
+
+        return new Point2D(x, y); // mapped canvas coordinate
     }
 
-    public static void main(String[] args) {
+        public static void main(String[] args) {
         launch(args);
     }
 }
