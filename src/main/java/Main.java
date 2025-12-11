@@ -4,13 +4,13 @@ import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
 
+import javafx.application.Application;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
-
 /**
  * Entry point for the SUMO/libtraci traffic simulation.
  * <p>
@@ -55,6 +55,8 @@ public class Main {
                 System.out.println("SUMO did not start or was closed. Exiting.");
                 return;
             }
+
+             javafx.application.Application.launch(SimulationGUI.class, args);
 
             runSimulationLoop(controller, config);
 

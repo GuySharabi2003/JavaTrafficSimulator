@@ -5,27 +5,130 @@
     -color-0466C8: #0466C8;
     -color-0353A4: #0353A4;
     -switch_btn_clr: #023E7D; /*Dashboard/map switch color */
-    -color-002855: #002855;
+    -btn_clr: #002855; /*Base button color */
     -color-001845: #001845;
 
     /* Darker Shades */
-    -main_bg_clr: #001233; /*Main background color*/
+    -main_bg_clr: #001233; 
     -color-33415C: #33415C;
     -color-5C677D: #5C677D;
     -color-7D8597: #7D8597;
     -color-979DAC: #979DAC;
 
--fx-background-color: -main_bg_clr;
-
+    -fx-background-color: #131314;
 }
+
 
 
 /* Dashboard/map switch button style */
 .switch_button {
--fx-background-color: -switch_btn_clr;
--fx-text-fill: white;
--fx-font-size: 14px;
-
+    -fx-background-color: #023E7D;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
 }
 
-/* 
+.standard_button {
+    -fx-background-color: -btn_clr;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+}
+
+.log_scroll {
+    -fx-background: #979DAC;
+    -fx-border-color: black;
+    -fx-border-width: 2px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.textfield {
+    -fx-background-color: #001845;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-prompt-text-fill: gray;
+}
+
+.stop_button {
+    -fx-background-color: #D00000;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-background-radius: 40px;
+    -fx-border-radius: 40px;
+    -fx-border-color: #800000;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 5,0,0,2);
+    -fx-cursor: hand;
+}
+.stop_button:hover {
+    -fx-background-color: #FF3333;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8,0,0,3);
+}
+
+.start_button {
+    -fx-background-color: #00B300;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-background-radius: 40px;
+    -fx-border-radius: 40px;
+    -fx-border-color: #007A00;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 5,0,0,2);
+    -fx-cursor: hand;
+}
+.start_button:hover {
+    -fx-background-color: #00CC00;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8,0,0,3);
+}
+
+.step_button {
+    -fx-background-color: #0353A4;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-background-radius: 40px;
+    -fx-border-radius: 40px;
+    -fx-border-color: #023974;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 5,0,0,2);
+    -fx-cursor: hand;
+}
+.step_button:hover {
+    -fx-background-color: #0466C8;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8,0,0,3);
+}
+
+.pause_button {
+    -fx-background-color: #FFA500;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-pref-width: 80px;
+    -fx-pref-height: 80px;
+    -fx-background-radius: 40px;
+    -fx-border-radius: 40px;
+    -fx-border-color: #CC8400;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 5,0,0,2);
+    -fx-cursor: hand;
+}
+.pause_button:hover {
+    -fx-background-color: #FFB733;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 8,0,0,3);
+}
+
+.hud_label {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.canvas {
+    -fx-background-color: #09360fff;
+}
