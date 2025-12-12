@@ -4,6 +4,9 @@ import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
@@ -20,6 +23,8 @@ import sim.model.SimVehicle;
  */
 public class Main {
 
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
     /**
      * Starts the simulation.
      * <p>
@@ -31,15 +36,20 @@ public class Main {
      * @param args command line arguments (not used at the moment)
      */
     public static void main(String[] args) {
+        log.info("Starting SUMO simulation");
         SimulationController controller = null;
 
         try {
             SimConfig config = new SimConfig();
 
             loadNativeLib();
+            log.info("Native TraCI library loaded");
+
             String sumoBinary = resolveSumoBinary(config);
+            log.info("Using SUMO binary: {}", sumoBinary);
 
             RandomVehicles.randomVehicles(config.getInitialRandomVehicles());
+            log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
 
             StringVector cmd = buildSumoCommand(config, sumoBinary);
 
@@ -52,14 +62,14 @@ public class Main {
             controller.start(cmd);
 
             if (!controller.isRunning()) {
-                System.out.println("SUMO did not start or was closed. Exiting.");
+                log.info("SUMO did not start or was closed. Exiting.");
                 return;
             }
 
             runSimulationLoop(controller, config);
 
         } catch (Throwable t) {
-            System.out.println("Simulation terminated: " + t.getMessage());
+            log.error("Simulation terminated: " + t.getMessage(), t);
         } finally {
             shutdown(controller);
         }
@@ -97,7 +107,7 @@ public class Main {
 
                 // Falls die Verbindung in step() abgebrochen wurde
                 if (!controller.isRunning()) {
-                    System.out.println("Simulation stopped due to TraCI connection loss.");
+                    log.info("Simulation stopped due to TraCI connection loss.");
                     break;
                 }
 
@@ -110,7 +120,7 @@ public class Main {
 
                 if (config.getMaxSimulationTime() > 0
                         && simTime >= config.getMaxSimulationTime()) {
-                    System.out.println("Max simulation time reached.");
+                    log.info("Max simulation time reached.");
                     break;
                 }
 
@@ -118,8 +128,7 @@ public class Main {
                 Thread.sleep(config.getTickSleepMillis());
 
             } catch (Exception e) {
-                System.err.println("Simulation loop aborted due to TraCI error:");
-                System.err.println(e.getMessage());
+                log.error("Simulation loop aborted due to TraCI error: " + e.getMessage(), e);
                 break;
             }
         }
@@ -144,11 +153,11 @@ public class Main {
         if (!config.isLogTlsStatesPerTick()) return;
 
         List<String> tlsIds = tlManager.getAllTrafficLights();
-        System.out.println("Tick " + t + " (t=" + simTime + "s) | TLS: " + tlsIds);
+        log.debug("Tick {} (t={}s) | TLS: {}", t, simTime, tlsIds);
 
         for (String tlsId : tlsIds) {
             String currentPhase = tlManager.getCurrentPhase(tlsId);
-            System.out.println("  TLS " + tlsId + " current phase: " + currentPhase);
+            log.debug("  TLS {} current phase: {}", tlsId, currentPhase);
         }
     }
 
@@ -171,30 +180,31 @@ public class Main {
         List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
 
         if (config.isLogVehicleCountPerTick()) {
-            System.out.println("Tick " + t + " | Vehicles: " + vehicles.size());
+            log.debug("Tick {} | Vehicles: {}", t, vehicles.size());
         }
 
         if (config.isLogVehicleDetails()) {
             for (SimVehicle v : vehicles) {
                 try {
-                    System.out.println("Vehicle ID: " + v.getId());
-                    System.out.println("  Speed: " + v.getSpeed());
-                    System.out.println("  RoadID: " + v.getRoadId());
+                    log.debug("Vehicle ID: {}", v.getId());
+                    log.debug("  Speed: {}", v.getSpeed());
+                    log.debug("  RoadID: {}", v.getRoadId());
                 } catch (Exception ex) {
-                    System.out.println("  Error for vehicle " + v.getId() + ": " + ex.getMessage());
+                    log.debug("  Error for vehicle {}: {}", v.getId(), ex.getMessage());
+                    log.debug("  Stack:", ex);
                 }
-                System.out.println("---");
+                log.debug("---");
             }
 
             int stopped = vehicleManager.getStoppedVehicles().size();
             int slow = vehicleManager.getSlowVehicles(3.0).size();
 
             if (stopped > 0) {
-                System.out.println("Stopped vehicles this tick: " + stopped);
+                log.debug("Stopped vehicles this tick: {}", stopped);
             }
 
             if (slow > 0) {
-                System.out.println("Slow vehicles (<3 m/s) this tick: " + slow);
+                log.debug("Slow vehicles (<3 m/s) this tick: {}", slow);
             }
         }
     }
@@ -242,6 +252,7 @@ public class Main {
                     i,
                     typeId
             );
+            log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
         }
     }
 
@@ -270,6 +281,7 @@ public class Main {
             libPath = baseDir + "/lib/libtracijni.so";
         }
 
+        log.debug("Loading native library from {}", libPath);
         System.load(libPath);
     }
 
@@ -311,6 +323,7 @@ public class Main {
         cmd.add(config.getSumoConfigFile());
         cmd.add("--step-length");
         cmd.add(Double.toString(config.getStepLengthSeconds()));
+        log.debug("Built SUMO command: {}", cmd);
         return cmd;
     }
 
@@ -326,6 +339,7 @@ public class Main {
         try {
             if (controller != null && controller.isRunning()) {
                 controller.stop();
+                log.info("SimulationController stopped");
             }
         } catch (Throwable ignored) {}
     }
