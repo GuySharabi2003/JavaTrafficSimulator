@@ -11,6 +11,7 @@ import org.w3c.dom.NodeList;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -23,6 +24,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -60,7 +63,7 @@ public class SimulationGUI extends Application {
     private TextField colorParamField;
     private TextField routeParamField;
     private TextField filterMaxSpeedField;
-    private TextField filterMinSpeedField;
+    private TextField filterLocationField;
     private TextField filterColorField;
     private VBox logInfo; 
     private ScrollPane logScroll;
@@ -68,6 +71,7 @@ public class SimulationGUI extends Application {
     private ComboBox<TextField> vehicleParameters;
     private ComboBox<TextField> filterVehicles;
     private Label hudLabel;
+    private Label statusValueLabel;
 
     // Network shapes loaded from SUMO .net.xml
     private final List<List<Point2D>> netPolylines = new ArrayList<>();
@@ -79,246 +83,271 @@ public class SimulationGUI extends Application {
     @Override
     public void start(Stage stage) {
         try {
-            
-            
             stage.setTitle("SUMO Traffic Simulation - Map");
-            stage.setWidth(1200);
-            stage.setHeight(578);
-            
 
             GridPane root = new GridPane();
+            root.getStyleClass().add("root");
 
-              
-            // Columns
-            ColumnConstraints col1 = new ColumnConstraints();
-            col1.setPercentWidth(10);
+            // Columns: 80% canvas, 20% sidebar
+            ColumnConstraints canvasCol = new ColumnConstraints();
+            canvasCol.setPercentWidth(80);
+            canvasCol.setHgrow(Priority.ALWAYS);
 
-            ColumnConstraints col2 = new ColumnConstraints();
-            col2.setPercentWidth(10);
+            ColumnConstraints sidebarCol = new ColumnConstraints();
+            sidebarCol.setPercentWidth(20);
+            sidebarCol.setHgrow(Priority.NEVER);
 
-            ColumnConstraints col3 = new ColumnConstraints();
-            col3.setPercentWidth(25);
+            root.getColumnConstraints().addAll(canvasCol, sidebarCol);
 
-            ColumnConstraints col4 = new ColumnConstraints();
-            col4.setPercentWidth(10);  
+            // Rows: 90% content, 10% control bar
+            RowConstraints contentRow = new RowConstraints();
+            contentRow.setPercentHeight(90);
+            contentRow.setVgrow(Priority.ALWAYS);
 
-            ColumnConstraints col5 = new ColumnConstraints();
-            col5.setPercentWidth(5);  
+            RowConstraints controlRow = new RowConstraints();
+            controlRow.setPercentHeight(10);
+            controlRow.setVgrow(Priority.NEVER);
 
-            ColumnConstraints col6 = new ColumnConstraints();
-            col6.setPercentWidth(25);
+            root.getRowConstraints().addAll(contentRow, controlRow);
 
-            ColumnConstraints col7 = new ColumnConstraints();
-            col7.setPercentWidth(15);
 
-            root.getColumnConstraints().addAll(col1, col2, col3, col4, col5, col6, col7);
-
-            // Rows
-
-            // First row
-            RowConstraints row1 = new RowConstraints();
-            row1.setPercentHeight(15);
-            root.getRowConstraints().add(row1);
-
-            // Next 8 rows
-            for (int i = 0; i < 8; i++) {
-                RowConstraints row = new RowConstraints();
-                row.setPercentHeight(10);
-                root.getRowConstraints().add(row);
-            }
-
-            // Main canvas for drawing simulation
             canvas = new Canvas(800, 800);
-
-            // Cell for the canvas
             StackPane canvasCell = new StackPane();
+            canvasCell.getStyleClass().add("canvas");
             canvasCell.getChildren().add(canvas);
 
-            // Bind canvas size to the
             canvas.setManaged(false);
             canvas.widthProperty().bind(canvasCell.widthProperty());
             canvas.heightProperty().bind(canvasCell.heightProperty());
 
-            // Buttons
-            switchButton = new Button("Switch to Dashboard");
-            deleteVehicleButton = new Button("Delete Vehicle");
-            stopButton = new Button("Stop");
-            startButton = new Button("Start");
-            stepButton = new Button("Step");
-            pauseButton = new Button("Pause");
+            // HUD Label (top-left of the canvas)
+            hudLabel = new Label("🚗 Vehicles found on Map");
+            hudLabel.getStyleClass().add("hud_label");
+            StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
+            StackPane.setMargin(hudLabel, new Insets(12, 0, 0, 12));
+            canvasCell.getChildren().add(hudLabel);
 
-            // Text fields
-            findStreetField = new TextField();
-            findStreetField.setPromptText("Find Street");
-            findVehicleField = new TextField();
-            findVehicleField.setPromptText("Find Vehicle");
-            addCarField = new TextField();
-            addCarField.setPromptText("Add Car at (x,y)");
+            // Zoom buttons (top-right of the canvas)
+            Button zoomIn = new Button("＋");
+            Button zoomOut = new Button("−");
+            zoomIn.getStyleClass().add("zoom_button");
+            zoomOut.getStyleClass().add("zoom_button");
+            VBox zoomBox = new VBox(5, zoomIn, zoomOut);
+            zoomBox.setAlignment(Pos.TOP_RIGHT);
+            StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
+            StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
+            canvasCell.getChildren().add(zoomBox);
 
-            // Dropdown Text fields
-            speedParamField = new TextField();
-            speedParamField.setPromptText("Speed");
-            colorParamField = new TextField();
-            colorParamField.setPromptText("Color");
-            routeParamField = new TextField();
-            routeParamField.setPromptText("Route");
-            filterMaxSpeedField = new TextField();
-            filterMaxSpeedField.setPromptText("Max Speed");
-            filterMinSpeedField = new TextField();
-            filterMinSpeedField.setPromptText("Min Speed");
-            filterColorField = new TextField();
-            filterColorField.setPromptText("Color");
+            // === SIDEBAR ===
+            VBox sidebar = new VBox(20);
+            sidebar.getStyleClass().add("sidebar");
+            sidebar.setPadding(new Insets(12));
 
-            // Dropdowns
-            vehicleParameters = new ComboBox<>();
-            vehicleParameters.setPromptText("Vehicle Parameters");
-            vehicleParameters.getItems().addAll(
-                speedParamField,
-                colorParamField,
-                routeParamField
-            );
-
-            filterVehicles = new ComboBox<>();
-            filterVehicles.setPromptText("Filter Vehicles by");
-            filterVehicles.getItems().addAll(
-                filterMaxSpeedField,
-                filterMinSpeedField,
-                filterColorField
-            );
+            // Close button
+            Button closeBtn = new Button("✕");
+            closeBtn.getStyleClass().add("close_button");
+            closeBtn.setOnAction(e -> System.exit(0));
+            HBox closeBox = new HBox(closeBtn);
+            closeBox.setAlignment(Pos.TOP_RIGHT);
             
-
-            // Log info 
-            logInfo = new VBox();
-            logInfo.getChildren().addAll(
-                new Label("Simulation Log:"),
-                new Label("------------------")
-            );
-            logScroll = new ScrollPane(logInfo);
-
-            //Labels
-            hudLabel = new Label("Step: " + simStep + "\nVehicles: 0");
-
-
-            // Button styles and actions
+            // Switch to Dashboard
+            switchButton = new Button("🗺 Switch to Dashboard");
             switchButton.getStyleClass().add("switch_button");
-            switchButton.setOnAction(e -> {
-                // Handle view switching
-            });
+            switchButton.setMaxWidth(Double.MAX_VALUE);
+
+            // Search for Streetname
+            findStreetField = new TextField();
+            findStreetField.setPromptText("🔍 Search for Streetname");
+            findStreetField.getStyleClass().add("textfield");
+
+            // Search for Vehicle
+            findVehicleField = new TextField();
+            findVehicleField.setPromptText("🚗 Search for Vehicle");
+            findVehicleField.getStyleClass().add("textfield");
+
+            // Add Vehicle(s) button with amount field
+            Button addVehicleBtn = new Button("🚗 Add Vehicle(s)");
+            addVehicleBtn.getStyleClass().add("standard_button");
+            HBox.setHgrow(addVehicleBtn, Priority.ALWAYS);
+            addVehicleBtn.setMaxWidth(Double.MAX_VALUE);
+            TextField amountField = new TextField();
+            amountField.setPromptText("Amount");
+            amountField.getStyleClass().add("amount_field");
+            amountField.setPrefWidth(120);
+            HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
+
+            // Vehicle Parameters label
+            Label vehicleParamsLabel = new Label("⚙ Vehicle Parameters");
+            vehicleParamsLabel.getStyleClass().add("section_label");
+            vehicleParamsLabel.setMaxWidth(Double.MAX_VALUE);
+
+            // Parameter fields
+            speedParamField = new TextField();
+            speedParamField.setPromptText("💨 Speed:");
+            speedParamField.getStyleClass().add("param_field");
+            colorParamField = new TextField();
+            colorParamField.setPromptText("🎨 Color:");
+            colorParamField.getStyleClass().add("param_field");
+            routeParamField = new TextField();
+            routeParamField.setPromptText("🛤 Route:");
+            routeParamField.getStyleClass().add("param_field");
+            VBox paramFields = new VBox(6, speedParamField, colorParamField, routeParamField);
+
+            // Delete Vehicle
+            deleteVehicleButton = new Button("🗑 Delete Vehicle");
             deleteVehicleButton.getStyleClass().add("standard_button");
-            deleteVehicleButton.setOnAction(e -> {
-                // Handle vehicle deletion
-            });
-            stopButton.getStyleClass().add("stop_button");
-            stopButton.setOnAction(e -> {
-                // Handle simulation stop
-            });
+            deleteVehicleButton.setMaxWidth(Double.MAX_VALUE);
+
+            // Filter Vehicles label
+            Label filterVehiclesLabel = new Label("🔍 Filter Vehicles by");
+            filterVehiclesLabel.getStyleClass().add("section_label");
+            filterVehiclesLabel.setMaxWidth(Double.MAX_VALUE);
+
+            // Filter fields
+            filterMaxSpeedField = new TextField();
+            filterMaxSpeedField.setPromptText("⏱ Speed:");
+            filterMaxSpeedField.getStyleClass().add("param_field");
+            filterColorField = new TextField();
+            filterColorField.setPromptText("🎨 Color:");
+            filterColorField.getStyleClass().add("param_field");
+            filterLocationField = new TextField();
+            filterLocationField.setPromptText("📍 Location:");
+            filterLocationField.getStyleClass().add("param_field");
+            VBox filterFields = new VBox(6, filterMaxSpeedField, filterColorField, filterLocationField);
+
+            // Logs secttion
+            Label logsLabel = new Label("📋 Logs");
+            logsLabel.getStyleClass().add("logs_label");
+
+            logInfo = new VBox(5);
+            logInfo.getStyleClass().add("log_box");
+            logScroll = new ScrollPane(logInfo);
+            logScroll.getStyleClass().add("log_scroll");
+            logScroll.setFitToWidth(true);
+            VBox.setVgrow(logScroll, Priority.ALWAYS);
+
+            sidebar.getChildren().addAll(
+                closeBox,
+                switchButton,
+                findStreetField,
+                findVehicleField,
+                addVehicleRow,
+                vehicleParamsLabel,
+                paramFields,
+                deleteVehicleButton,
+                filterVehiclesLabel,
+                filterFields,
+                logsLabel,
+                logScroll
+            );
+
+            // Control Bar
+            HBox controlBar = new HBox(20);
+            controlBar.getStyleClass().add("control_bar");
+            controlBar.setPadding(new Insets(10, 10, 10, 10));
+            controlBar.setAlignment(Pos.CENTER);
+
+
+            // Control buttons
+            startButton = new Button("Start");
             startButton.getStyleClass().add("start_button");
             startButton.setOnAction(e -> {
-                // Handle simulation start
+                updateStatus("Running");
+                addLog("▶️ Simulation started");
             });
+            
+            stepButton = new Button("Step");
             stepButton.getStyleClass().add("step_button");
             stepButton.setOnAction(e -> {
-                // Handle simulation step
+                updateStatus("Stepping");
+                addLog("⏭️ Simulation step executed");
             });
+            
+            pauseButton = new Button("Pause");
             pauseButton.getStyleClass().add("pause_button");
             pauseButton.setOnAction(e -> {
-                // Handle simulation pause
+                updateStatus("Paused");
+                addLog("⏸️ Simulation paused");
             });
-
-            // Text field styles and actions
-            findStreetField.getStyleClass().add("textfield");
-            findStreetField.setOnAction(e -> {
-                // Handle find street action
-            });
-
-            findVehicleField.getStyleClass().add("textfield");
-            findVehicleField.setOnAction(e -> {System.out.println("Find Vehicle button clicked");
-                // Handle find vehicle action
-            });
-
-            addCarField.getStyleClass().add("textfield");
-            addCarField.setOnAction(e -> {
-                // Handle add car action
-            });
-
-            //Label styles
-            hudLabel.getStyleClass().add("hud_label");
-
-            // canvas styles
-            canvasCell.getStyleClass().add("canvas");
-
-
-            speedParamField.getStyleClass().add("textfield");
-            colorParamField.getStyleClass().add("textfield");
-            routeParamField.getStyleClass().add("textfield");
-            filterMaxSpeedField.getStyleClass().add("textfield");
-            filterMinSpeedField.getStyleClass().add("textfield");
-            filterColorField.getStyleClass().add("textfield");
-
-            // Dropdown styles
-            vehicleParameters.getStyleClass().add("textfield");
-            filterVehicles.getStyleClass().add("textfield");
             
-            // Log scroll styles and location
-            logScroll.getStyleClass().add("log_scroll");
-            StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
+            stopButton = new Button("Stop");
+            stopButton.getStyleClass().add("stop_button");
+            stopButton.setOnAction(e -> {
+                updateStatus("Stopped");
+                addLog("⏹️ Simulation stopped");
+            });
 
-            // Redraw when canvas size changes
+            HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
+            controlBtns.setAlignment(Pos.CENTER);
+
+            // Status label - split into two parts
+            Label statusTextLabel = new Label("Status: ");
+            statusTextLabel.getStyleClass().add("status_text");
+            statusValueLabel = new Label("Stopped");
+            statusValueLabel.getStyleClass().add("status_value");
+            updateStatus("Stopped");
+            HBox statusBox = new HBox(0, statusTextLabel, statusValueLabel);
+            statusBox.getStyleClass().add("status_box");
+            statusBox.setAlignment(Pos.CENTER);
+            statusBox.setPadding(new Insets(10, 40, 10, 40));
+
+            // Speed controls
+            Button speed50m = new Button("-50%");
+            Button speed10m = new Button("-10%");
+            Button speed10p = new Button("+10%");
+            Button speed50p = new Button("+50%");
+            TextField speedField = new TextField();
+            speedField.setPromptText(" Speed %");
+            speedField.getStyleClass().add("speed_field");
+            speedField.setPrefWidth(180);
+            speed50m.getStyleClass().add("speed_button");
+            speed10m.getStyleClass().add("speed_button");
+            speed10p.getStyleClass().add("speed_button");
+            speed50p.getStyleClass().add("speed_button");
+            HBox speedBox = new HBox(8, speed50m, speed10m, speedField, speed10p, speed50p);
+            speedBox.setAlignment(Pos.CENTER);
+
+            // Spacers
+            HBox spacer1 = new HBox();
+            HBox spacer2 = new HBox();
+            HBox.setHgrow(spacer1, Priority.ALWAYS);
+            HBox.setHgrow(spacer2, Priority.ALWAYS);
+
+            controlBar.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, spacer2);
+
+            // AAdd to the Grid
+            root.add(canvasCell, 0, 0);
+            root.add(sidebar, 1, 0, 1, 2);
+            root.add(controlBar, 0, 1);
+
+            // Redraw when canvaas size changes
             canvas.widthProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview());
             canvas.heightProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview());
 
-            // Add components to the grid
-            root.add(canvasCell, 0, 0, 4, 6);
-            root.add(switchButton, 5, 0);
-            root.add(findStreetField, 5, 1);
-            root.add(findVehicleField, 5, 2);
-            root.add(addCarField, 5, 3);
-            root.add(logScroll, 5, 7, 1, 3);
-            root.add(vehicleParameters, 5, 4);
-            root.add(deleteVehicleButton, 5, 5);
-            root.add(filterVehicles, 5, 6);
-            root.add(stopButton, 0, 8);
-            root.add(startButton, 0, 7);
-            root.add(stepButton, 1, 8);
-            root.add(pauseButton, 1, 7);
-            canvasCell.getChildren().add(hudLabel);
-
-            root.getStyleClass().add("root"); // CSS styling for the  main GUI background
-
-
-
-
-            Scene scene = new Scene(root, 1200, 578);
-
+            Scene scene = new Scene(root);
             try {
-                scene.getStylesheets().add(
-                    getClass().getResource("gui-design.css").toExternalForm()
-                );
+                scene.getStylesheets().add(getClass().getResource("gui-design.css").toExternalForm());
             } catch (Exception e) {
                 // ignore missing CSS while debugging
             }
-            
-            // Show stage
+
             stage.setScene(scene);
+            stage.setFullScreen(true);
+            stage.setFullScreenExitHint("");
+            stage.setOnCloseRequest(event -> System.exit(0));
             stage.show();
-            
-            stage.setOnCloseRequest(event -> {
-                System.exit(0);
-            });
-            
-            // Load the SUMO net file (path relative to working dir). Adjust path if needed.
+
+            // Load the SUMO net file
             try {
                 loadNetFile("SumoConfig/net.net.xml");
-                final String bounds = "[" + netMinX + "," + netMinY + "] - [" + netMaxX + "," + netMaxY + "]";
-                System.out.println("Loaded net polylines: " + netPolylines.size() + " bounds: " + bounds);
+                System.out.println("Loaded net polylines: " + netPolylines.size());
             } catch (Exception e) {
 
                 e.printStackTrace();
             }
 
-            // Initial preview draw (so the canvas isn't blank)
             redrawMapPreview();
- 
+
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -332,10 +361,41 @@ public class SimulationGUI extends Application {
         }
     }
 
+    /**
+     * Update the status label with the current simulation state.
+     * Changes color based on state: Running=green, Paused=yellow, Stopped=red, Stepping=blue
+     */
+    private void updateStatus(String status) {
+        Platform.runLater(() -> {
+            statusValueLabel.setText(status);
+            
+            statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped", "status_stepping");
+            
+            switch (status) {
+                case "Running":
+                    statusValueLabel.getStyleClass().add("status_running");
+                    break;
+                case "Paused":
+                    statusValueLabel.getStyleClass().add("status_paused");
+                    break;
+                case "Stopped":
+                    statusValueLabel.getStyleClass().add("status_stopped");
+                    break;
+                case "Stepping":
+                    statusValueLabel.getStyleClass().add("status_stepping");
+                    break;
+            }
+        });
+    }
+
 
     private void drawSimulation(List<SimVehicle> vehicles) {
         try {
             GraphicsContext gc = canvas.getGraphicsContext2D();  
+
+            // Update vehicle count on HUD
+            int vehicleCount = vehicles != null ? vehicles.size() : 0;
+            hudLabel.setText("🚗 " + vehicleCount + " Vehicles found on Map");
 
             // Draw network if net file was loaded
             if (!netPolylines.isEmpty() && netMaxX > netMinX && netMaxY > netMinY) {
@@ -368,11 +428,25 @@ public class SimulationGUI extends Application {
     }
 
     private void addLog(String message) {
-       
-            Label logEntry = new Label(message);
+        Platform.runLater(() -> {
+            // Add timestamp
+            String timestamp = java.time.LocalTime.now().format(
+                java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
+            );
+            // Could potentially also do this with the Simulation Time
+            Label logEntry = new Label("[" + timestamp + "] " + message);
+            logEntry.getStyleClass().add("log_entry");
+            logEntry.setWrapText(true);
             logInfo.getChildren().add(logEntry);
+            
+            // Auto-scroll to the bottom
             logScroll.setVvalue(1.0);
-        
+            
+            // Optional: Limit the log entries to prevent too much memory usage
+            if (logInfo.getChildren().size() > 100) {
+                logInfo.getChildren().remove(0);
+            }
+        });
     }
 
 
