@@ -4,13 +4,13 @@ import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
 
-import javafx.application.Application;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
+
 /**
  * Entry point for the SUMO/libtraci traffic simulation.
  * <p>
@@ -56,9 +56,13 @@ public class Main {
                 return;
             }
 
-             javafx.application.Application.launch(SimulationGUI.class, args);
-
-            runSimulationLoop(controller, config);
+            // Pass the controller and config to the GUI and launch it
+            SimulationGUI.setController(controller);
+            SimulationGUI.setConfig(config);
+            javafx.application.Application.launch(SimulationGUI.class, args);
+            
+            // Simulation loop runs in GUI's background thread
+            System.out.println("GUI closed, stopping simulation.");
 
         } catch (Throwable t) {
             System.out.println("Simulation terminated: " + t.getMessage());
@@ -81,11 +85,11 @@ public class Main {
      * is reached.
      *
      * @param controller central simulation controller
-     * @param config     simulation configuration with timing and logging options
      * @throws InterruptedException if the thread sleep between ticks is interrupted
      */
-    private static void runSimulationLoop(SimulationController controller, SimConfig config)
+    public static void runSimulationLoop(SimulationController controller)
             throws InterruptedException {
+        SimConfig config = SimulationGUI.getConfig();
 
         VehicleManager vehicleManager = controller.getVehicleManager();
         TrafficLightManager tlManager = controller.getTrafficLightManager();
