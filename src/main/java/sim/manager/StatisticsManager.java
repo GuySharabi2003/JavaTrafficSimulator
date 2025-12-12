@@ -58,6 +58,9 @@ public class StatisticsManager {
      * @return average speed [m/s], or 0.0 if there are no vehicles
      */
     public double getAverageSpeed() {
+        if (vehicleManager == null) {
+            throw new IllegalStateException("VehicleManager must be initialized!");
+        }
         List<SimVehicle> vehicles = vehicleManager.getVehicles();
         if (vehicles.isEmpty()) {
             return 0.0;
@@ -74,6 +77,9 @@ public class StatisticsManager {
      * Records the current average speed into the averageSpeedHistory List  
      */
     public void recordAverageSpeed(){
+        if (vehicleManager == null) {
+            throw new IllegalStateException("VehicleManager must be initialized!");
+        }
         double currentAverageSpeed = getAverageSpeed();
         averageSpeedHistory.add(currentAverageSpeed);
         if (averageSpeedHistory.size() > maxHistorySize) {
@@ -89,7 +95,11 @@ public class StatisticsManager {
      * @return average speed in [m/s] over the last 'steps' simulation steps
      */
     public double getAverageSpeedOverTime(int steps) {
-        if (averageSpeedHistory.isEmpty() || steps <= 0) {
+        if (steps <= 0) {
+            throw new IllegalArgumentException("Steps must be an integer > 0");
+        }
+
+        if (averageSpeedHistory.isEmpty()) {
             return 0.0;
         }
         
@@ -111,6 +121,15 @@ public class StatisticsManager {
      * @return list of vehicles that have a speed between minSpeed and maxSpeed
      */
     public List<SimVehicle> getVehicleBetweenSpeed(double minSpeed, double maxSpeed) {
+        if (vehicleManager == null) {
+            throw new IllegalStateException("VehicleManager must be initialized!");
+        }
+        if (minSpeed <0 || maxSpeed < 0) {
+            throw new IllegalArgumentException("Speeds must be an intetger >= 0");
+        }
+        if (minSpeed > maxSpeed) {
+            throw new IllegalArgumentException("minSpeed must be <= maxSpeed");
+        }
         List<SimVehicle> betweenVehicles = new ArrayList<>();
         List<SimVehicle> vehicles = vehicleManager.getVehicles();
         for (SimVehicle v : vehicles) {
@@ -129,6 +148,9 @@ public class StatisticsManager {
      * @return list of vehicles that have a speed exceeding the given speed
      */
     public List<SimVehicle> getVehiclesExceedingSpeed(double speed) {
+        if (speed < 0){
+            throw new IllegalArgumentException("Speed must be an integer >= 0");
+        }
         return getVehicleBetweenSpeed(speed, Double.MAX_VALUE);
     }
 
@@ -140,6 +162,9 @@ public class StatisticsManager {
      * @return list of the vehicles that have a speed below the given speed
      */
     public List<SimVehicle> getVehiclesBelowSpeed(double speed) {
+        if (speed < 0){
+            throw new IllegalArgumentException("Speed must be an integer >= 0");
+        }
         return getVehicleBetweenSpeed(0.0, speed);
     }
 
@@ -151,6 +176,13 @@ public class StatisticsManager {
      * @return list of the n vehicles with the highest speed
      */
     public List<SimVehicle> getNVehiclesWithHighestSpeed(int n) {
+        if (n < 0){
+            throw new IllegalArgumentException("Number of vehicles must be an integer >= 0");
+        }
+        if (vehicleManager == null) {
+            throw new IllegalStateException("VehicleManager must be initialized!");
+        }
+
         List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
         vehicles.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
         return vehicles.subList(0, Math.min(n, vehicles.size()));
@@ -165,6 +197,9 @@ public class StatisticsManager {
      * @return total distance [m]
      */
     public double getTotalDistanceTraveled() {
+        if (vehicleManager == null) {
+            throw new IllegalStateException("VehicleManager must be initialized!");
+        }
         List<SimVehicle> vehicles = vehicleManager.getVehicles();
         double totalDistance = 0.0;
         for (SimVehicle v : vehicles) {
@@ -198,11 +233,14 @@ public class StatisticsManager {
     /**
      * Returns the travel time for a specified lane.
      * 
-     * @param lane_id
+     * @param laneId
      * @return
      */
-    public double travelTimePerLane(String lane_id) {
-        return Lane.getTraveltime(lane_id);
+    public double travelTimePerLane(String laneId) {
+        if (laneId == null || laneId.isEmpty()) {
+            throw new IllegalArgumentException("laneId must not be null or emptty");
+        }
+        return Lane.getTraveltime(laneId);
     }
 
 
@@ -213,7 +251,6 @@ public class StatisticsManager {
      */
     public Map<String, Integer> getVehicleCountsPerLane() {
         Map<String, Integer> vehicleCounts = new HashMap<>();
-        
         StringVector laneIds = Lane.getIDList();
         for (int i = 0; i < laneIds.size(); i++) {
             String laneId = laneIds.get(i);
@@ -233,14 +270,17 @@ public class StatisticsManager {
      * @param N number of the n most crowded lanes to return
      * @return map of n most crowded lanes to vehicle counts
      */
-    public Map<String, Integer> getTopNLanesByVehicleCount(int N) {
+    public Map<String, Integer> getTopNLanesByVehicleCount(int n) {
+        if (n < 0){
+            throw new IllegalArgumentException("Number of lanes must be an integer >= 0");
+        }
         Map<String, Integer> vehicleCounts = getVehicleCountsPerLane();
         
         List<Map.Entry<String, Integer>> list = new ArrayList<>(vehicleCounts.entrySet());
         list.sort((a, b) -> b.getValue() - a.getValue());
         
         Map<String, Integer> result = new LinkedHashMap<>();
-        for (int i = 0; i < N && i < list.size(); i++) {
+        for (int i = 0; i < n && i < list.size(); i++) {
             var entry = list.get(i);
             result.put(entry.getKey(), entry.getValue());
         }
@@ -254,11 +294,14 @@ public class StatisticsManager {
     /**
      * Returns the travel time for a specified edge.
      * 
-     * @param edge_id
+     * @param edgeId
      * @return
      */
-    public double getTravelTimePerEdge(String edge_id) {
-        return Edge.getTraveltime(edge_id);
+    public double getTravelTimePerEdge(String edgeId) {
+        if (edgeId == null || edgeId.isEmpty()) {
+            throw new IllegalArgumentException("edgeId must not be null or emptty");
+        }
+        return Edge.getTraveltime(edgeId);
     }
 
 
@@ -290,8 +333,10 @@ public class StatisticsManager {
      * @return map of edgeIds and their vehicle Counts that have vehicle counts exceeding the given threshold
      */
     public Map<String, Integer> getCongestionHotspots(int threshold) {
+        if (threshold < 0){
+            throw new IllegalArgumentException("Threshold must be an integer >= 0");
+        }
         Map<String, Integer> congestionSpots = new HashMap<>();
-        
         StringVector edgeIds = Edge.getIDList();
         for (int i = 0; i < edgeIds.size(); i++) {
             String edgeId = edgeIds.get(i);
@@ -338,17 +383,20 @@ public class StatisticsManager {
     /**
      * Returns a map of n edges with the highest vehicle counts for the last simulation step.
      * 
-     * @param N number of the n edges with the highest vehicle counts to return
+     * @param n number of the n edges with the highest vehicle counts to return
      * @return map of nedges that have the highest vehicle counts, to vehicle counts
      */
-    public Map<String, Integer> getTopNEdgesByVehicleCount(int N) {
+    public Map<String, Integer> getTopNEdgesByVehicleCount(int n) {
+        if (n < 0){
+            throw new IllegalArgumentException("Number of edges must be an integer >= 0");
+        }
         Map<String, Integer> vehicleCounts = getVehicleCountsPerEdge();
         
         List<Map.Entry<String, Integer>> list = new ArrayList<>(vehicleCounts.entrySet());
         list.sort((a, b) -> b.getValue() - a.getValue());
         
         Map<String, Integer> result = new LinkedHashMap<>();
-        for (int i = 0; i < N && i < list.size(); i++) {
+        for (int i = 0; i < n && i < list.size(); i++) {
             var entry = list.get(i);
             result.put(entry.getKey(), entry.getValue());
         }
@@ -448,17 +496,20 @@ public class StatisticsManager {
     /**
      * Returns a map of the n edges with the highest CO2 emissions for the last simulation step
      * 
-     * @param N number of the n edges with the highest CO2 emissions to return
+     * @param n number of the n edges with the highest CO2 emissions to return
      * @return map of the n edges with the highest CO2 emissions, to their CO2 emissions
      */
-    public Map<String, Double> getTopNEdgesByCO2Emission(int N) {
+    public Map<String, Double> getTopNEdgesByCO2Emission(int n) {
+        if (n < 0){
+            throw new IllegalArgumentException("Number of edges must be an integer >= 0");
+        }
         Map<String, Double> co2Emissions = getCO2EmissionPerEdge();
         
         List<Map.Entry<String, Double>> list = new ArrayList<>(co2Emissions.entrySet());
         list.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
         
         Map<String, Double> result = new LinkedHashMap<>();
-        for (int i = 0; i < N && i < list.size(); i++) {
+        for (int i = 0; i < n && i < list.size(); i++) {
             var entry = list.get(i);
             result.put(entry.getKey(), entry.getValue());
         }
@@ -469,17 +520,20 @@ public class StatisticsManager {
     /**
     * Returns a map of the n edges with the highest Noise emissions for the last simulation step
      * 
-     * @param N number of the n edges with the highest Noise emissions to return
+     * @param n number of the n edges with the highest Noise emissions to return
      * @return map of the n edges with the highest Noise emissions, to their Noise emissions
      */
-    public Map<String, Double> getTopNEdgesByNoiseEmission(int N) {
+    public Map<String, Double> getTopNEdgesByNoiseEmission(int n) {
+        if (n < 0){
+            throw new IllegalArgumentException("Number of edges must be an integer >= 0");
+        }
         Map<String, Double> noiseEmissions = getNoiseEmissionPerEdge();
         
         List<Map.Entry<String, Double>> list = new ArrayList<>(noiseEmissions.entrySet());
         list.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
         
         Map<String, Double> result = new LinkedHashMap<>();
-        for (int i = 0; i < N && i < list.size(); i++) {
+        for (int i = 0; i < n && i < list.size(); i++) {
             var entry = list.get(i);
             result.put(entry.getKey(), entry.getValue());
         }
@@ -525,6 +579,9 @@ public class StatisticsManager {
     // Statistics Wrapper
 
     public double getStatistic(String statisticName) {
+        if (statisticName == null || statisticName.isEmpty()) {
+            throw new IllegalArgumentException("statisticName must not be null or empty");
+        }
         return switch (statisticName.toLowerCase()) {
             case "average_speed" -> getAverageSpeed();
             case "total_distance_traveled" -> getTotalDistanceTraveled();
