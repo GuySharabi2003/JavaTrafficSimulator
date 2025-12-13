@@ -46,7 +46,15 @@ public class ControlPanel {
 
         Button startButton = new Button("Start");
         startButton.getStyleClass().add("start_button");
-        startButton.setOnAction(e -> viewModel.startSimulationLoop());
+        startButton.setOnAction(e -> {
+            // ggf. interne ViewModel-Logik
+            viewModel.startSimulationLoop();
+            // eigentliche Simulationsschleife starten
+            SimulationGUI gui = SimulationGUI.getGUI();
+            if (gui != null) {
+                gui.startSimulationLoop();            // ruft Main.runSimulationLoop(staticController) auf[file:2]
+            }
+        });
 
         Button stepButton = new Button("Step");
         stepButton.getStyleClass().add("step_button");
@@ -59,6 +67,7 @@ public class ControlPanel {
         Button stopButton = new Button("Stop");
         stopButton.getStyleClass().add("stop_button");
         stopButton.setOnAction(e -> viewModel.stopSimulation());
+
 
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);

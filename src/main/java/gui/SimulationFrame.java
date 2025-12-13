@@ -10,6 +10,10 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.*;
 import sim.core.SimulationController;
 import sim.manager.TrafficLightManager;
+import sim.RandomVehicles;
+import sim.config.SimConfig;
+import sim.manager.EdgeManager;
+
 
 public class SimulationFrame {
 
@@ -121,6 +125,49 @@ public class SimulationFrame {
         amountField.getStyleClass().add("amount_field");
         amountField.setPrefWidth(120);
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
+
+        addVehicleBtn.setOnAction(e -> {
+            var controller = SimulationGUI.getController();
+            SimConfig config = SimulationGUI.getConfig();
+            if (controller == null || config == null) {
+                viewModel.log("❌ Controller or config not available for live spawning.");
+                return;
+            }
+
+            EdgeManager edgeManager = controller.getEdgeManager();  // brauchst du oben als Import
+            String fromEdge = edgeManager.getRandomNormalEdge();     // Straße aus Textfeld
+
+            if (fromEdge.isEmpty()) {
+                viewModel.log("❌ Please enter a start edge (street ID).");
+                return;
+            }
+
+            String amountText = amountField.getText().trim();
+            int amount = 1;
+            if (!amountText.isEmpty()) {
+                try {
+                    amount = Integer.parseInt(amountText);
+                } catch (NumberFormatException ex) {
+                    viewModel.log("❌ Invalid amount: " + amountText + ". Adding 1 vehicle.");
+                }
+            }
+
+            for (int i = 0; i < amount; i++) {
+                String toEdge = edgeManager.getRandomNormalEdge();          // zufällige Zielkante
+                String typeId = RandomVehicles.pickRandomType(config);      // zufälliger Typ[file:1]
+
+                RandomVehicles.spawnLiveVehicleWithRouting(
+                        controller,
+                        fromEdge,
+                        toEdge,
+                        i,
+                        typeId
+                );                                                          // Live-Spawn mit Routing[file:1][file:2]
+            }
+
+            viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + ".");
+        });
+
 
         Button changeTLSBtn = new Button("🚦 Change TLS");
         changeTLSBtn.getStyleClass().add("standard_button");

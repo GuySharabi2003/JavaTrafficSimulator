@@ -73,9 +73,6 @@ public class SimulationPanel {
         double x, y, w, h;   // Canvas-Koordinaten
     }
 
-    // Zoom-Skalierung als Instanzvariable
-    private double scale = 20.0; // Start-Zoom (Pixel pro Welt-Einheit)
-
     public SimulationPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
 
@@ -128,17 +125,7 @@ public class SimulationPanel {
         zoomBox.setAlignment(Pos.TOP_RIGHT);
         StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
-        // Zoom-Buttons aktiv schalten
-        zoomIn.setOnAction(e -> {
-            scale *= 1.2;
-            drawNetworkOnce();
-            redraw(null);
-        });
-        zoomOut.setOnAction(e -> {
-            scale /= 1.2;
-            drawNetworkOnce();
-            redraw(null);
-        });
+        zoomBox.setMouseTransparent(true);
         canvasContainer.getChildren().add(zoomBox);
 
         // Maus-Handler für Klicks
@@ -391,7 +378,8 @@ public class SimulationPanel {
             return new Point2D(0, 0);
         }
 
-        // Feste Skalierung, aber immer mittig mit Margin
+        double scale = (ch / drawingHeight) * 0.95;
+
         double drawWidth = drawingWidth * scale;
         double drawHeight = drawingHeight * scale;
 

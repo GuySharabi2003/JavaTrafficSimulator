@@ -22,7 +22,7 @@ public class SimConfig {
     private boolean useGui = true; // sumo-gui vs. sumo
 
     // --- 3. Live vehicle spawning ---
-    private int liveSpawnPerTick = 5;
+    private int liveSpawnPerTick = 0;
     private double liveSpawnStartTime = 0.0;   // [s]
     private double liveSpawnEndTime   = 1e9;   // [s]
     private int liveSpawnEveryTicks   = 1;     // alle n Ticks
