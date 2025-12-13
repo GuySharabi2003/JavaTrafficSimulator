@@ -3,16 +3,24 @@ package gui;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Label;
-import javafx.scene.control.Button;
-import javafx.scene.layout.*;
-import sim.core.SimulationController;
-import sim.manager.TrafficLightManager;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import sim.RandomVehicles;
 import sim.config.SimConfig;
+import sim.core.SimulationController;
 import sim.manager.EdgeManager;
+import sim.manager.TrafficLightManager;
 
 
 public class SimulationFrame {
@@ -20,6 +28,7 @@ public class SimulationFrame {
     private final SimulationViewModel viewModel;
     private final SimulationPanel simulationPanel;
     private final ControlPanel controlPanel;
+    private final EdgeManager edgeManager = SimulationGUI.getController().getEdgeManager();
 
     // Root-Layout für die GUI (alles im Grid)
     private final GridPane root;
@@ -126,6 +135,18 @@ public class SimulationFrame {
         amountField.setPrefWidth(120);
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
+        ComboBox<String> startEdgeCombo = new ComboBox<>();
+        startEdgeCombo.getItems().addAll(edgeManager.getAllNormalEdgesCached());
+        startEdgeCombo.setPromptText("🛤 Start Edge:");
+        startEdgeCombo.getStyleClass().add("param_field");
+        startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> destinationEdgeCombo = new ComboBox<>();
+        destinationEdgeCombo.getItems().addAll(edgeManager.getAllNormalEdgesCached());
+        destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
+        destinationEdgeCombo.getStyleClass().add("param_field");
+        destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+
         addVehicleBtn.setOnAction(e -> {
             var controller = SimulationGUI.getController();
             SimConfig config = SimulationGUI.getConfig();
@@ -133,15 +154,8 @@ public class SimulationFrame {
                 viewModel.log("❌ Controller or config not available for live spawning.");
                 return;
             }
-
-            EdgeManager edgeManager = controller.getEdgeManager();  // brauchst du oben als Import
-            String fromEdge = edgeManager.getRandomNormalEdge();     // Straße aus Textfeld
-
-            if (fromEdge.isEmpty()) {
-                viewModel.log("❌ Please enter a start edge (street ID).");
-                return;
-            }
-
+            String fromEdge = startEdgeCombo.getValue();          // Startstraße aus Textfeld
+            String toEdge = destinationEdgeCombo.getValue();
             String amountText = amountField.getText().trim();
             int amount = 1;
             if (!amountText.isEmpty()) {
@@ -153,7 +167,6 @@ public class SimulationFrame {
             }
 
             for (int i = 0; i < amount; i++) {
-                String toEdge = edgeManager.getRandomNormalEdge();          // zufällige Zielkante
                 String typeId = RandomVehicles.pickRandomType(config);      // zufälliger Typ[file:1]
 
                 RandomVehicles.spawnLiveVehicleWithRouting(
@@ -165,31 +178,8 @@ public class SimulationFrame {
                 );                                                          // Live-Spawn mit Routing[file:1][file:2]
             }
 
-            viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + ".");
+            viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
-
-
-        Button changeTLSBtn = new Button("🚦 Change TLS");
-        changeTLSBtn.getStyleClass().add("standard_button");
-        changeTLSBtn.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(changeTLSBtn, Priority.ALWAYS);
-        TextField tlsIdField = new TextField();
-        tlsIdField.setPromptText("Traffic Light ID");
-        tlsIdField.getStyleClass().add("amount_field");
-        tlsIdField.setPrefWidth(120);
-        changeTLSBtn.setOnAction(e -> {
-            String tlsId = tlsIdField.getText().trim();
-            if (!tlsId.isEmpty()) {
-                try {
-                    int phaseCount = tlManager.getPhaseCount(tlsId);
-                    tlManager.setPhase(tlsId, (phaseCount > 0) ? (phaseCount - 1) : 0);
-                    viewModel.log("🚦 Changed traffic light state for TLS ID: " + tlsId);
-                } catch (Exception ex) {
-                    viewModel.log("❌ Error changing traffic light for TLS ID: " + tlsId + " - " + ex.getMessage());
-                }
-            }
-        });
-        HBox changeTLSRow = new HBox(8, changeTLSBtn, tlsIdField);
 
         Label vehicleParamsLabel = new Label("⚙ Vehicle Parameters");
         vehicleParamsLabel.getStyleClass().add("section_label");
@@ -243,7 +233,8 @@ public class SimulationFrame {
                 findStreetField,
                 findVehicleField,
                 addVehicleRow,
-                changeTLSRow,
+                startEdgeCombo,
+                destinationEdgeCombo,
                 vehicleParamsLabel,
                 paramFields,
                 deleteVehicleButton,

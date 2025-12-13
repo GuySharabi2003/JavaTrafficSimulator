@@ -196,6 +196,28 @@
     -fx-background-color: -gray-muted;
 }
 
+.combo-box-popup .list-view {
+    -fx-background-color: -bg-control;
+    -fx-border-color: -gray-medium;
+    -fx-border-radius: 6;
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-text-fill: -text-white;
+    -fx-background-color: -bg-control;
+    -fx-padding: 8 13;
+    -fx-font-size: 13px;
+}
+
+.combo-box-popup .list-view .list-cell:filled:hover {
+    -fx-background-color: -gray-medium;
+}
+
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: -accent-purple-dark;
+    -fx-text-fill: -text-white;
+}
+
 .logs_label {
     -fx-text-fill: -accent-yellow-logs;
     -fx-font-size: 14px;
