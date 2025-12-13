@@ -1,5 +1,7 @@
 package sim.model;
 
+import org.eclipse.sumo.libtraci.TraCIColor;
+
 /**
  * Immutable snapshot of a vehicle in the current SUMO simulation step.
  * Values are taken from libtraci at the moment the object is created.
@@ -18,6 +20,7 @@ public class SimVehicle {
     private final double width;
     private final double angle;
     private final String nextTlsInfo;
+    private final TraCIColor color;
 
     // Statistik-Felder (für "light" optional leer)
     private final Double lateralSpeed;
@@ -46,14 +49,15 @@ public class SimVehicle {
                       int laneIndex,
                       String routeId,
                       String typeId,
+                      TraCIColor color,
                       double length,
                       double width,
                       double angle,
                       String nextTlsInfo) {
-        this(id, x, y, speed, roadId, laneId, laneIndex, routeId, typeId,
-             length, width, angle, nextTlsInfo,
-             null, null, null, null, null, null, null,
-             null, null, null, null, null, null, null, null);
+       this(id, x, y, speed, roadId, laneId, laneIndex, routeId, typeId,
+           color, length, width, angle, nextTlsInfo,
+           null, null, null, null, null, null, null,
+           null, null, null, null, null, null, null, null);
     }
 
     // Full-Konstruktor: inkl. Statistik-Felder
@@ -66,6 +70,7 @@ public class SimVehicle {
                       int laneIndex,
                       String routeId,
                       String typeId,
+                      TraCIColor color,
                       double length,
                       double width,
                       double angle,
@@ -114,6 +119,7 @@ public class SimVehicle {
         this.noiseEmission = noiseEmission;
         this.fuelConsumption = fuelConsumption;
         this.electricityConsumption = electricityConsumption;
+        this.color = color;
     }
 
     public String getId()      { return id; }
@@ -129,6 +135,7 @@ public class SimVehicle {
     public double getWidth()   { return width; }
     public double getAngle()   { return angle; }
     public String getNextTlsInfo() { return nextTlsInfo; }
+    public TraCIColor getColor()   { return color; }
 
     public Double getLateralSpeed()          { return lateralSpeed; }
     public Double getAcceleration()          { return acceleration; }

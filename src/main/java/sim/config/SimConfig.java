@@ -16,9 +16,9 @@ public class SimConfig {
 
     // --- 2. SUMO / Pfade & Start ---
     private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
-    private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo-gui.exe";
-    private String defaultMacSumo     = "/opt/homebrew/bin/sumo-gui";
-    private String defaultLinuxSumo   = "sumo-gui";
+    private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
+    private String defaultMacSumo     = "/opt/homebrew/bin/sumo";
+    private String defaultLinuxSumo   = "sumo";
     private boolean useGui = true; // sumo-gui vs. sumo
 
     // --- 3. Live vehicle spawning ---

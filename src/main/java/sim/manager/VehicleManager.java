@@ -87,21 +87,22 @@ public class VehicleManager {
             try {
                 TraCIPosition pos = Vehicle.getPosition(id);
 
-                SimVehicle v = new SimVehicle(
-                        id,
-                        pos.getX(),
-                        pos.getY(),
-                        Vehicle.getSpeed(id),
-                        Vehicle.getRoadID(id),
-                        Vehicle.getLaneID(id),
-                        Vehicle.getLaneIndex(id),
-                        Vehicle.getRouteID(id),
-                        Vehicle.getTypeID(id),
-                        Vehicle.getLength(id),
-                        Vehicle.getWidth(id),
-                        Vehicle.getAngle(id),
-                        getNextTLSInfo(id)
-                );
+        SimVehicle v = new SimVehicle(
+            id,
+            pos.getX(),
+            pos.getY(),
+            Vehicle.getSpeed(id),
+            Vehicle.getRoadID(id),
+            Vehicle.getLaneID(id),
+            Vehicle.getLaneIndex(id),
+            Vehicle.getRouteID(id),
+            Vehicle.getTypeID(id),
+            Vehicle.getColor(id),
+            Vehicle.getLength(id),
+            Vehicle.getWidth(id),
+            Vehicle.getAngle(id),
+            getNextTLSInfo(id)
+        );
 
                 result.add(v);
             } catch (Exception ignore) {
@@ -130,37 +131,38 @@ public class VehicleManager {
         try {
             TraCIPosition pos = Vehicle.getPosition(id);
 
-            return new SimVehicle(
-                    id,
-                    pos.getX(),
-                    pos.getY(),
-                    Vehicle.getSpeed(id),
-                    Vehicle.getRoadID(id),
-                    Vehicle.getLaneID(id),
-                    Vehicle.getLaneIndex(id),
-                    Vehicle.getRouteID(id),
-                    Vehicle.getTypeID(id),
-                    Vehicle.getLength(id),
-                    Vehicle.getWidth(id),
-                    Vehicle.getAngle(id),
-                    getNextTLSInfo(id),
+        return new SimVehicle(
+            id,
+            pos.getX(),
+            pos.getY(),
+            Vehicle.getSpeed(id),
+            Vehicle.getRoadID(id),
+            Vehicle.getLaneID(id),
+            Vehicle.getLaneIndex(id),
+            Vehicle.getRouteID(id),
+            Vehicle.getTypeID(id),
+            Vehicle.getColor(id),
+            Vehicle.getLength(id),
+            Vehicle.getWidth(id),
+            Vehicle.getAngle(id),
+            getNextTLSInfo(id),
 
-                    Vehicle.getLateralSpeed(id),
-                    Vehicle.getAcceleration(id),
-                    Vehicle.getSlope(id),
-                    Vehicle.getWaitingTime(id),
-                    Vehicle.getDistance(id),
-                    Vehicle.getAccumulatedWaitingTime(id),
-                    Vehicle.getTimeLoss(id),
-                    Vehicle.getCO2Emission(id),
-                    Vehicle.getHCEmission(id),
-                    Vehicle.getPMxEmission(id),
-                    Vehicle.getNOxEmission(id),
-                    Vehicle.getCOEmission(id),
-                    Vehicle.getNoiseEmission(id),
-                    Vehicle.getFuelConsumption(id),
-                    Vehicle.getElectricityConsumption(id)
-            );
+            Vehicle.getLateralSpeed(id),
+            Vehicle.getAcceleration(id),
+            Vehicle.getSlope(id),
+            Vehicle.getWaitingTime(id),
+            Vehicle.getDistance(id),
+            Vehicle.getAccumulatedWaitingTime(id),
+            Vehicle.getTimeLoss(id),
+            Vehicle.getCO2Emission(id),
+            Vehicle.getHCEmission(id),
+            Vehicle.getPMxEmission(id),
+            Vehicle.getNOxEmission(id),
+            Vehicle.getCOEmission(id),
+            Vehicle.getNoiseEmission(id),
+            Vehicle.getFuelConsumption(id),
+            Vehicle.getElectricityConsumption(id)
+        );
         } catch (Exception e) {
             return null;
         }

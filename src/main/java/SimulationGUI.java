@@ -7,6 +7,8 @@ import java.util.List;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
+import org.eclipse.sumo.libtraci.TraCIColor;
+import org.eclipse.sumo.libtraci.Vehicle;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -464,8 +466,11 @@ public class SimulationGUI extends Application {
         try {
             // Draw vehicles
             if (vehicles != null) {
-                
                 for (SimVehicle vehicle : vehicles) {
+                    TraCIColor color = vehicle.getColor();
+                    System.out.println("Vehicle RGB: R=" + color.getR() + ", G=" + color.getG() + ", B=" + color.getB());
+                    String hexColor = String.format("#%02x%02x%02x", color.getR(), color.getG(), color.getB());
+                    gc.setFill(Color.web(hexColor));
                     Point2D mapped = mapToCanvas(vehicle.getX(), vehicle.getY());
                     double size = 6.0; // vehicle size on canvas
                     double centerX = mapped.getX() - size / 2; // center the oval
@@ -484,7 +489,8 @@ public class SimulationGUI extends Application {
 
     public void drawSimulation(List<SimVehicle> vehicles) {
         try {
-            GraphicsContext gc = canvas.getGraphicsContext2D();  
+            GraphicsContext gc = canvas.getGraphicsContext2D();
+            gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());  
             
             // Update vehicle count on HUD
             int vehicleCount = vehicles != null ? vehicles.size() : 0;
