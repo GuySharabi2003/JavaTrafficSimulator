@@ -6,8 +6,11 @@ import java.util.Map;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import sim.Main;
@@ -45,12 +48,32 @@ public class SimulationGUI extends Application {
             throw new IllegalStateException(
                     "SimulationController must be set via SimulationGUI.setController() before launch.");
         }
+
         trafficLightManager = staticController.getTrafficLightManager();
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
-        SimulationFrame frame = new SimulationFrame(stage, staticController);
+
+        // SimulationFrame OHNE Stage erzeugen
+        SimulationFrame frame = new SimulationFrame(staticController);
+
+        // Root-Grid von SimulationFrame als Scene-Root verwenden
+        Scene scene = new Scene(frame.getRoot(), 1200, 800);
+        try {
+            scene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
+        } catch (Exception ignored) {}
+
+        stage.setTitle("SUMO Traffic Simulation - Map");
+        stage.setScene(scene);
+        stage.setFullScreen(true);
+        stage.setFullScreenExitHint("");
+        stage.setOnCloseRequest(event -> System.exit(0));
+        stage.show();
+
+        // initiales Redraw
         frame.getSimulationPanel().redraw(null);
     }
+
+
 
     void initLogComponents(VBox logInfo, ScrollPane logScroll) {
         this.logInfo = logInfo;

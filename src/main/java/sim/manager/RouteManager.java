@@ -35,7 +35,7 @@ public class RouteManager {
         }
 
         Vehicle.setRoute(vehId, edges);
-        System.out.println("New route for " + vehId + ": " + edges);
+        //System.out.println("New route for " + vehId + ": " + edges);
         return true;
     }
 

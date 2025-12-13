@@ -3,13 +3,11 @@ package gui;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.layout.*;
-import javafx.stage.Stage;
 import sim.core.SimulationController;
 import sim.manager.TrafficLightManager;
 
@@ -19,24 +17,34 @@ public class SimulationFrame {
     private final SimulationPanel simulationPanel;
     private final ControlPanel controlPanel;
 
-    public SimulationFrame(Stage stage, SimulationController controller) {
+    // Root-Layout für die GUI (alles im Grid)
+    private final GridPane root;
+
+    public SimulationFrame(SimulationController controller) {
         this.viewModel = new DefaultSimulationViewModel(controller);
         this.simulationPanel = new SimulationPanel(viewModel);
         this.controlPanel = new ControlPanel(viewModel);
 
-        GridPane root = new GridPane();
+        // Root-Grid anlegen
+        this.root = new GridPane();
         root.getStyleClass().add("root");
+        root.setHgap(5);
+        root.setVgap(5);
+        root.setPadding(new Insets(5));
 
+        // Spalten: links flexibel, rechts feste Sidebar
         ColumnConstraints canvasCol = new ColumnConstraints();
-        canvasCol.setPercentWidth(80);
-        canvasCol.setHgrow(Priority.ALWAYS);
+        canvasCol.setHgrow(Priority.ALWAYS); // nimmt den ganzen übrigen Platz
 
         ColumnConstraints sidebarCol = new ColumnConstraints();
-        sidebarCol.setPercentWidth(20);
+        sidebarCol.setMinWidth(320);   // an deine Sidebar-Breite anpassen
+        sidebarCol.setPrefWidth(320);
+        sidebarCol.setMaxWidth(320);
         sidebarCol.setHgrow(Priority.NEVER);
 
-        root.getColumnConstraints().addAll(canvasCol, sidebarCol);
+        root.getColumnConstraints().setAll(canvasCol, sidebarCol);
 
+        // Zeilen: 90% Inhalt, 10% ControlPanel
         RowConstraints contentRow = new RowConstraints();
         contentRow.setPercentHeight(90);
         contentRow.setVgrow(Priority.ALWAYS);
@@ -45,39 +53,36 @@ public class SimulationFrame {
         controlRow.setPercentHeight(10);
         controlRow.setVgrow(Priority.NEVER);
 
-        root.getRowConstraints().addAll(contentRow, controlRow);
+        root.getRowConstraints().setAll(contentRow, controlRow);
 
+        // Sidebar einmal erstellen
         VBox sidebar = createSidebar(controller.getTrafficLightManager());
 
-        root.add(simulationPanel.getCanvasContainer(), 0, 0);
+        // Canvas-Container holen und im Grid wachsen lassen
+        StackPane canvasContainer = simulationPanel.getCanvasContainer();
+        canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        root.add(canvasContainer, 0, 0);
+        GridPane.setHgrow(canvasContainer, Priority.ALWAYS);
+        GridPane.setVgrow(canvasContainer, Priority.ALWAYS);
+
+        // Sidebar über beide Zeilen rechts
         root.add(sidebar, 1, 0, 1, 2);
-        root.add(controlPanel.getRoot(), 0, 1);
 
-        Scene scene = new Scene(root);
-        try {
-            scene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
-        } catch (Exception ignored) {}
+        // ControlPanel unten links
+        Region controlRoot = controlPanel.getRoot();
+        root.add(controlRoot, 0, 1);
+        GridPane.setHgrow(controlRoot, Priority.ALWAYS);
 
-        stage.setTitle("SUMO Traffic Simulation - Map");
-        stage.setScene(scene);
-        stage.setFullScreen(true);
-        stage.setFullScreenExitHint("");
-        stage.setOnCloseRequest(event -> System.exit(0));
-        stage.show();
-
-        // Netz laden
+        // Netz laden und initial zeichnen
         simulationPanel.loadNetFile("SumoConfig/net.net.xml");
-        // einmal initial zeichnen
         simulationPanel.redraw(null);
 
-        // AnimationTimer für regelmäßiges Redraw, solange Simulation läuft
+        // AnimationTimer für regelmäßiges Redraw, solange die Simulation läuft
         new AnimationTimer() {
             @Override
             public void handle(long now) {
                 if (viewModel.isRunning()) {
-                    // Lane-Ampelfarben aktualisieren
                     SimulationGUI.getGUI().updateLaneSignalColors();
-                    // Fahrzeuge + ggf. Ampeln zeichnen
                     simulationPanel.redraw(null);
                 }
             }
@@ -202,8 +207,12 @@ public class SimulationFrame {
         );
         return sidebar;
     }
+
+    public GridPane getRoot() {
+        return root;
+    }
+
     public SimulationPanel getSimulationPanel() {
         return simulationPanel;
     }
-
 }
