@@ -13,7 +13,7 @@ import sim.model.SimTrafficLight;
 
 /**
  * Manager class for accessing traffic light information via TraCI.
- * <p>
+ *
  * This class provides simple helper methods to list all traffic lights,
  * read their current state and change the active phase if needed.
  */
@@ -35,8 +35,8 @@ public class TrafficLightManager {
 
     /**
      * Returns the current red-yellow-green state string of a traffic light.
-     * <p>
-     * The state is a sequence of characters such as {@code "GrGr"} where each
+     *
+     * The state is a sequence of characters such as "GrGr" where each
      * position corresponds to one signal group.
      *
      * @param tlsId traffic light ID in SUMO
@@ -48,7 +48,7 @@ public class TrafficLightManager {
 
     /**
      * Creates simple {@link SimTrafficLight} objects for all traffic lights.
-     * <p>
+     *
      * Each object contains the traffic light ID and its current state string.
      *
      * @return list of {@link SimTrafficLight} snapshots
@@ -66,7 +66,7 @@ public class TrafficLightManager {
 
     /**
      * Returns the number of phases in the first program logic of this traffic light.
-     * <p>
+     *
      * If no logic is found or if the logic has no phases, the method returns 0.
      *
      * @param tlsId traffic light ID in SUMO
@@ -86,20 +86,32 @@ public class TrafficLightManager {
         return phases.size();
     }
 
-
-
-
-
     /**
      * Sets the current phase of a traffic light by index.
-     * <p>
+     *
      * The index refers to the phase list in the active program logic.
      *
-     * @param tlsId      traffic light ID in SUMO
+     * @param tlsId traffic light ID in SUMO
      * @param phaseIndex index of the phase to activate
      * @throws Exception if the TraCI call fails
      */
     public void setPhase(String tlsId, int phaseIndex) throws Exception {
         TrafficLight.setPhase(tlsId, phaseIndex);
+    }
+
+    /**
+     * Gibt die kontrollierten Lanes einer Ampel in der Reihenfolge des
+     * RYG-Strings zurück.
+     *
+     * @param tlsId traffic light ID in SUMO
+     * @return Liste der Lane-IDs in der gleichen Reihenfolge wie im RYG-String
+     */
+    public List<String> getControlledLanesOrdered(String tlsId) {
+        List<String> result = new ArrayList<>();
+        StringVector lanesVec = TrafficLight.getControlledLanes(tlsId);
+        for (int i = 0; i < lanesVec.size(); i++) {
+            result.add(lanesVec.get(i));
+        }
+        return result;
     }
 }

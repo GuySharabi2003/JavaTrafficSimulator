@@ -57,7 +57,7 @@ public class SimConfig {
     private boolean logTrafficLightDecisions = false;
     private boolean logTlsStatesPerTick = false;
     private boolean logVehicleCountPerTick = false;
-    private boolean logVehicleDetails = true;
+    private boolean logVehicleDetails = false;
 
     // danach die Getter/Setter in derselben Reihenfolge ...
 

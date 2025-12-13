@@ -1,7 +1,16 @@
 package sim;
-import java.util.*;
-import javax.xml.parsers.*;
-import org.w3c.dom.*;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Random;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
 
 import sim.core.SimulationController;
 import sim.manager.RouteManager;
@@ -14,6 +23,8 @@ public class RandomVehicles {
 
     // Cache for route ids found in routes.rou.xml
     private static List<String> routeIds = new ArrayList<>();
+
+    private static Map<String, Map<String, String>> vehicleTypeAttributes = new HashMap<>();
 
     // Load all route ids from SumoConfig/routes.rou.xml
     private static void loadRouteIds() {
@@ -33,6 +44,29 @@ public class RandomVehicles {
                 }
             }
             System.out.println("Loaded " + routeIds.size() + " route ids from routes.rou.xml");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void loadVehicleTypeAttributes() {
+        if (!vehicleTypeAttributes.isEmpty()) return;
+        try {
+            var factory = DocumentBuilderFactory.newInstance();
+            var builder = factory.newDocumentBuilder();
+            var doc = builder.parse("./SumoConfig/vehicleTypes.add.xml");
+            NodeList vTypes = doc.getElementsByTagName("vType");
+            for (int i = 0; i < vTypes.getLength(); i++) {
+                Element vType = (Element) vTypes.item(i);
+                String id = vType.getAttribute("id");
+                Map<String, String> attrs = new HashMap<>();
+                NamedNodeMap attrMap = vType.getAttributes();
+                for (int j = 0; j < attrMap.getLength(); j++) {
+                    Node attr = attrMap.item(j);
+                    attrs.put(attr.getNodeName(), attr.getNodeValue());
+                }
+                vehicleTypeAttributes.put(id, attrs);
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -62,12 +96,12 @@ public class RandomVehicles {
     }
 
     // Generate a random number of vehicles (10–30)
-    public static void randomVehicles() {
-        randomVehicles(-1);
+    public static void randomVehicles(sim.config.SimConfig config) {
+        randomVehicles(-1, config);
     }
 
     // Generate a fixed or random number of vehicles
-    public static void randomVehicles(int vehicleCount) {
+    public static void randomVehicles(int vehicleCount, sim.config.SimConfig config) {
         if (vehicleCount == -1) {
             RandomVehicles.vehicleCount = (int) (Math.random() * 20) + 10; // 10–30
         } else {
@@ -81,6 +115,9 @@ public class RandomVehicles {
             return;
         }
 
+        // Lade die Fahrzeugtypen-Attribute
+        loadVehicleTypeAttributes();
+
         // Random depart times between 0 and 99
         int[] departTime = new int[RandomVehicles.vehicleCount];
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
@@ -91,14 +128,28 @@ public class RandomVehicles {
         StringBuilder vehicles = new StringBuilder();
         Random rnd = new Random();
 
-        // Create <vehicle> elements with random route from list
+        // Create <vehicle> elements with random route and random type
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
             String routeId = routeIds.get(rnd.nextInt(routeIds.size()));
+            String typeId = pickRandomType(config);
+
+            // Optional: Attribute als Kommentar einfügen (für Debugging)
+            Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
+            if (attrs != null) {
+                vehicles.append("    <!-- vType: ");
+                for (Map.Entry<String, String> entry : attrs.entrySet()) {
+                    vehicles.append(entry.getKey()).append("=").append(entry.getValue()).append(" ");
+                }
+                vehicles.append("-->\n");
+            }
+
             vehicles.append("    <vehicle id=\"veh")
                     .append(i)
                     .append("\" route=\"")
                     .append(routeId)
-                    .append("\" type=\"car\" depart=\"")
+                    .append("\" type=\"")
+                    .append(typeId)
+                    .append("\" depart=\"")
                     .append(departTime[i])
                     .append("\"/>\n");
         }
@@ -132,6 +183,7 @@ public class RandomVehicles {
                                                String toEdge,
                                                int index,
                                                String typeId) {
+
         VehicleManager vehicleManager = controller.getVehicleManager();
         RouteManager routeManager = controller.getRouteManager();
 
@@ -139,9 +191,29 @@ public class RandomVehicles {
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
-        String routeId = "r0"; // Start-Route, wird gleich überschrieben
+        String routeId = "r0";
 
         vehicleManager.addLiveVehicle(vehId, routeId, typeId, depart);
+
+        // Farbwerte aus vehicleTypeAttributes lesen, falls vorhanden
+        double r = 1.0, g = 1.0, b = 0.0; // Default: car = gelb
+        Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
+        if (attrs != null && attrs.containsKey("color")) {
+            String[] colorParts = attrs.get("color").split(",");
+            try {
+                if (colorParts.length == 3) {
+                    r = Double.parseDouble(colorParts[0]);
+                    g = Double.parseDouble(colorParts[1]);
+                    b = Double.parseDouble(colorParts[2]);
+                }
+            } catch (Exception e) {
+                // Fallback
+            }
+        }
+        vehicleManager.setVehicleColor(vehId, r, g, b, 1.0);
+
+        // Setze weitere Attribute aus vehicleTypeAttributes per TraCI, falls vorhanden
+        //vehicleManager.setVehicleTypeAttributesFromMap(typeId, attrs);
 
         try {
             boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
@@ -155,4 +227,20 @@ public class RandomVehicles {
         }
     }
 
+    /**
+     * Chooses a random vehicle type based on the probabilities from {@link sim.config.SimConfig}.
+     *
+     * @param config simulation configuration that defines type probabilities
+     * @return one of "car", "bus", "truck", "taxi" or "emergency"
+     */
+    public static String pickRandomType(sim.config.SimConfig config) {
+        double r = Math.random();
+        if (r < config.getProbCar()) return "car";
+        if (r < config.getProbCar() + config.getProbBus()) return "bus";
+        if (r < config.getProbCar() + config.getProbBus() + config.getProbTruck()) return "truck";
+        if (r < config.getProbCar() + config.getProbBus() + config.getProbTruck() + config.getProbTaxi()) {
+            return "taxi";
+        }
+        return "emergency";
+    }
 }

@@ -1,0 +1,96 @@
+package gui;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+
+/**
+ * Bottom control bar with buttons for controlling the simulation
+ * and simple speed and status display.
+ */
+public class ControlPanel {
+
+    private final SimulationViewModel viewModel;
+    private final HBox root;
+    private final Label statusValueLabel;
+
+    /**
+     * Creates a new control panel that controls the given view model.
+     *
+     * @param viewModel view model used for simulation control
+     */
+    public ControlPanel(SimulationViewModel viewModel) {
+        this.viewModel = viewModel;
+        this.root = new HBox(20);
+        this.statusValueLabel = new Label("Stopped");
+        build();
+    }
+
+    /**
+     * Returns the root HBox for layout usage.
+     *
+     * @return root node of this control panel
+     */
+    public HBox getRoot() {
+        return root;
+    }
+
+    private void build() {
+        root.getStyleClass().add("control_bar");
+        root.setPadding(new Insets(10, 10, 10, 10));
+        root.setAlignment(Pos.CENTER);
+
+        Button startButton = new Button("Start");
+        startButton.getStyleClass().add("start_button");
+        startButton.setOnAction(e -> viewModel.startSimulationLoop());
+
+        Button stepButton = new Button("Step");
+        stepButton.getStyleClass().add("step_button");
+        stepButton.setOnAction(e -> viewModel.stepSimulation());
+
+        Button pauseButton = new Button("Pause");
+        pauseButton.getStyleClass().add("pause_button");
+        pauseButton.setOnAction(e -> viewModel.pauseSimulation());
+
+        Button stopButton = new Button("Stop");
+        stopButton.getStyleClass().add("stop_button");
+        stopButton.setOnAction(e -> viewModel.stopSimulation());
+
+        HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
+        controlBtns.setAlignment(Pos.CENTER);
+
+        Label statusTextLabel = new Label("Status: ");
+        statusTextLabel.getStyleClass().add("status_text");
+        statusValueLabel.getStyleClass().add("status_value");
+        HBox statusBox = new HBox(0, statusTextLabel, statusValueLabel);
+        statusBox.getStyleClass().add("status_box");
+        statusBox.setAlignment(Pos.CENTER);
+        statusBox.setPadding(new Insets(10, 40, 10, 40));
+
+        Button speed50m = new Button("-50%");
+        Button speed10m = new Button("-10%");
+        Button speed10p = new Button("+10%");
+        Button speed50p = new Button("+50%");
+        TextField speedField = new TextField();
+        speedField.setPromptText(" Speed %");
+        speedField.getStyleClass().add("speed_field");
+        speedField.setPrefWidth(180);
+        speed50m.getStyleClass().add("speed_button");
+        speed10m.getStyleClass().add("speed_button");
+        speed10p.getStyleClass().add("speed_button");
+        speed50p.getStyleClass().add("speed_button");
+        HBox speedBox = new HBox(8, speed50m, speed10m, speedField, speed10p, speed50p);
+        speedBox.setAlignment(Pos.CENTER);
+
+        HBox spacer1 = new HBox();
+        HBox spacer2 = new HBox();
+        HBox.setHgrow(spacer1, Priority.ALWAYS);
+        HBox.setHgrow(spacer2, Priority.ALWAYS);
+
+        root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, spacer2);
+    }
+}

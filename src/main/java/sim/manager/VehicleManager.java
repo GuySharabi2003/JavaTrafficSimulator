@@ -9,6 +9,7 @@ import org.eclipse.sumo.libtraci.TraCIPosition;
 import org.eclipse.sumo.libtraci.Vehicle;
 import org.eclipse.sumo.libtraci.TraCINextTLSData;
 import org.eclipse.sumo.libtraci.TraCINextTLSVector;
+import org.eclipse.sumo.libtraci.TraCIColor;
 
 import sim.model.SimVehicle;
 
@@ -23,6 +24,64 @@ import sim.model.SimVehicle;
  * - Live vehicle control (add, remove, speed, routing)
  */
 public class VehicleManager {
+    /**
+     * Setzt alle unterstützten Attribute für einen Fahrzeugtyp per TraCI, sofern sie in der Map vorhanden sind.
+     * @param typeId Fahrzeugtyp-ID
+     * @param attrs Map mit Attributnamen und -werten (z.B. aus vehicleTypes.add.xml)
+     */
+    public void setVehicleTypeAttributesFromMap(String typeId, java.util.Map<String, String> attrs) {
+        if (attrs == null) return;
+        try {
+            if (attrs.containsKey("length")) {
+                double length = Double.parseDouble(attrs.get("length"));
+                org.eclipse.sumo.libtraci.Vehicle.setLength(typeId, length);
+            }
+            if (attrs.containsKey("width")) {
+                double width = Double.parseDouble(attrs.get("width"));
+                org.eclipse.sumo.libtraci.Vehicle.setWidth(typeId, width);
+            }
+            if (attrs.containsKey("maxSpeed")) {
+                double maxSpeed = Double.parseDouble(attrs.get("maxSpeed"));
+                org.eclipse.sumo.libtraci.Vehicle.setMaxSpeed(typeId, maxSpeed);
+            }
+            if (attrs.containsKey("accel")) {
+                double accel = Double.parseDouble(attrs.get("accel"));
+                org.eclipse.sumo.libtraci.Vehicle.setAccel(typeId, accel);
+            }
+            if (attrs.containsKey("decel")) {
+                double decel = Double.parseDouble(attrs.get("decel"));
+                org.eclipse.sumo.libtraci.Vehicle.setDecel(typeId, decel);
+            }
+            if (attrs.containsKey("minGap")) {
+                double minGap = Double.parseDouble(attrs.get("minGap"));
+                org.eclipse.sumo.libtraci.Vehicle.setMinGap(typeId, minGap);
+            }
+            if (attrs.containsKey("emergencyDecel")) {
+                double emergencyDecel = Double.parseDouble(attrs.get("emergencyDecel"));
+                org.eclipse.sumo.libtraci.Vehicle.setEmergencyDecel(typeId, emergencyDecel);
+            }
+            if (attrs.containsKey("tau")) {
+                double tau = Double.parseDouble(attrs.get("tau"));
+                org.eclipse.sumo.libtraci.Vehicle.setTau(typeId, tau);
+            }
+            if (attrs.containsKey("imperfection")) {
+                double imperfection = Double.parseDouble(attrs.get("imperfection"));
+                org.eclipse.sumo.libtraci.Vehicle.setImperfection(typeId, imperfection);
+            }
+            if (attrs.containsKey("vehicleClass")) {
+                org.eclipse.sumo.libtraci.Vehicle.setVehicleClass(typeId, attrs.get("vehicleClass"));
+            }
+            if (attrs.containsKey("emissionClass")) {
+                org.eclipse.sumo.libtraci.Vehicle.setEmissionClass(typeId, attrs.get("emissionClass"));
+            }
+            if (attrs.containsKey("shape")) {
+                org.eclipse.sumo.libtraci.Vehicle.setShapeClass(typeId, attrs.get("shape"));
+            }
+            // Weitere Attribute können nach Bedarf ergänzt werden
+        } catch (Exception e) {
+            System.err.println("Fehler beim Setzen von Attributen für Typ " + typeId + ": " + e.getMessage());
+        }
+    }
 
     // =====================================================
     // =============== VEHICLE SNAPSHOT CACHE ==============
@@ -319,6 +378,23 @@ public class VehicleManager {
     public void changeVehicleRoute(String vehId, String newRouteId) {
         try { Vehicle.setRouteID(vehId, newRouteId); } catch (Exception ignore) {}
     }
+
+    public void setVehicleColor(String vehId, double r, double g, double b, double a) {
+        try {
+            // r,g,b,a kommen 0–1 rein → auf 0–255 skalieren und in int casten
+            int ri = (int) Math.round(r * 255.0);
+            int gi = (int) Math.round(g * 255.0);
+            int bi = (int) Math.round(b * 255.0);
+            int ai = (int) Math.round(a * 255.0);
+
+            org.eclipse.sumo.libtraci.TraCIColor color =
+                    new org.eclipse.sumo.libtraci.TraCIColor(ri, gi, bi, ai);
+            org.eclipse.sumo.libtraci.Vehicle.setColor(vehId, color);
+        } catch (Exception ignore) {
+        }
+    }
+
+
 
     // =====================================================
     // ===================== VEHICLE IDS ====================

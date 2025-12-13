@@ -1,9 +1,9 @@
 package sim;
-
 import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
 
+import gui.SimulationGUI;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
@@ -39,7 +39,8 @@ public class Main {
             loadNativeLib();
             String sumoBinary = resolveSumoBinary(config);
 
-            RandomVehicles.randomVehicles(config.getInitialRandomVehicles());
+            // Hier anpassen: config übergeben!
+            RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
 
             StringVector cmd = buildSumoCommand(config, sumoBinary);
 
@@ -113,8 +114,6 @@ public class Main {
                 logVehicles(vehicleManager, config, t);
 
                 handleLiveSpawning(controller, edgeManager, config, t, simTime);
-                SimulationGUI.requestRedrawMapPreview(vehicleManager.getVehiclesCached());
-
                 if (config.getMaxSimulationTime() > 0
                         && simTime >= config.getMaxSimulationTime()) {
                     System.out.println("Max simulation time reached.");
@@ -240,7 +239,7 @@ public class Main {
         for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
             String fromEdge = edgeManager.getRandomNormalEdge();
             String toEdge   = edgeManager.getRandomNormalEdge();
-            String typeId   = pickRandomType(config);
+            String typeId   = RandomVehicles.pickRandomType(config);
 
             RandomVehicles.spawnLiveVehicleWithRouting(
                     controller,
@@ -335,29 +334,5 @@ public class Main {
                 controller.stop();
             }
         } catch (Throwable ignored) {}
-    }
-
-    // ---------------------------------------------------------
-    // Vehicle Type Selection
-    // ---------------------------------------------------------
-
-    /**
-     * Chooses a random vehicle type based on the probabilities from {@link SimConfig}.
-     *
-     * @param config simulation configuration that defines type probabilities
-     * @return one of {@code "car"}, {@code "bus"}, {@code "truck"},
-     *         {@code "taxi"} or {@code "emergency"}
-     */
-    private static String pickRandomType(SimConfig config) {
-        double r = Math.random();
-
-        if (r < config.getProbCar()) return "car";
-        if (r < config.getProbCar() + config.getProbBus()) return "bus";
-        if (r < config.getProbCar() + config.getProbBus() + config.getProbTruck()) return "truck";
-        if (r < config.getProbCar() + config.getProbBus()
-                + config.getProbTruck() + config.getProbTaxi()) {
-            return "taxi";
-        }
-        return "emergency";
     }
 }
