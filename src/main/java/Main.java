@@ -113,6 +113,7 @@ public class Main {
                 logVehicles(vehicleManager, config, t);
 
                 handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                SimulationGUI.requestRedrawMapPreview(vehicleManager.getVehiclesCached());
 
                 if (config.getMaxSimulationTime() > 0
                         && simTime >= config.getMaxSimulationTime()) {

@@ -52,9 +52,8 @@ public class SimulationGUI extends Application {
     private static sim.config.SimConfig staticConfig;
 
     // Simulation components
-    private SimulationController controller;
-    private VehicleManager vehicleManager;
-    private TrafficLightManager tlManager;
+    private final VehicleManager vehicleManager = staticController.getVehicleManager();
+    private final TrafficLightManager tlManager = staticController.getTrafficLightManager();
     private int simStep = 0;
     private Thread simulationThread;
 
@@ -92,6 +91,7 @@ public class SimulationGUI extends Application {
     @Override
     public void start(Stage stage) {
         try {
+            gui = this; // expose instance for Main loop redraw requests
             stage.setTitle("SUMO Traffic Simulation - Map");
 
             GridPane root = new GridPane();
@@ -185,6 +185,30 @@ public class SimulationGUI extends Application {
             amountField.setPrefWidth(120);
             HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
+            // Change Traffic light state button with ID field
+            Button changeTLSBtn = new Button("🚦 Change TLS");
+            changeTLSBtn.getStyleClass().add("standard_button");
+            changeTLSBtn.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(changeTLSBtn, Priority.ALWAYS); 
+            TextField tlsIdField = new TextField();
+            tlsIdField.setPromptText("Traffic Light ID");
+            tlsIdField.getStyleClass().add("amount_field");
+            tlsIdField.setPrefWidth(120);
+            changeTLSBtn.setOnAction( e-> {
+    
+                String tlsId = tlsIdField.getText().trim();
+                if (!tlsId.isEmpty() && staticController != null) {
+                    try {
+                        tlManager.setPhase(tlsId, tlManager.getPhaseCount(tlsId) + 1);
+                        addLog("🚦 Changed traffic light state for TLS ID: " + tlsId);
+                    } catch (Exception ex) {
+                        addLog("❌ Error changing traffic light for TLS ID: " + tlsId + " - " + ex.getMessage());
+                    }
+                }
+            });
+            HBox changeTLSRow = new HBox(8, changeTLSBtn, tlsIdField);
+
+
             // Vehicle Parameters label
             Label vehicleParamsLabel = new Label("⚙ Vehicle Parameters");
             vehicleParamsLabel.getStyleClass().add("section_label");
@@ -241,6 +265,7 @@ public class SimulationGUI extends Application {
                 findStreetField,
                 findVehicleField,
                 addVehicleRow,
+                changeTLSRow,
                 vehicleParamsLabel,
                 paramFields,
                 deleteVehicleButton,
@@ -332,9 +357,9 @@ public class SimulationGUI extends Application {
             root.add(sidebar, 1, 0, 1, 2);
             root.add(controlBar, 0, 1);
 
-            // Redraw when canvaas size changes
-            canvas.widthProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview());
-            canvas.heightProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview());
+            // Redraw when canvas size changes
+            canvas.widthProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview(currentVehiclesSnapshot()));
+            canvas.heightProperty().addListener((obs, oldVal, newVal) -> redrawMapPreview(currentVehiclesSnapshot()));
 
             Scene scene = new Scene(root);
             try {
@@ -358,7 +383,7 @@ public class SimulationGUI extends Application {
                 e.printStackTrace();
             }
 
-            redrawMapPreview();
+            redrawMapPreview(currentVehiclesSnapshot());
  
         } catch (Exception e) {
             e.printStackTrace();
@@ -435,9 +460,20 @@ public class SimulationGUI extends Application {
     }
 
     
-    private void updateGUI(GraphicsContext gc, List<SimVehicle> vehicles) {
+    private void updateCanvas(GraphicsContext gc, List<SimVehicle> vehicles) {
         try {
+            // Draw vehicles
+            if (vehicles != null) {
                 
+                for (SimVehicle vehicle : vehicles) {
+                    Point2D mapped = mapToCanvas(vehicle.getX(), vehicle.getY());
+                    double size = 6.0; // vehicle size on canvas
+                    double centerX = mapped.getX() - size / 2; // center the oval
+                    double centerY = mapped.getY() - size / 2;
+                    gc.fillOval(centerX, centerY, size, size);
+                }
+            }
+
 
 
         } catch (Exception e) {
@@ -446,7 +482,7 @@ public class SimulationGUI extends Application {
     }
 
 
-    private void drawSimulation(List<SimVehicle> vehicles) {
+    public void drawSimulation(List<SimVehicle> vehicles) {
         try {
             GraphicsContext gc = canvas.getGraphicsContext2D();  
             
@@ -458,7 +494,7 @@ public class SimulationGUI extends Application {
             // Draw network if net file was loaded
             if (!netPolylines.isEmpty() && netMaxX > netMinX && netMaxY > netMinY) {
                 gc.setStroke(Color.web("#34332fff")); // dark gray for roads
-                gc.setLineWidth(4.0); // road line width
+                gc.setLineWidth(8.0); // road line width
 
                 // Create seperate arrays for X and Y coordinates
                 for (List<Point2D> poly : netPolylines) {
@@ -474,7 +510,7 @@ public class SimulationGUI extends Application {
 
                 // Draw the polyline
                 gc.strokePolyline(xs, ys, polylineLength);
-                updateGUI(gc, vehicles);
+                updateCanvas(gc, vehicles);
                 }
 
 
@@ -535,14 +571,35 @@ public class SimulationGUI extends Application {
         });
     }
 
-    private void redrawMapPreview() {
+
+    private void redrawMapPreview(List<SimVehicle> vehicles) {
         Platform.runLater(() -> {
             try {
-                drawSimulation(new ArrayList<>()); // vehicle list to be added later
+                List<SimVehicle> data = vehicles != null ? vehicles : currentVehiclesSnapshot();
+                drawSimulation(data);
             } catch (Exception e) {
                 e.printStackTrace();
             }
         });
+    }
+
+    /**
+     * Request a redraw from any thread (e.g. main simulation loop).
+     * Falls back to current cached vehicles if none provided.
+     */
+    public static void requestRedrawMapPreview(List<SimVehicle> vehicles) {
+        SimulationGUI instance = gui;
+        if (instance == null) return;
+        instance.redrawMapPreview(vehicles);
+    }
+
+    private List<SimVehicle> currentVehiclesSnapshot() {
+        if (staticController == null) return new ArrayList<>();
+        try {
+            return staticController.getVehicleManager().getVehiclesCached();
+        } catch (Exception ignored) {
+            return new ArrayList<>();
+        }
     }
 
     /**

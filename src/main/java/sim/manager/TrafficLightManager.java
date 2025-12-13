@@ -4,10 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
-import org.eclipse.sumo.libtraci.TrafficLight;
 import org.eclipse.sumo.libtraci.TraCILogic;
 import org.eclipse.sumo.libtraci.TraCILogicVector;
 import org.eclipse.sumo.libtraci.TraCIPhaseVector;
+import org.eclipse.sumo.libtraci.TrafficLight;
 
 import sim.model.SimTrafficLight;
 
@@ -85,6 +85,10 @@ public class TrafficLightManager {
         }
         return phases.size();
     }
+
+
+
+
 
     /**
      * Sets the current phase of a traffic light by index.
