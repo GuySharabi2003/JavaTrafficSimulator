@@ -40,6 +40,19 @@
       <artifactId>javafx-graphics</artifactId>
       <version>21.0.1</version>
     </dependency>
+    <!-- SLF4J API -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>1.7.36</version>
+    </dependency>
+
+    <!-- SLF4J binding: logback (liefert tatsächliche Ausgabe) -->
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>1.2.11</version>
+    </dependency>
   </dependencies>
 
   <build>

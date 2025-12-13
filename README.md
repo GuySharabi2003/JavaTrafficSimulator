@@ -140,6 +140,15 @@ Behavior:
    - prints basic information to the console,
    - optionally could modify speeds (hook at `t == 10`).
 
+## Logging
+
+- Dependencies: SLF4J (`slf4j-api`) and Logback (`logback-classic`) were added to `pom.xml` so the project uses the SLF4J API with Logback as the runtime binding.
+- Configuration: the Logback configuration file is located at `src/main/resources/logback.xml`. It configures a rolling file appender that writes to `logs/app.log` and a console appender. The package `sim` is set to `DEBUG`, the root logger to `INFO`.
+- Source changes: `Main.java` and `RandomVehicles.java` (and other classes) now use `org.slf4j.Logger`/`LoggerFactory` and log via `log.info`, `log.debug`, `log.warn` and `log.error` instead of `System.out`/`System.err`.
+- Log directory: a `logs/` directory was created at the project root; the default logfile path is `logs/app.log`. You can change the path or levels by editing `src/main/resources/logback.xml`.
+- Viewing logs: follow the file while the app runs (`tail -f logs/app.log` on Unix; `Get-Content logs\app.log -Wait` on PowerShell).
+
+
 ## SUMO: GUI and headless
 
 You can also run SUMO manually (for debugging):

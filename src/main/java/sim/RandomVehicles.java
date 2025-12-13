@@ -12,11 +12,15 @@ import org.w3c.dom.NodeList;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import sim.core.SimulationController;
 import sim.manager.RouteManager;
 import sim.manager.VehicleManager;
 
 public class RandomVehicles {
+    private static final Logger log = LoggerFactory.getLogger(RandomVehicles.class);
 
     // Number of random vehicles to create
     private static int vehicleCount = 0;
@@ -43,9 +47,9 @@ public class RandomVehicles {
                     routeIds.add(id);
                 }
             }
-            System.out.println("Loaded " + routeIds.size() + " route ids from routes.rou.xml");
+            log.info("Loaded {} route ids from routes.rou.xml", routeIds.size());
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to load route ids from routes.rou.xml", e);
         }
     }
 
@@ -91,7 +95,7 @@ public class RandomVehicles {
             }
             java.nio.file.Files.write(path, finalFile.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to write generated routes file", e);
         }
     }
 
@@ -111,7 +115,7 @@ public class RandomVehicles {
         // load route ids once
         loadRouteIds();
         if (routeIds.isEmpty()) {
-            System.err.println("No route ids found in routes.rou.xml");
+            log.error("No route ids found in routes.rou.xml");
             return;
         }
 
@@ -218,12 +222,10 @@ public class RandomVehicles {
         try {
             boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
             if (!ok) {
-                System.err.println("No route assigned for " + vehId +
-                                   " from " + fromEdge + " to " + toEdge);
+                log.warn("No route assigned for {} from {} to {}", vehId, fromEdge, toEdge);
             }
         } catch (Exception e) {
-            System.err.println("Failed to assign route for " + vehId + ": " + e.getMessage());
-            e.printStackTrace();
+            log.error("Failed to assign route for {}: {}", vehId, e.getMessage(), e);
         }
     }
 
