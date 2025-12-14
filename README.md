@@ -1,233 +1,228 @@
+
 # SUMO + Libtraci Java Demo
 
-## Description
+## Project Overview
 
-- Small demo project controlling SUMO via TraCI from Java (console app).
-- Prints vehicle IDs and basic info; includes simple traffic light queries.
-- Uses **libtraci + libtracijni** (official SUMO Java bindings).  
-  TraaS / TraCI4J are **not used anymore**, as they are deprecated in the SUMO docs.
-- Additional helper:
-  - `RandomVehicles` generates extra vehicles and writes `SumoConfig/routes.rou.gen.xml`.
+This project demonstrates controlling [SUMO](https://www.eclipse.dev/sumo/) (Simulation of Urban MObility) via TraCI from Java. It provides a console application that reads vehicle IDs, basic vehicle information, and traffic light states. The project uses the official SUMO Java bindings (**libtraci** and **libtracijni**). Deprecated libraries such as TraaS and TraCI4J are not used.
 
-## Tech Stack
+Additional helper scripts are included for generating random vehicles and for automatically creating a UML class diagram from the Java codebase.
 
-- **Language / Runtime**
-  - Java 17 (console application, no GUI framework yet)
-- **Simulator**
-  - SUMO (Simulation of Urban MObility)
-  - Custom network and routes in [`SumoConfig/`](SumoConfig):
-    - [`net.net.xml`](SumoConfig/net.net.xml)
-    - [`nodes.nod.xml`](SumoConfig/nodes.nod.xml)
-    - [`edges.edg.xml`](SumoConfig/edges.edg.xml)
-    - [`routes.rou.xml`](SumoConfig/routes.rou.xml)
-    - generated: [`routes.rou.gen.xml`](SumoConfig/routes.rou.gen.xml)
-    - [`sumo.sumocfg`](SumoConfig/sumo.sumocfg)
-- **TraCI / Java bindings**
-  - `libs/libtraci-1.25.0.jar` (Java bindings, referenced in [`pom.xml`](pom.xml))
-  - native `libtracijni` from SUMO:
-    - macOS: [`lib/libtracijni.jnilib`](lib/libtracijni.jnilib)
-    - other OS: use the native lib from your local SUMO installation (`$SUMO_HOME/bin`)
-- **Build / Tooling**
-  - Maven:
-    - `mvn clean compile`
-    - `mvn exec:java`
-  - Optional tools:
-    - [`scripts/java_to_mermaid.py`](scripts/java_to_mermaid.py) for auto-generating UML in [`UmlDiagram/classUML_auto.mmd`](UmlDiagram/classUML_auto.mmd)
-  - Editor:
-    - Visual Studio Code (Java extensions, Maven support)
+## Technology Stack
 
-## Project Layout
+- **Java 17** (console application, no GUI framework yet)
+- **SUMO** (Simulation of Urban MObility)
+- **libtraci** (Java bindings, `libs/libtraci-1.25.0.jar`)
+- **libtracijni** (native JNI library, e.g. `lib/libtracijni.jnilib` for macOS)
+- **Maven** (build and dependency management)
+- **Python 3** (for helper scripts)
+- **Visual Studio Code** (recommended editor, with Java and Maven extensions)
 
-- Root:
-  - [`pom.xml`](pom.xml) – Maven configuration, includes libtraci JAR
-  - [`README.md`](README.md) – this file
-  - [`.gitignore`](.gitignore)
-- Java sources:
-  - [`src/main/java/Main.java`](src/main/java/Main.java) – entry point, starts SUMO via libtraci and runs the simulation loop
-  - [`src/main/java/RandomVehicles.java`](src/main/java/RandomVehicles.java) – generates random vehicles and writes `routes.rou.gen.xml`
-  - [`src/main/java/SimVehicle.java`](src/main/java/SimVehicle.java) – wrapper for vehicle data
-  - [`src/main/java/VehicleManager.java`](src/main/java/VehicleManager.java) – high-level API for accessing vehicle information (internally uses `org.eclipse.sumo.libtraci.Vehicle`)
-  - [`src/main/java/TrafficLightManager.java`](src/main/java/TrafficLightManager.java) – high-level API for traffic lights (`org.eclipse.sumo.libtraci.TrafficLight`)
-  - [`src/main/java/de/...`](src/main/java/de) / [`src/main/java/it/...`](src/main/java/it) – libtraci-related packages (if needed)
-- Native / libraries:
-  - [`lib/libtracijni.jnilib`](lib/libtracijni.jnilib) – native libtraci JNI for macOS
-  - [`libs/libtraci-1.25.0.jar`](libs/libtraci-1.25.0.jar) – Java libtraci JAR
-- SUMO configuration:
-  - [`SumoConfig`](SumoConfig) – net, routes and SUMO configuration files
-- Documentation / tools:
-  - [`doc/`](doc) – project documentation
-  - [`UmlDiagram/classUML_auto.mmd`](UmlDiagram/classUML_auto.mmd) – auto-generated class diagram (Mermaid)
-  - [`scripts/java_to_mermaid.py`](scripts/java_to_mermaid.py) – script to generate Mermaid UML
+## Project Structure
+
+- [`pom.xml`](pom.xml): Maven configuration (includes libtraci JAR)
+- [`README.md`](README.md): This file
+- [`lib/`](lib): Native libraries (e.g. `libtracijni.jnilib` for macOS)
+- [`libs/`](libs): Java libraries (`libtraci-1.25.0.jar`)
+- [`src/main/java/`](src/main/java/): Java source code
+  - `Main.java`: Entry point, starts SUMO and the simulation
+  - `RandomVehicles.java`: Generates random vehicles
+  - `SimVehicle.java`: Wrapper for vehicle data
+  - `VehicleManager.java`: API for vehicle queries
+  - `TrafficLightManager.java`: API for traffic light queries
+  - Additional packages under `de/` or `it/` as needed
+- [`SumoConfig/`](SumoConfig): SUMO network, routes, and configuration files
+- [`UmlDiagram/classUML_auto.mmd`](UmlDiagram/classUML_auto.mmd): Auto-generated UML class diagram (Mermaid format)
+- [`scripts/`](scripts): Helper scripts
+  - `java_to_mermaid.py`: Generates the UML diagram from Java code
+  - `log_analyzer.py`, `run_log_analyzer.py`: Log file analysis (Python)
+  - `requirements.txt`: Python dependencies
+- [`logs/`](logs): Log files (created automatically)
 
 ## Requirements
 
-- **Java**
-  - JDK 17 or newer
-- **SUMO**
-  - SUMO installed and available:
-    - `sumo` and/or `sumo-gui` in `PATH`, or
-    - explicit binary path set via environment variable `SUMO_BINARY`
-  - `$SUMO_HOME` set (recommended)
-- **Libtraci / libtracijni**
-  - Java bindings: `libs/libtraci-1.25.0.jar` (already in repo, referenced in [`pom.xml`](pom.xml))
-  - Native library (`libtracijni`):
-    - macOS: included as [`lib/libtracijni.jnilib`](lib/libtracijni.jnilib)
-    - Linux / Windows: use the version from your SUMO installation (e.g. `$SUMO_HOME/bin/libtracijni.so` / `.dll`)
-  - Make sure the JVM can load `libtracijni`:
-    - either via `System.loadLibrary("tracijni")` and proper `java.library.path`
-    - or (current code) by loading the file directly from `lib/libtracijni.jnilib` in [`Main`](src/main/java/Main.java)
-
-## OS-specific notes
-
-`Main` selects the SUMO binary depending on the OS:
-
-- Windows:  
-  `C:\Program Files (x86)\Eclipse\Sumo\bin\sumo-gui.exe`
-- macOS (Homebrew default):  
-  `/opt/homebrew/bin/sumo-gui`
-- Linux:  
-  `sumo-gui` (via `PATH`)
-
-You can override this by setting the environment variable `SUMO_BINARY`:
-
-- macOS / Linux:
-
-  ```sh
-  export SUMO_BINARY=/full/path/to/sumo-gui
-  mvn exec:java
-  ```
-
-- Windows (PowerShell):
-
-  ```
-  [System.Environment]::SetEnvironmentVariable("SUMO_BINARY","C:\Users\User\Downloads\sumo-win64-1.25.0\sumo-1.25.0\bin\sumo-gui.exe","User")
-  
-  powershell
-  $env:SUMO_BINARY = "C:\Path\to\sumo-gui.exe"
-  mvn exec:java
-  ```
+- **Java:** JDK 17 or newer
+- **SUMO:** Installed and available in `PATH` or via the `SUMO_BINARY` environment variable
+- **libtraci / libtracijni:**
+  - Java bindings: `libs/libtraci-1.25.0.jar` (already included, referenced in `pom.xml`)
+  - Native library: e.g. `lib/libtracijni.jnilib` for macOS, or the version from your SUMO installation for other OS
+- **Maven:** For building and running the project
+- **Python 3:** (optional, for scripts in the `scripts/` folder)
 
 ## Build and Run
 
-### 1. Build
+### 1. Compile the Project
 
-From the project root:
+From the project root, run:
 
 ```sh
 mvn clean compile
 ```
 
-This:
+This command compiles all Java sources in `src/main/java` and adds `libs/libtraci-1.25.0.jar` to the classpath.
 
-- compiles all Java sources in [`src/main/java`](src/main/java)
-- adds `libs/libtraci-1.25.0.jar` to the classpath (see [`pom.xml`](pom.xml))
+### 2. Package the Project
 
-### 2. Run the Java app
+To build the project and create a distributable package (JAR), and to automatically generate the UML diagram, run:
+
+```sh
+mvn package
+```
+
+This command will:
+- Compile the Java sources
+- Run all steps up to the Maven `package` phase
+- Execute the `scripts/java_to_mermaid.py` script (as configured in `pom.xml`) to generate or update the UML diagram at `UmlDiagram/classUML_auto.mmd`
+- Create the packaged JAR file in the `target/` directory
+
+### 3. Run the Java Application
 
 ```sh
 mvn exec:java
 ```
 
-Behavior:
+This will:
 
-1. `Main` loads the native `libtracijni` (currently from [`lib/libtracijni.jnilib`](lib/libtracijni.jnilib)).
-2. `RandomVehicles.randomVehicles(100)` creates random vehicles and writes [`SumoConfig/routes.rou.gen.xml`](SumoConfig/routes.rou.gen.xml).
-3. `Simulation.start(...)` starts SUMO via libtraci with `SumoConfig/sumo.sumocfg`.
-4. The simulation loop:
-   - steps the simulation (`Simulation.step()`),
-   - reads vehicle IDs and properties via [`VehicleManager`](src/main/java/VehicleManager.java) / [`SimVehicle`](src/main/java/SimVehicle.java),
-   - reads traffic lights via [`TrafficLightManager`](src/main/java/TrafficLightManager.java),
-   - prints basic information to the console,
-   - optionally could modify speeds (hook at `t == 10`).
+1. Load the native `libtracijni` library (by default from `lib/libtracijni.jnilib`)
+2. Generate random vehicles using `RandomVehicles.randomVehicles(100)` and write them to `SumoConfig/routes.rou.gen.xml`
+3. Start SUMO via libtraci with `SumoConfig/sumo.sumocfg`
+4. Enter the simulation loop:
+   - Step the simulation (`Simulation.step()`)
+   - Read vehicle IDs and properties via `VehicleManager` / `SimVehicle`
+   - Read traffic lights via `TrafficLightManager`
+   - Print information to the console
+   - Optionally modify vehicle speeds (e.g. at `t == 10`)
+
+## SUMO Configuration and Manual Execution
+
+You can also run SUMO manually for debugging or visualization:
+
+### Run SUMO with GUI
+
+- **Linux/macOS (if `sumo-gui` is in `PATH`):**
+  ```sh
+  sumo-gui -c SumoConfig/sumo.sumocfg
+  ```
+- **macOS (Homebrew default path):**
+  ```sh
+  /opt/homebrew/bin/sumo-gui -c SumoConfig/sumo.sumocfg
+  ```
+- **Windows (if SUMO is in `PATH`):**
+  ```cmd
+  sumo-gui -c SumoConfig\sumo.sumocfg
+  ```
+- **Windows (full path example):**
+  ```cmd
+  "C:\Program Files (x86)\Eclipse\Sumo\bin\sumo-gui.exe" -c SumoConfig\sumo.sumocfg
+  ```
+
+### Run SUMO Headless
+
+- **Linux/macOS:**
+  ```sh
+  sumo -c SumoConfig/sumo.sumocfg
+  ```
+- **macOS (Homebrew path):**
+  ```sh
+  /opt/homebrew/bin/sumo -c SumoConfig/sumo.sumocfg
+  ```
+- **Windows:**
+  ```cmd
+  sumo -c SumoConfig\sumo.sumocfg
+  ```
+
+## OS-Specific Notes
+
+The `Main` class selects the SUMO binary depending on the operating system:
+
+- **Windows:**  
+  `C:\Program Files (x86)\Eclipse\Sumo\bin\sumo-gui.exe`
+- **macOS (Homebrew default):**  
+  `/opt/homebrew/bin/sumo-gui`
+- **Linux:**  
+  `sumo-gui` (via `PATH`)
+
+You can override this by setting the `SUMO_BINARY` environment variable:
+
+- **macOS / Linux:**
+  ```sh
+  export SUMO_BINARY=/full/path/to/sumo-gui
+  mvn exec:java
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  [System.Environment]::SetEnvironmentVariable("SUMO_BINARY","C:\\Users\\User\\Downloads\\sumo-win64-1.25.0\\sumo-1.25.0\\bin\\sumo-gui.exe","User")
+  $env:SUMO_BINARY = "C:\\Path\\to\\sumo-gui.exe"
+  mvn exec:java
+  ```
 
 ## Logging
 
-- Dependencies: SLF4J (`slf4j-api`) and Logback (`logback-classic`) were added to `pom.xml` so the project uses the SLF4J API with Logback as the runtime binding.
-- Configuration: the Logback configuration file is located at `src/main/resources/logback.xml`. It configures a rolling file appender that writes to `logs/app.log` and a console appender. The package `sim` is set to `DEBUG`, the root logger to `INFO`.
-- Source changes: `Main.java` and `RandomVehicles.java` (and other classes) now use `org.slf4j.Logger`/`LoggerFactory` and log via `log.info`, `log.debug`, `log.warn` and `log.error` instead of `System.out`/`System.err`.
-- Log directory: a `logs/` directory was created at the project root; the default logfile path is `logs/app.log`. You can change the path or levels by editing `src/main/resources/logback.xml`.
-- Viewing logs: follow the file while the app runs (`tail -f logs/app.log` on Unix; `Get-Content logs\app.log -Wait` on PowerShell).
+- Uses **SLF4J** (`slf4j-api`) and **Logback** (`logback-classic`) for logging (see `pom.xml`)
+- Logback configuration: `src/main/resources/logback.xml` (rolling file appender to `logs/app.log` and console appender)
+- Log directory: `logs/` at the project root (created automatically)
+- View logs:
+  - Unix: `tail -f logs/app.log`
+  - PowerShell: `Get-Content logs\app.log -Wait`
 
-### Log analyzer
-Under scripts a small loganalyzer application, programmed in python can be found. To run it a virtualenv is recommended, to create and activate one run:
+## Log Analyzer (Optional)
+
+In the `scripts/` folder, you will find a small log analyzer application written in Python. It is recommended to use a virtual environment:
+
 ```powershell
 virtualenv .venv
 .venv\Scripts\activate
 ```
 
-To start the application change into the scripts folder, and from there the easyest way is to execute run_log_analyzer.py: `py run_log_analyzer.py`.
+To start the application, change into the `scripts` folder and run:
 
-Alternatevly if `streamlit` is already installed, run `streamlit run log_analyzer.py`
+```powershell
+py run_log_analyzer.py
+```
 
+Alternatively, if `streamlit` is installed:
 
-## SUMO: GUI and headless
+```powershell
+streamlit run log_analyzer.py
+```
 
-You can also run SUMO manually (for debugging):
+## UML Class Diagram Generation
 
-### Run SUMO with GUI
+The script [`scripts/java_to_mermaid.py`](scripts/java_to_mermaid.py) automatically generates a current UML class diagram in Mermaid format from the Java source code.
 
-From the project root:
+**To run the script:**
 
-- Linux/macOS (if `sumo-gui` in `PATH`):
+```sh
+cd scripts
+python java_to_mermaid.py
+```
 
-  ```sh
-  sumo-gui -c SumoConfig/sumo.sumocfg
-  ```
+The diagram will be saved as [`UmlDiagram/classUML_auto.mmd`](UmlDiagram/classUML_auto.mmd).
 
-- macOS (Homebrew default path):
+**Note:** The script is not executed automatically during the Maven build. You must run it manually to update the UML diagram after code changes.
 
-  ```sh
-  /opt/homebrew/bin/sumo-gui -c SumoConfig/sumo.sumocfg
-  ```
+### Viewing the UML Diagram in VS Code
 
-- Windows (if SUMO in `PATH`):
+If you use the [vscode-mermaid-preview](https://marketplace.visualstudio.com/items?itemName=vstirbu.vscode-mermaid-preview) extension, open the `.mmd` file and press:
 
-  ```cmd
-  sumo-gui -c SumoConfig\sumo.sumocfg
-  ```
+- **Mac:** `Cmd` + `Shift` + `V`
+- **Windows/Linux:** `Ctrl` + `Shift` + `V`
 
-- Windows (full path example):
-
-  ```cmd
-  "C:\Program Files (x86)\Eclipse\Sumo\bin\sumo-gui.exe" -c SumoConfig\sumo.sumocfg
-  ```
-
-### Run SUMO headless
-
-- Linux/macOS (PATH):
-
-  ```sh
-  sumo -c SumoConfig/sumo.sumocfg
-  ```
-
-- macOS (Homebrew path):
-
-  ```sh
-  /opt/homebrew/bin/sumo -c SumoConfig/sumo.sumocfg
-  ```
-
-- Windows (PATH):
-
-  ```cmd
-  sumo -c SumoConfig\sumo.sumocfg
-  ```
+Or right-click the file and select "Open Preview".
 
 ## Development Notes
 
-- **RandomVehicles**
-  - [`RandomVehicles`](src/main/java/RandomVehicles.java) reads all `<route>` IDs from [`SumoConfig/routes.rou.xml`](SumoConfig/routes.rou.xml),
-  - generates a configurable number of `<vehicle>` elements with random routes and departure times,
-  - writes them together with a default `<vType>` into [`SumoConfig/routes.rou.gen.xml`](SumoConfig/routes.rou.gen.xml).
-- **Generated files**
-  - `routes.rou.gen.xml` is generated; it can be excluded from version control if desired (see [`.gitignore`](.gitignore)).
-- **UML / Docs**
-  - Use `scripts/java_to_mermaid.py` to regenerate [`UmlDiagram/classUML_auto.mmd`](UmlDiagram/classUML_auto.mmd) if the Java structure changes.
-- **IDE**
-  - VS Code project settings in [`src/.vscode/settings.json`](src/.vscode/settings.json) are optional and can be adapted per developer.
+- **RandomVehicles:**
+  - Reads all `<route>` IDs from `SumoConfig/routes.rou.xml`
+  - Generates a configurable number of `<vehicle>` elements with random routes and departure times
+  - Writes them together with a default `<vType>` into `SumoConfig/routes.rou.gen.xml`
+- **Generated Files:**
+  - `routes.rou.gen.xml` and `UmlDiagram/classUML_auto.mmd` are generated and can be excluded from version control (see `.gitignore`)
+- **IDE:**
+  - Visual Studio Code is recommended (Java and Maven extensions)
 
 ---
 
-If you change paths (e.g. SUMO binary location or libtracijni location), adjust:
+If you change any paths (e.g., SUMO binary location or libtracijni location), adjust:
 
-- environment variables (`SUMO_BINARY`, `SUMO_HOME`, etc.)
-- or the relevant constants in [`Main`](src/main/java/Main.java).
+- The relevant environment variables (`SUMO_BINARY`, `SUMO_HOME`, etc.)
+- Or the constants in [`Main`](src/main/java/Main.java)

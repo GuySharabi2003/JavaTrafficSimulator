@@ -42,7 +42,28 @@ classDiagram
         <<external>>
     }
 
+    class ControlPanel {
+        ~startButton$: Button
+        ~stepButton$: Button
+        ~pauseButton$: Button
+        ~stopButton$: Button
+        ~controlBtns$: HBox
+        ~statusTextLabel$: Label
+        ~statusBox$: HBox
+        ~speed100m$: Button
+        ~speed50m$: Button
+        ~speed100p$: Button
+        ~speed50p$: Button
+        ~speedField$: TextField
+        ~ApplySpeedBtn$: Button
+        ~speedBox$: HBox
+        ~spacer1$: HBox
+        ~spacer2$: HBox
+        +getRoot() HBox
+    }
+
     class EdgeManager {
+        -log$: Logger
         ~result$: List<String>
         ~result$: return
         ~all$: List<String>
@@ -64,36 +85,70 @@ classDiagram
     }
 
     class Main {
+        -log$: Logger
         ~controller$: SimulationController
+        ~config$: SimConfig
         ~vehicleManager$: VehicleManager
         ~tlManager$: TrafficLightManager
         ~edgeManager$: EdgeManager
         ~t$: long
+        ~tlsIds$: List<String>
+        ~currentPhase$: String
         ~vehicles$: List<SimVehicle>
         ~stopped$: int
         ~slow$: int
+        ~fromEdge$: String
+        ~toEdge$: String
+        ~typeId$: String
+        ~baseDir$: String
+        ~os$: String
+        ~libPath$: String
+        ~cmd$: StringVector
+        ~cmd$: return
         +main$(args: String[]) void
+        +runSimulationLoop$(controller: SimulationController) void
     }
 
     class RandomVehicles {
+        -log$: Logger
         -vehicleCount$: int
         -routeIds$: List<String>
         ~factory$: var
         ~builder$: var
         ~doc$: var
         ~routes$: NodeList
+        ~factory$: var
+        ~builder$: var
+        ~doc$: var
+        ~vTypes$: NodeList
+        ~departTime$: int[]
+        ~vehicles$: StringBuilder
+        ~rnd$: Random
+        ~routeId$: String
+        ~typeId$: String
         ~vehicleManager$: VehicleManager
         ~routeManager$: RouteManager
         ~vehId$: String
         ~currentTime$: double
         ~depart$: double
         ~routeId$: String
+        ~ok$: boolean
+        ~r$: double
+        ~colorParts$: String[]
         +wrapFinalFile$(rVehicles: String) void
-        +randomVehicles$() void
-        +randomVehicles$(vehicleCount: int) void
+        +randomVehicles$(config: SimConfig) void
+        +randomVehicles$(vehicleCount: int, config: SimConfig) void
+        +pickRandomType$(config: SimConfig) String
     }
 
     class RouteManager {
+        -log$: Logger
+        ~result$: var
+        ~edges$: var
+        ~true$: return
+        ~segment$: var
+        ~current$: var
+        ~true$: return
         +setRoute(vehId: String, edges: StringVector) void
     }
 
@@ -124,6 +179,8 @@ classDiagram
         +setProbTaxi(probTaxi: double) void
         +getProbEmergency() double
         +setProbEmergency(probEmergency: double) void
+        +getUserLockTicks() int
+        +setUserLockTicks(userLockTicks: int) void
         +getTlStrategy() String
         +setTlStrategy(tlStrategy: String) void
         +getMinGreenTicks() int
@@ -168,6 +225,8 @@ classDiagram
         +setLogVehicleCountPerTick(v: boolean) void
         +isLogVehicleDetails() boolean
         +setLogVehicleDetails(v: boolean) void
+        +adjustTickSleepMillis(increase: boolean, amount: int) boolean
+        +adjustTickSleepMillisFixed(newMillis: int) boolean
     }
 
     class SimTrafficLight {
@@ -190,6 +249,7 @@ classDiagram
         +getWidth() double
         +getAngle() double
         +getNextTlsInfo() String
+        +getColor() TraCIColor
         +getLateralSpeed() Double
         +getAcceleration() Double
         +getSlope() Double
@@ -208,17 +268,86 @@ classDiagram
     }
 
     class SimulationController {
+        -log$: Logger
         +getVehicleManager() VehicleManager
         +getTrafficLightManager() TrafficLightManager
         +getStatisticsManager() StatisticsManager
         +getEdgeManager() EdgeManager
         +getRouteManager() RouteManager
         +getTlController() InterfaceTrafficLightController
+        +getCurrentTick() long
         +start(cmd: StringVector) void
         +step() void
         +stop() void
         +isRunning() boolean
         +getSimTime() double
+        +setPaused(paused: boolean) void
+        +isPaused() boolean
+    }
+
+    class SimulationFrame {
+        ~canvasCol$: ColumnConstraints
+        ~sidebarCol$: ColumnConstraints
+        ~contentRow$: RowConstraints
+        ~controlRow$: RowConstraints
+        ~sidebar$: VBox
+        ~canvasContainer$: StackPane
+        ~sidebarScroll$: ScrollPane
+        ~controlRoot$: Region
+        ~controlScroll$: ScrollPane
+        ~sidebar$: VBox
+        ~closeBtn$: Button
+        ~closeBox$: HBox
+        ~switchButton$: Button
+        ~findStreetField$: TextField
+        ~findVehicleField$: TextField
+        ~addVehicleBtn$: Button
+        ~amountField$: TextField
+        ~addVehicleRow$: HBox
+        ~startEdgeCombo$: ComboBox<String>
+        ~destinationEdgeCombo$: ComboBox<String>
+        ~controller$: var
+        ~config$: SimConfig
+        ~fromEdge$: String
+        ~toEdge$: String
+        ~amountText$: String
+        ~amount$: int
+        ~vehicleParamsLabel$: Label
+        ~speedParamField$: TextField
+        ~colorParamField$: TextField
+        ~routeParamField$: TextField
+        ~paramFields$: VBox
+        ~vehicleToDelete$: TextField
+        ~deleteVehicleButton$: Button
+        ~filterVehiclesLabel$: Label
+        ~filterMaxSpeedField$: TextField
+        ~filterColorField$: TextField
+        ~filterLocationField$: TextField
+        ~filterFields$: VBox
+        ~logsLabel$: Label
+        ~logInfo$: VBox
+        ~logScroll$: ScrollPane
+        ~sidebar$: return
+        ~AnimationTimer() new
+        +handle(now: long) void
+        +getRoot() GridPane
+        +getSimulationPanel() SimulationPanel
+    }
+
+    class SimulationPanel {
+        -log$: Logger
+        ~laneList$: NodeList
+        ~vehicleCount$: int
+        ~signalSize$: double
+        ~gc$: GraphicsContext
+        ~ds$: DrawableSignal
+        ~gui$: SimulationGUI
+        +getCanvasContainer() StackPane
+        +getCanvas() Canvas
+        +loadNetFile(netFilePath: String) void
+        +redraw(vehicles: List~SimVehicle~) void
+        +getZoomFactor() double
+        +setZoomFactor(zoomFactor: double) void
     }
 
     class StatisticsManager {
@@ -228,19 +357,33 @@ classDiagram
     }
 
     class TrafficLightManager {
+        ~tlsIds$: List<String>
+        ~phaseCount$: int
+        ~current$: int
+        ~next$: int
+        +setCurrentTick(tick: long) void
+        +getCurrentTick() long
         +getAllTrafficLights() List<String>
         +getCurrentPhase(tlsId: String) String
         +getTrafficLights() List<SimTrafficLight>
         +getPhaseCount(tlsId: String) int
         +setPhase(tlsId: String, phaseIndex: int) void
+        +getControlledLanesOrdered(tlsId: String) List<String>
+        +getTlsIdForLane(laneId: String) String
+        +switchToNextPhase(tlsId: String, currentTick: long) void
+        +isUserLocked(tlsId: String, currentTick: long) boolean
+        +forcePhase(tlsId: String, phaseIndex: int) void
+        +pollForcedPhase(tlsId: String) Integer
     }
 
     class VehicleManager {
+        -log$: Logger
         ~result$: List<SimVehicle>
         ~result$: return
         ~null$: return
         ~result$: List<SimVehicle>
         ~result$: return
+        +setVehicleTypeAttributesFromMap(typeId: String, attrs: String>) void
         +getVehiclesCached() List<SimVehicle>
         +getVehicles() List<SimVehicle>
         +getFullVehicleById(id: String) SimVehicle
@@ -258,13 +401,13 @@ classDiagram
         +stopVehicle(vehId: String) void
         +resumeVehicle(vehId: String) void
         +changeVehicleRoute(vehId: String, newRouteId: String) void
+        +setVehicleColor(vehId: String, r: double, g: double, b: double, a: double) void
         +getAllVehicleIds() List<String>
     }
 
     %% ===== BEZIEHUNGEN =====
     EdgeManager --> StringVector : uses
     Main --> EdgeManager : uses
-    Main --> RandomVehicles : uses
     Main --> SimConfig : uses
     Main --> SimVehicle : uses
     Main --> SimulationController : uses
@@ -285,8 +428,16 @@ classDiagram
     SimulationController --> StringVector : uses
     SimulationController --> TrafficLightManager : uses
     SimulationController --> VehicleManager : uses
+    SimulationFrame --> EdgeManager : uses
+    SimulationFrame --> RandomVehicles : uses
+    SimulationFrame --> SimConfig : uses
+    SimulationFrame --> SimulationController : uses
+    SimulationFrame --> TrafficLightManager : uses
+    SimulationFrame --> VehicleManager : uses
+    SimulationPanel --> SimVehicle : uses
     StatisticsManager --> SimVehicle : uses
     StatisticsManager --> Simulation : uses
+    TrafficLightManager --> SimConfig : uses
     TrafficLightManager --> SimTrafficLight : uses
     TrafficLightManager --> StringVector : uses
     TrafficLightManager --> TraCILogic : uses

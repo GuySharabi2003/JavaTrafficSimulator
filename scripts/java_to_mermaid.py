@@ -435,17 +435,24 @@ def main():
     for source, target, rel_type in sorted(set(relationships)):
         print(f"      - {source} --> {target} ({rel_type})")
 
-    # Step 3: Filter to used classes only and prepare Mermaid diagram
-    print("\n[3/4] Filtering diagram content (main + used classes only)...")
+    # Step 3: Filter to used classes only and always include gui classes
+    print("\n[3/4] Filtering diagram content (main + used classes only, plus all gui classes)...")
+    gui_dir = os.path.join(parser.project_path, "src", "main", "java", "gui")
+    gui_classes = set()
+    for class_name, java_class in parser.classes.items():
+        if java_class.file_path.startswith(gui_dir):
+            gui_classes.add(class_name)
+
+    required_classes = set(CORE_REQUIRED_CLASSES) | gui_classes
     filtered_classes, filtered_relationships, _ = filter_used_classes(
         parser.classes,
         relationships,
         parser.file_contents,
         sumo_classes,
-        CORE_REQUIRED_CLASSES,
+        required_classes,
     )
     print(
-        f"      Keeping {len(filtered_classes)} classes and {len(set(filtered_relationships))} relationships after filtering"
+        f"      Keeping {len(filtered_classes)} classes and {len(set(filtered_relationships))} relationships after filtering (including all gui classes)"
     )
     generator = MermaidGenerator(filtered_classes, filtered_relationships, sumo_classes)
 
