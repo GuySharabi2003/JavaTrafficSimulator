@@ -274,11 +274,9 @@ public class SimulationPanel {
         gc.setTransform(1, 0, 0, 1, 0, 0);
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
-        gc.save();
-        gc.scale(zoomFactor, zoomFactor);
         drawSimulation(vehicles, gc);
-        gc.restore();
     }
+
 
     /**
      * Draws vehicles and traffic light signals onto the given graphics context.
@@ -355,7 +353,7 @@ public class SimulationPanel {
 
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
-                    gc.rotate(-(angle - 90));
+                    gc.rotate(+(angle - 90));
                     gc.fillRect(-drawLength / 2, -drawWidth / 2, drawLength, drawWidth);
                     gc.restore();
 
@@ -382,12 +380,7 @@ public class SimulationPanel {
             GraphicsContext gc = backgroundCanvas.getGraphicsContext2D();
 
             gc.setTransform(1, 0, 0, 1, 0, 0);
-            gc.clearRect(0, 0,
-                    backgroundCanvas.getWidth(),
-                    backgroundCanvas.getHeight());
-
-            gc.save();
-            gc.scale(zoomFactor, zoomFactor);
+            gc.clearRect(0, 0, backgroundCanvas.getWidth(), backgroundCanvas.getHeight());
 
             if (!netPolylines.isEmpty()
                     && netMaxX > netMinX
@@ -411,11 +404,11 @@ public class SimulationPanel {
                 }
             }
 
-            gc.restore();
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
+
 
     /**
      * Maps world coordinates from the SUMO network into canvas coordinates.
@@ -437,10 +430,12 @@ public class SimulationPanel {
         double worldWidth  = netMaxX - netMinX;
         double worldHeight = netMaxY - netMinY;
 
-        double scale = Math.min(usableW / worldWidth, usableH / worldHeight);
+        double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
 
-        double offsetX = padding + (usableW - worldWidth  * scale) / 2.0;
-        double offsetY = padding + (usableH - worldHeight * scale) / 2.0;
+        double scale = baseScale * zoomFactor;
+
+        double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
+        double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
         double cx = offsetX + (x - netMinX) * scale;
         double cy = h - (offsetY + (y - netMinY) * scale);
@@ -451,6 +446,7 @@ public class SimulationPanel {
 
         return new Point2D(cx, cy);
     }
+
 
     /**
      * Handles mouse clicks on the canvas.
