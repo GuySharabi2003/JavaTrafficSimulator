@@ -148,6 +148,17 @@ Behavior:
 - Log directory: a `logs/` directory was created at the project root; the default logfile path is `logs/app.log`. You can change the path or levels by editing `src/main/resources/logback.xml`.
 - Viewing logs: follow the file while the app runs (`tail -f logs/app.log` on Unix; `Get-Content logs\app.log -Wait` on PowerShell).
 
+### Log analyzer
+Under scripts a small loganalyzer application, programmed in python can be found. To run it a virtualenv is recommended, to create and activate one run:
+```powershell
+virtualenv .venv
+.venv\Scripts\activate
+```
+
+To start the application change into the scripts folder, and from there the easyest way is to execute run_log_analyzer.py: `py run_log_analyzer.py`.
+
+Alternatevly if `streamlit` is already installed, run `streamlit run log_analyzer.py`
+
 
 ## SUMO: GUI and headless
 
