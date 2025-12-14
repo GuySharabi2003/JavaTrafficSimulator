@@ -45,22 +45,36 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             return;
         }
         running = true;
-        SimulationGUI.getGUI().startSimulationLoop();
+        // sicherstellen, dass nicht pausiert
+        controller.setPaused(false);
+        SimulationGUI gui = SimulationGUI.getGUI();
+        if (gui != null) {
+            gui.startSimulationLoop();
+        }
         updateStatus("Running");
         log("▶️ Simulation started");
     }
 
     @Override
     public void stepSimulation() {
+        // Einzelstep: nicht pausiert, ein Schritt, dann ggf. wieder pausieren
+        controller.setPaused(false);
         controller.step();
+        controller.setPaused(true);
+
         updateStatus("Stepping");
         log("⏭️ Simulation step executed");
-        SimulationGUI.getGUI().currentVehiclesSnapshot();
+
+        SimulationGUI gui = SimulationGUI.getGUI();
+        if (gui != null) {
+            gui.currentVehiclesSnapshot();
+        }
     }
 
     @Override
     public void stopSimulation() {
         running = false;
+        controller.setPaused(false);
         controller.stop();
         updateStatus("Stopped");
         log("⏹️ Simulation stopped");
@@ -68,9 +82,19 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     @Override
     public void pauseSimulation() {
-        running = false;
-        updateStatus("Paused");
-        log("⏸️ Simulation paused");
+        // Toggle Pause-Zustand im Controller
+        boolean newPaused = !controller.isPaused();
+        controller.setPaused(newPaused);
+
+        if (newPaused) {
+            running = false;
+            updateStatus("Paused");
+            log("⏸️ Simulation paused");
+        } else {
+            running = true;
+            updateStatus("Running");
+            log("▶️ Simulation resumed");
+        }
     }
 
     @Override
@@ -80,7 +104,10 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     @Override
     public void log(String message) {
-        SimulationGUI.getGUI().addLog(message);
+        SimulationGUI gui = SimulationGUI.getGUI();
+        if (gui != null) {
+            gui.addLog(message);
+        }
     }
 
     @Override
@@ -109,6 +136,9 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     @Override
     public void updateStatus(String status) {
-        SimulationGUI.getGUI().updateStatus(status);
+        SimulationGUI gui = SimulationGUI.getGUI();
+        if (gui != null) {
+            gui.updateStatus(status);
+        }
     }
 }

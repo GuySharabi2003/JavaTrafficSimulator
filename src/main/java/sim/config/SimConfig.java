@@ -39,6 +39,7 @@ public class SimConfig {
 
     // --- 5. Traffic light control ---
     // Strategie-Name für die Ampelsteuerung, z.B. "adaptive" oder "roundRobin"
+    private int userLockTicks = 10;
     private String tlStrategy = "random";
     private int minGreenTicks = 10;
     private int maxGreenTicks = 40;
@@ -150,6 +151,14 @@ public class SimConfig {
 
     public void setProbEmergency(double probEmergency) {
         this.probEmergency = probEmergency;
+    }
+
+    public int getUserLockTicks() {
+        return userLockTicks;
+    }
+
+    public void setUserLockTicks(int userLockTicks) {
+        this.userLockTicks = userLockTicks;
     }
 
     public String getTlStrategy() {

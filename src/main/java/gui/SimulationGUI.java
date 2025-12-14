@@ -140,15 +140,16 @@ public class SimulationGUI extends Application {
             Label logEntry = new Label("[" + timestamp + "] " + message);
             logEntry.getStyleClass().add("log_entry");
             logEntry.setWrapText(true);
-            logInfo.getChildren().add(logEntry);
+            logInfo.getChildren().add(0, logEntry);
 
-            logScroll.setVvalue(1.0);
+            logScroll.setVvalue(0.0);
 
             if (logInfo.getChildren().size() > 100) {
-                logInfo.getChildren().remove(0);
+                logInfo.getChildren().remove(logInfo.getChildren().size() - 1);
             }
         });
     }
+
 
     void updateStatus(String status) {
         if (statusValueLabel == null) {

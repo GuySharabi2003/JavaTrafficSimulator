@@ -10,7 +10,7 @@ import sim.manager.VehicleManager;
 
 public class RoundRobinTrafficLightController implements InterfaceTrafficLightController {
 
-    private final TrafficLightManager tlManager;
+    private final TrafficLightManager trafficLightManager;
     private final VehicleManager vehicleManager;
     private final SimConfig config;
 
@@ -18,10 +18,10 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
     private final Map<String, Integer> phaseDurationTicks = new HashMap<>();
     private final Map<String, Integer> currentPhaseIndex = new HashMap<>();
 
-    public RoundRobinTrafficLightController(TrafficLightManager tlManager,
+    public RoundRobinTrafficLightController(TrafficLightManager trafficLightManager,
                                             VehicleManager vehicleManager,
                                             SimConfig config) {
-        this.tlManager = tlManager;
+        this.trafficLightManager = trafficLightManager;
         this.vehicleManager = vehicleManager;
         this.config = config;
     }
@@ -29,18 +29,37 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
     @Override
     public void update() {
         try {
-            List<String> tlsIds = tlManager.getAllTrafficLights();
+            List<String> tlsIds = trafficLightManager.getAllTrafficLights();
+
+            // aktuellen Tick vom Manager/Controller holen
+            long currentTick = trafficLightManager.getCurrentTick();
 
             for (String tlsId : tlsIds) {
-                int phaseCount = tlManager.getPhaseCount(tlsId);
+                int phaseCount = trafficLightManager.getPhaseCount(tlsId);
                 if (phaseCount <= 0) continue;
+
+                // 1) Wenn User-Lock aktiv ist: nichts automatisch umschalten
+                if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
+                    int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
+                    phaseDurationTicks.put(tlsId, duration);
+                    continue;
+                }
+
+                // 2) User-erzwungene Phase (z.B. durch Klick) übernehmen
+                Integer forced = trafficLightManager.pollForcedPhase(tlsId);
+                if (forced != null) {
+                    currentPhaseIndex.put(tlsId, forced);
+                    phaseDurationTicks.put(tlsId, 0);
+                    // do NOT switch again this tick
+                    continue;
+                }
 
                 int current = currentPhaseIndex.getOrDefault(tlsId, 0);
                 int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                 phaseDurationTicks.put(tlsId, duration);
 
                 System.out.println("TLS " + tlsId + " phaseCount=" + phaseCount
-                    + " currentIndex=" + current + " duration=" + duration);
+                        + " currentIndex=" + current + " duration=" + duration);
 
                 // Mindestgrün einhalten
                 if (duration < config.getMinGreenTicks()) {
@@ -52,9 +71,9 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
                     int next = (current + 1) % phaseCount;
                     if (next != current) {
                         System.out.println("TLS " + tlsId + " RR switch from "
-                            + current + " to " + next);
+                                + current + " to " + next);
                     }
-                    tlManager.setPhase(tlsId, next);
+                    trafficLightManager.setPhase(tlsId, next);
                     currentPhaseIndex.put(tlsId, next);
                     phaseDurationTicks.put(tlsId, 0);
                 }

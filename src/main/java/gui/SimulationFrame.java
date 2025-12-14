@@ -23,7 +23,6 @@ import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 
-
 public class SimulationFrame {
 
     private final SimulationViewModel viewModel;
@@ -52,7 +51,7 @@ public class SimulationFrame {
         canvasCol.setHgrow(Priority.ALWAYS); // nimmt den ganzen übrigen Platz
 
         ColumnConstraints sidebarCol = new ColumnConstraints();
-        sidebarCol.setMinWidth(320);   // an deine Sidebar-Breite anpassen
+        sidebarCol.setMinWidth(320);
         sidebarCol.setPrefWidth(320);
         sidebarCol.setMaxWidth(320);
         sidebarCol.setHgrow(Priority.NEVER);
@@ -80,8 +79,15 @@ public class SimulationFrame {
         GridPane.setHgrow(canvasContainer, Priority.ALWAYS);
         GridPane.setVgrow(canvasContainer, Priority.ALWAYS);
 
+        // Sidebar in ScrollPane packen, damit nichts abgeschnitten wird
+        ScrollPane sidebarScroll = new ScrollPane(sidebar);
+        sidebarScroll.setFitToWidth(true);
+        sidebarScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        sidebarScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        sidebarScroll.getStyleClass().add("sidebar_scroll");
+
         // Sidebar über beide Zeilen rechts
-        root.add(sidebar, 1, 0, 1, 2);
+        root.add(sidebarScroll, 1, 0, 1, 2);
 
         // ControlPanel unten links
         Region controlRoot = controlPanel.getRoot();
@@ -156,12 +162,12 @@ public class SimulationFrame {
                 viewModel.log("❌ Controller or config not available for live spawning.");
                 return;
             }
-            String fromEdge = startEdgeCombo.getValue();          // Startstraße aus Textfeld
-            if(fromEdge == null || fromEdge.isEmpty()){
+            String fromEdge = startEdgeCombo.getValue();
+            if (fromEdge == null || fromEdge.isEmpty()) {
                 fromEdge = edgeManager.getRandomNormalEdge();
             }
             String toEdge = destinationEdgeCombo.getValue();
-            if(toEdge == null || toEdge.isEmpty()){
+            if (toEdge == null || toEdge.isEmpty()) {
                 toEdge = edgeManager.getRandomNormalEdge();
             }
             String amountText = amountField.getText().trim();
@@ -175,15 +181,14 @@ public class SimulationFrame {
             }
 
             for (int i = 0; i < amount; i++) {
-                String typeId = RandomVehicles.pickRandomType(config);      // zufälliger Typ[file:1]
-
+                String typeId = RandomVehicles.pickRandomType(config);
                 RandomVehicles.spawnLiveVehicleWithRouting(
                         controller,
                         fromEdge,
                         toEdge,
                         i,
                         typeId
-                );                                                          // Live-Spawn mit Routing[file:1][file:2]
+                );
             }
 
             viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");

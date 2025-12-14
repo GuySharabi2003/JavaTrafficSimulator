@@ -27,6 +27,10 @@ public class ControlPanel {
         this.viewModel = viewModel;
         this.root = new HBox(20);
         this.statusValueLabel = new Label("Stopped");
+        SimulationGUI gui = SimulationGUI.getGUI();
+        if (gui != null) {
+            gui.initStatusLabel(statusValueLabel);
+        }
         build();
     }
 

@@ -199,6 +199,17 @@ public class RandomVehicles {
 
         vehicleManager.addLiveVehicle(vehId, routeId, typeId, depart);
 
+                try {
+            boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
+            if (!ok) {
+                log.warn("No route assigned for {} from {} to {}", vehId, fromEdge, toEdge);
+                return;
+            }
+        } catch (Exception e) {
+            log.error("Failed to assign route for {}: {}", vehId, e.getMessage(), e);
+            return;
+        }
+
         // Farbwerte aus vehicleTypeAttributes lesen, falls vorhanden
         double r = 1.0, g = 1.0, b = 0.0; // Default: car = gelb
         Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
@@ -219,14 +230,7 @@ public class RandomVehicles {
         // Setze weitere Attribute aus vehicleTypeAttributes per TraCI, falls vorhanden
         //vehicleManager.setVehicleTypeAttributesFromMap(typeId, attrs);
 
-        try {
-            boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
-            if (!ok) {
-                log.warn("No route assigned for {} from {} to {}", vehId, fromEdge, toEdge);
-            }
-        } catch (Exception e) {
-            log.error("Failed to assign route for {}: {}", vehId, e.getMessage(), e);
-        }
+
     }
 
     /**

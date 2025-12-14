@@ -19,29 +19,49 @@ import sim.model.SimVehicle;
 
 public class TrafficLightController implements InterfaceTrafficLightController {
 
-    private final TrafficLightManager tlManager;
+    private final TrafficLightManager trafficLightManager;
     private final VehicleManager vehicleManager;
     private final SimConfig config;
 
     private final Map<String, Integer> phaseDurationTicks = new HashMap<>();
     private final Map<String, Integer> currentPhaseIndex = new HashMap<>();
 
-    public TrafficLightController(TrafficLightManager tlManager,
+    public TrafficLightController(TrafficLightManager trafficLightManager,
                                   VehicleManager vehicleManager,
                                   SimConfig config) {
-        this.tlManager = tlManager;
+        this.trafficLightManager = trafficLightManager;
         this.vehicleManager = vehicleManager;
         this.config = config;
     }
 
+    @Override
     public void update() {
         try {
-            List<String> tlsIds = tlManager.getAllTrafficLights();
+            List<String> tlsIds = trafficLightManager.getAllTrafficLights();
             List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
 
+            // aktuellen Tick vom Manager/Controller holen
+            long currentTick = trafficLightManager.getCurrentTick();
+
             for (String tlsId : tlsIds) {
-                int phaseCount = tlManager.getPhaseCount(tlsId);
+                int phaseCount = trafficLightManager.getPhaseCount(tlsId);
                 if (phaseCount <= 0) continue;
+
+                // 1) User-Lock: wenn gerade vom Benutzer gesetzt, nicht automatisch umschalten
+                if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
+                    int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
+                    phaseDurationTicks.put(tlsId, duration);
+                    continue;
+                }
+
+                // 2) User-erzwungene Phase übernehmen (z.B. durch Klick)
+                Integer forced = trafficLightManager.pollForcedPhase(tlsId);
+                if (forced != null) {
+                    currentPhaseIndex.put(tlsId, forced);
+                    phaseDurationTicks.put(tlsId, 0);
+                    // do NOT switch again this tick
+                    continue;
+                }
 
                 int current = currentPhaseIndex.getOrDefault(tlsId, 0);
                 int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
@@ -85,7 +105,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                         && emergencyPresent
                         && emergencyPhase != current
                         && duration >= config.getMinGreenTicks()) {
-                    tlManager.setPhase(tlsId, emergencyPhase);
+                    trafficLightManager.setPhase(tlsId, emergencyPhase);
                     currentPhaseIndex.put(tlsId, emergencyPhase);
                     phaseDurationTicks.put(tlsId, 0);
                     System.out.println("TLS " + tlsId + " EMERGENCY switch from phase "
@@ -102,7 +122,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 // 2. MaxRot-Schutz
                 if (duration >= config.getMaxRedTicks()) {
                     int forcedPhase = bestPhase;
-                    tlManager.setPhase(tlsId, forcedPhase);
+                    trafficLightManager.setPhase(tlsId, forcedPhase);
                     currentPhaseIndex.put(tlsId, forcedPhase);
                     phaseDurationTicks.put(tlsId, 0);
                     System.out.println("TLS " + tlsId + " MAX-RED switch from phase "
@@ -117,9 +137,10 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 }
 
                 // 4. Hysterese: nur wechseln, wenn Bestphase deutlich mehr Queue hat
-                if (bestQueue >= currentQueue + config.getHysteresis() || duration >= config.getMaxGreenTicks()) {
+                if (bestQueue >= currentQueue + config.getHysteresis()
+                        || duration >= config.getMaxGreenTicks()) {
                     if (bestPhase != current) {
-                        tlManager.setPhase(tlsId, bestPhase);
+                        trafficLightManager.setPhase(tlsId, bestPhase);
                         currentPhaseIndex.put(tlsId, bestPhase);
                         phaseDurationTicks.put(tlsId, 0);
 

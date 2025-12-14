@@ -26,7 +26,7 @@ import sim.model.SimVehicle;
 
 /**
  * Panel that contains the drawing canvas for the map and the vehicles.
- * <p>
+ *
  * It is responsible for loading the static SUMO net file, mapping world
  * coordinates to canvas coordinates and rendering the network and all
  * vehicle snapshots.
@@ -394,6 +394,7 @@ public class SimulationPanel {
 
     // Klick-Logik
     private void handleClick(double mx, double my) {
+        // zuerst Fahrzeuge …
         for (int i = drawVehicles.size() - 1; i >= 0; i--) {
             DrawableVehicle dv = drawVehicles.get(i);
             if (mx >= dv.x && mx <= dv.x + dv.w &&
@@ -404,12 +405,32 @@ public class SimulationPanel {
             }
         }
 
+        // dann Lane-Signale
         for (int i = drawSignals.size() - 1; i >= 0; i--) {
             DrawableSignal ds = drawSignals.get(i);
             if (mx >= ds.x && mx <= ds.x + ds.w &&
                 my >= ds.y && my <= ds.y + ds.h) {
-                SimulationGUI.getGUI()
-                        .addLog("Signal clicked on lane: " + ds.laneId);
+
+                SimulationGUI gui = SimulationGUI.getGUI();
+
+                try {
+                    var controller = gui.getController();
+                    var tlManager  = controller.getTrafficLightManager();
+
+                    long currentTick = controller.getCurrentTick();
+
+                    String tlsId = tlManager.getTlsIdForLane(ds.laneId);
+                    // Logging JETZT, wo tlsId existiert
+                    gui.addLog("Signal clicked on lane: " + ds.laneId + " (tls=" + tlsId + ")");
+
+                    if (tlsId != null) {
+                        tlManager.switchToNextPhase(tlsId, currentTick);
+                    } else {
+                        System.out.println("No TLS for lane " + ds.laneId);
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
                 return;
             }
         }
