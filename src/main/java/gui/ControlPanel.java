@@ -136,7 +136,7 @@ public class ControlPanel {
 
         // NEU: Einstellungs-Button für SimConfig
         Button settingsButton = new Button("Settings");
-        settingsButton.getStyleClass().add("speed_button");
+        settingsButton.getStyleClass().add("settings_button");
         settingsButton.setMinWidth(120);
         settingsButton.setOnAction(e -> {
             SimConfig config = SimulationGUI.getConfig();

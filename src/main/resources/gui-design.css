@@ -333,18 +333,20 @@
 
 .status_box {
     -fx-background-color: -bg-lighter;
-    -fx-background-radius: 21;
-    -fx-padding: 14 83;
+    -fx-background-radius: 18;
+    -fx-padding: 10 31;
+    -fx-min-width: 325px;
+    -fx-min-height: 72px;
 }
 
 .status_text {
     -fx-text-fill: -text-white;
-    -fx-font-size: 20px;
+    -fx-font-size: 19px;
     -fx-font-weight: bold;
 }
 
 .status_value {
-    -fx-font-size: 20px;
+    -fx-font-size: 19px;
     -fx-font-weight: bold;
 }
 
@@ -363,7 +365,7 @@
 
 .status_label {
     -fx-text-fill: -accent-green;
-    -fx-font-size: 23px;
+    -fx-font-size: 21px;
     -fx-font-weight: bold;
 }
 
@@ -379,6 +381,17 @@
 .speed_button:hover {
     -fx-background-color: -accent-purple;
 }
+
+.settings_button {
+    -fx-background-color: -gray-light;
+    -fx-text-fill: -text-white;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-padding: 16 25;
+    -fx-background-radius: 25;
+    -fx-cursor: hand;
+}
+
 
 .speed_label {
     -fx-background-color: -gray-light;
@@ -416,9 +429,6 @@
     -fx-font-weight: bold;
     -fx-min-width: 110px;
     -fx-min-height: 60px;
-    /* pref-width/-height entfernen oder kleiner wählen */
-    /* -fx-pref-width: 110px;   <-- diese Zeilen kannst du löschen
-       -fx-pref-height: 67px; */
     -fx-background-radius: 10;
     -fx-cursor: hand;
 }

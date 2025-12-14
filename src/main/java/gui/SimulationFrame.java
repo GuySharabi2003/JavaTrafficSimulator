@@ -1,5 +1,8 @@
 package gui;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -121,7 +124,7 @@ public class SimulationFrame {
     }
 
     private VBox createSidebar(TrafficLightManager tlManager) {
-        VBox sidebar = new VBox(20);
+        VBox sidebar = new VBox(30);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setPadding(new Insets(12));
 
@@ -139,9 +142,52 @@ public class SimulationFrame {
         findStreetField.setPromptText("🔍 Search for Streetname");
         findStreetField.getStyleClass().add("textfield");
 
+        Button findVehiclesOnStreetBtn = new Button("Find");
+        findVehiclesOnStreetBtn.getStyleClass().add("standard_button");
+        findVehiclesOnStreetBtn.setMaxWidth(Double.MAX_VALUE);
+        findVehiclesOnStreetBtn.setOnAction(e -> { 
+            String streetName = findStreetField.getText().trim();
+            if (streetName.isEmpty()) {
+                viewModel.log("No street name entered.");
+                return;
+            }
+            
+            var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
+            if (vehicles.isEmpty()) {
+                viewModel.log("No vehicles found on lane: " + streetName);
+                return;
+            }
+
+            List<String> ids = new ArrayList<>();
+            for (var v : vehicles) {
+                ids.add(v.getId());
+            }
+            viewModel.log("Vehicles on lane '" + streetName + "': " + String.join(", ", ids));
+        });
+
+        VBox findStreetBox = new VBox(4, findStreetField, findVehiclesOnStreetBtn);
+
         TextField findVehicleField = new TextField();
         findVehicleField.setPromptText("🚗 Search for Vehicle");
         findVehicleField.getStyleClass().add("textfield");
+
+        Button findVehicleBtn = new Button("Find");
+        findVehicleBtn.getStyleClass().add("standard_button");
+        findVehicleBtn.setMaxWidth(Double.MAX_VALUE);
+        findVehicleBtn.setOnAction(e -> {
+            String vehicleId = findVehicleField.getText().trim();
+            if (vehicleId.isEmpty()) {
+                viewModel.log("No Vehicle ID enetered.");
+            }
+            var veh = vehicleManager.getVehicleById(vehicleId);
+            if (veh == null){
+                viewModel.log("Vehicle with ID " + vehicleId + " wasnt found.");
+            } else {
+                viewModel.log("Vehicle with ID " + vehicleId + " was found on Edge " + veh.getRoadId() + ".");
+            }
+        });
+
+        VBox findVehicleBox = new VBox(4, findVehicleField, findVehicleBtn);
 
         Button addVehicleBtn = new Button("🚗 Add Vehicle(s)");
         addVehicleBtn.getStyleClass().add("standard_button");
@@ -204,20 +250,8 @@ public class SimulationFrame {
             viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
 
-        Label vehicleParamsLabel = new Label("⚙ Vehicle Parameters");
-        vehicleParamsLabel.getStyleClass().add("section_label");
-        vehicleParamsLabel.setMaxWidth(Double.MAX_VALUE);
+        VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
 
-        TextField speedParamField = new TextField();
-        speedParamField.setPromptText("💨 Speed:");
-        speedParamField.getStyleClass().add("param_field");
-        TextField colorParamField = new TextField();
-        colorParamField.setPromptText("🎨 Color:");
-        colorParamField.getStyleClass().add("param_field");
-        TextField routeParamField = new TextField();
-        routeParamField.setPromptText("🛤 Route:");
-        routeParamField.getStyleClass().add("param_field");
-        VBox paramFields = new VBox(6, speedParamField, colorParamField, routeParamField);
 
         TextField vehicleToDelete = new TextField();
         vehicleToDelete.setPromptText("🚗 Vehicle ID to delete");
@@ -235,20 +269,33 @@ public class SimulationFrame {
             vehicleManager.removeVehicle(vehicleId);
         });
 
-        Label filterVehiclesLabel = new Label("🔍 Filter Vehicles by");
+        VBox vehicleDeleteBox = new VBox(4, vehicleToDelete, deleteVehicleButton);
+
+        Label filterVehiclesLabel = new Label("🔍 Delete Vehicles on Edge");
         filterVehiclesLabel.getStyleClass().add("section_label");
         filterVehiclesLabel.setMaxWidth(Double.MAX_VALUE);
 
-        TextField filterMaxSpeedField = new TextField();
-        filterMaxSpeedField.setPromptText("⏱ Speed:");
-        filterMaxSpeedField.getStyleClass().add("param_field");
-        TextField filterColorField = new TextField();
-        filterColorField.setPromptText("🎨 Color:");
-        filterColorField.getStyleClass().add("param_field");
         TextField filterLocationField = new TextField();
-        filterLocationField.setPromptText("📍 Location:");
+        filterLocationField.setPromptText("📍 Edge: ");
         filterLocationField.getStyleClass().add("param_field");
-        VBox filterFields = new VBox(6, filterMaxSpeedField, filterColorField, filterLocationField);
+        Button filterLocationBtn = new Button("Delete Vehicles");
+        filterLocationBtn.getStyleClass().add("standard_button");
+        filterLocationBtn.setMaxWidth(Double.MAX_VALUE);
+        filterLocationBtn.setOnAction(e -> {
+            String edgeId = filterLocationField.getText().trim();
+            if (edgeId.isEmpty()) {
+                viewModel.log("Please enter a valid Edge ID to filter.");
+                return;
+            }
+            var vehiclesOnEdge = vehicleManager.getVehiclesOnEdge(edgeId);
+            viewModel.log("Found " + vehiclesOnEdge.size() + " vehicle(s) on edge " + edgeId + ".");
+            for (var veh : vehiclesOnEdge) {
+                vehicleManager.removeVehicle(veh.getId());
+            }
+        });
+
+
+        VBox filterFields = new VBox(4, filterVehiclesLabel, filterLocationField, filterLocationBtn);
 
         Label logsLabel = new Label("📋 Logs");
         logsLabel.getStyleClass().add("logs_label");
@@ -264,16 +311,10 @@ public class SimulationFrame {
 
         sidebar.getChildren().addAll(
                 closeBox,
-                findStreetField,
-                findVehicleField,
-                addVehicleRow,
-                startEdgeCombo,
-                destinationEdgeCombo,
-                vehicleParamsLabel,
-                paramFields,
-                vehicleToDelete,
-                deleteVehicleButton,
-                filterVehiclesLabel,
+                findStreetBox,
+                findVehicleBox,
+                vehicleParameters,
+                vehicleDeleteBox,
                 filterFields,
                 logsLabel,
                 logScroll
