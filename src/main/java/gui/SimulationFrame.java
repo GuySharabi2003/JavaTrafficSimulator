@@ -21,6 +21,7 @@ import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
+import sim.manager.VehicleManager;
 
 
 public class SimulationFrame {
@@ -29,6 +30,7 @@ public class SimulationFrame {
     private final SimulationPanel simulationPanel;
     private final ControlPanel controlPanel;
     private final EdgeManager edgeManager = SimulationGUI.getController().getEdgeManager();
+    private final VehicleManager vehicleManager = SimulationGUI.getController().getVehicleManager();
 
     // Root-Layout für die GUI (alles im Grid)
     private final GridPane root;
@@ -202,9 +204,22 @@ public class SimulationFrame {
         routeParamField.getStyleClass().add("param_field");
         VBox paramFields = new VBox(6, speedParamField, colorParamField, routeParamField);
 
+
+        TextField vehicleToDelete = new TextField();
+        vehicleToDelete.setPromptText("🚗 Vehicle ID to delete");
+        vehicleToDelete.getStyleClass().add("param_field");
+
         Button deleteVehicleButton = new Button("🗑 Delete Vehicle");
         deleteVehicleButton.getStyleClass().add("standard_button");
         deleteVehicleButton.setMaxWidth(Double.MAX_VALUE);
+        deleteVehicleButton.setOnAction(e -> {
+            String vehicleId = vehicleToDelete.getText().trim();
+            if (vehicleId.isEmpty()) {
+                viewModel.log("Please enter a valid Vehicle ID to delete.");
+                return;
+            }
+            vehicleManager.removeVehicle(vehicleId);
+        });
 
         Label filterVehiclesLabel = new Label("🔍 Filter Vehicles by");
         filterVehiclesLabel.getStyleClass().add("section_label");
@@ -235,7 +250,6 @@ public class SimulationFrame {
 
         sidebar.getChildren().addAll(
                 closeBox,
-                switchButton,
                 findStreetField,
                 findVehicleField,
                 addVehicleRow,
@@ -243,6 +257,7 @@ public class SimulationFrame {
                 destinationEdgeCombo,
                 vehicleParamsLabel,
                 paramFields,
+                vehicleToDelete,
                 deleteVehicleButton,
                 filterVehiclesLabel,
                 filterFields,
