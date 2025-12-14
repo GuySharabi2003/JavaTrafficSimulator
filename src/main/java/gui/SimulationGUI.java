@@ -24,6 +24,8 @@ import sim.model.SimVehicle;
 
 /**
  * Main JavaFX entry point for the SUMO traffic simulation GUI.
+ * It sets up the main window, connects to the simulation controller
+ * and manages shared GUI components like logs and status. 
  */
 public class SimulationGUI extends Application {
     private static final Logger log = LoggerFactory.getLogger(SimulationGUI.class);
@@ -45,6 +47,12 @@ public class SimulationGUI extends Application {
     private final Map<String, java.awt.Color> laneIdToColor = new java.util.HashMap<>();
     private sim.manager.TrafficLightManager trafficLightManager;
 
+    /**
+     * Starts the JavaFX application.
+     * This method creates the main simulation frame, applies styles and shows the primary stage. 
+     *
+     * @param stage Primary stage provided by the JavaFX runtime.
+     */
     @Override
     public void start(Stage stage) {
         gui = this;
@@ -58,13 +66,13 @@ public class SimulationGUI extends Application {
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
 
-        // SimulationFrame erzeugen
+        // Create main frame
         SimulationFrame frame = new SimulationFrame(staticController);
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 
-        double w = bounds.getWidth() - 40;   // 20px Rand links/rechts
-        double h = bounds.getHeight() - 80;  // oben/unten
+        double w = bounds.getWidth() - 40;   // margins left/right
+        double h = bounds.getHeight() - 80;  // margins top/bottom
 
         Scene scene = new Scene(frame.getRoot(), w, h);
 
@@ -75,32 +83,48 @@ public class SimulationGUI extends Application {
         stage.setTitle("SUMO Traffic Simulation - Map");
         stage.setScene(scene);
 
-        // Fenster an Bildschirm anpassen
+        // Position window on screen
         stage.setX(bounds.getMinX());
         stage.setY(bounds.getMinY());
 
-        // minimale Größe relativ zur Bildschirmgröße
+        // Minimal size relative to screen size
         stage.setMinWidth(bounds.getWidth() * 0.6);
         stage.setMinHeight(bounds.getHeight() * 0.6);
 
         stage.setOnCloseRequest(event -> System.exit(0));
         stage.show();
 
-        // initiales Redraw
+        // Initial redraw
         frame.getSimulationPanel().redraw(null);
     }
 
+    /**
+     * Initializes the components used for logging in the sidebar.
+     * This should be called by the SimulationFrame after the log UI has been created. 
+     *
+     * @param logInfo   VBox that holds individual log entries.
+     * @param logScroll ScrollPane that wraps the log box.
+     */
     void initLogComponents(VBox logInfo, ScrollPane logScroll) {
         this.logInfo = logInfo;
         this.logScroll = logScroll;
     }
 
+    /**
+     * Registers the label that shows the current simulation status.
+     * The label will be updated when the status changes. 
+     *
+     * @param statusValueLabel Label that displays texts like "Running" or "Paused".
+     */
     void initStatusLabel(Label statusValueLabel) {
         this.statusValueLabel = statusValueLabel;
     }
 
     /**
-     * Wird vor launch(...) aus Main aufgerufen.
+     * Sets the simulation controller before the JavaFX application is launched.
+     * This method is called from the Main class and allows passing the controller into the GUI. 
+     *
+     * @param controller SimulationController instance used for the whole application.
      */
     public static void setController(SimulationController controller) {
         staticController = controller;
@@ -110,18 +134,37 @@ public class SimulationGUI extends Application {
         }
     }
 
+    /**
+     * Sets the global simulation configuration used by the GUI.
+     *
+     * @param config SimConfig instance that stores global simulation parameters.
+     */
     public static void setConfig(SimConfig config) {
         staticConfig = config;
     }
 
+    /**
+     * Returns the current global SimulationController.
+     *
+     * @return SimulationController instance or null if not yet set.
+     */
     public static SimulationController getController() {
         return staticController;
     }
 
+    /**
+     * Returns the global SimConfig instance.
+     *
+     * @return SimConfig that holds configuration values, or null if not set.
+     */
     public static SimConfig getConfig() {
         return staticConfig;
     }
 
+    /**
+     * Starts the simulation loop in a separate daemon thread.
+     * The loop itself is executed in the Main.runSimulationLoop method.
+     */
     void startSimulationLoop() {
         if (staticController == null) {
             log.error("No controller set - cannot start simulation loop");
@@ -140,10 +183,22 @@ public class SimulationGUI extends Application {
         simulationThread.start();
     }
 
+    /**
+     * Returns the current SimulationGUI instance.
+     * This can be used by other classes to access shared GUI methods.
+     *
+     * @return Singleton-like reference to the running GUI, or null if not started yet.
+     */
     public static SimulationGUI getGUI() {
         return gui;
     }
 
+    /**
+     * Adds a log entry to the log panel on the JavaFX application thread.
+     * If log components are not initialized, the call is ignored. 
+     *
+     * @param message Text message that will be shown with a timestamp in the log view.
+     */
     void addLog(String message) {
         if (logInfo == null || logScroll == null) {
             return;
@@ -157,14 +212,22 @@ public class SimulationGUI extends Application {
             logEntry.setWrapText(true);
             logInfo.getChildren().add(0, logEntry);
 
+            // Scroll to top (newest at top)
             logScroll.setVvalue(0.0);
 
+            // Limit number of log entries
             if (logInfo.getChildren().size() > 100) {
                 logInfo.getChildren().remove(logInfo.getChildren().size() - 1);
             }
         });
     }
 
+    /**
+     * Updates the status label text and CSS style classes on the JavaFX thread.
+     * The style class depends on the given status string.
+     *
+     * @param status New status text, e.g., "Running", "Paused", "Stopped" or "Stepping".
+     */
     void updateStatus(String status) {
         if (statusValueLabel == null) {
             return;
@@ -193,6 +256,12 @@ public class SimulationGUI extends Application {
         });
     }
 
+    /**
+     * Returns a snapshot of the currently known vehicles from the controller.
+     * If the controller is missing or an error occurs, an empty list is returned.
+     *
+     * @return List of SimVehicle objects representing the current simulation state.
+     */
     List<SimVehicle> currentVehiclesSnapshot() {
         if (staticController == null) return new ArrayList<>();
         try {
@@ -202,8 +271,12 @@ public class SimulationGUI extends Application {
         }
     }
 
-    // ===== Ampel / Lane Mapping =====
+    // ===== Traffic light / lane mapping =====
 
+    /**
+     * Initializes the mapping from traffic light IDs to their controlled lanes.
+     * The mapping is used later to color lanes according to the current signal state. 
+     */
     private void initTrafficLightLaneMapping() {
         if (trafficLightManager == null) {
             return;
@@ -215,6 +288,10 @@ public class SimulationGUI extends Application {
         }
     }
 
+    /**
+     * Updates the color of each lane depending on the current phase of the traffic lights.
+     * Colors are stored in an internal map that can be used by the drawing code.
+     */
     void updateLaneSignalColors() {
         if (trafficLightManager == null) {
             return;
@@ -223,7 +300,7 @@ public class SimulationGUI extends Application {
 
         java.util.List<String> tlsIds = trafficLightManager.getAllTrafficLights();
         for (String tlsId : tlsIds) {
-            String state = trafficLightManager.getCurrentPhase(tlsId); // RYG-String
+            String state = trafficLightManager.getCurrentPhase(tlsId); // RYG string
             if (state == null) {
                 continue;
             }
@@ -259,14 +336,31 @@ public class SimulationGUI extends Application {
         }
     }
 
+    /**
+     * Returns the map from lane IDs to their current display color.
+     *
+     * @return Map with lane IDs as keys and java.awt.Color as values.
+     */
     Map<String, java.awt.Color> getLaneIdToColor() {
         return laneIdToColor;
     }
 
+    /**
+     * Returns the map from traffic light IDs to their positions.
+     * Positions can be used by the rendering code to draw icons on the map. 
+     *
+     * @return Map with traffic light IDs as keys and 2D positions as values.
+     */
     Map<String, java.awt.geom.Point2D> getTrafficLightIdToPosition() {
         return trafficLightIdToPosition;
     }
 
+    /**
+     * Launches the JavaFX application.
+     * Delegates to Application.launch with the given command-line arguments. 
+     *
+     * @param args Command-line arguments passed to the application.
+     */
     public static void main(String[] args) {
         launch(args);
     }

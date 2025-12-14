@@ -15,6 +15,11 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import sim.config.SimConfig;
 
+/**
+ * A modal dialog window that lets the user edit the simulation configuration.
+ * The dialog shows different sections for time control, vehicle spawning,
+ * vehicle types, traffic light control and logging options. 
+ */
 public class SimConfigDialog extends Stage {
 
     private final SimConfig config;
@@ -60,6 +65,13 @@ public class SimConfigDialog extends Stage {
     private CheckBox logVehicleCountPerTickCheck;
     private CheckBox logVehicleDetailsCheck;
 
+    /**
+     * Creates a new simulation configuration dialog.
+     * The dialog is shown as a modal window owned by the given parent window. 
+     *
+     * @param owner  Parent window that owns this dialog.
+     * @param config Simulation configuration instance to read and write values.
+     */
     public SimConfigDialog(Window owner, SimConfig config) {
         this.config = config;
 
@@ -243,12 +255,25 @@ public class SimConfigDialog extends Stage {
         setScene(scene);
     }
 
+    /**
+     * Creates a bold section label for the form.
+     * This helps visually separate the different configuration groups. 
+     *
+     * @param text Text to display as the section title.
+     * @return A label node with bold styling applied.
+     */
     private Label sectionLabel(String text) {
         Label l = new Label(text);
         l.setStyle("-fx-font-weight: bold;");
         return l;
     }
 
+    /**
+     * Reads all input fields and writes the values back into the SimConfig object.
+     * If any value cannot be parsed, no changes are applied and false is returned. 
+     *
+     * @return true if all values were parsed and stored successfully, false otherwise.
+     */
     private boolean applyChanges() {
         try {
             // 1. Simulation / Time control

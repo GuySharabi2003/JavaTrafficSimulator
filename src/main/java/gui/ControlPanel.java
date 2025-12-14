@@ -10,8 +10,9 @@ import javafx.scene.layout.Priority;
 import sim.config.SimConfig;
 
 /**
- * Bottom control bar with buttons for controlling the simulation
- * and simple speed and status display.
+ * This class represents the bottom control bar of the simulation GUI.
+ * It provides buttons to start, pause, step, or stop the simulation,
+ * as well as controls to change the simulation speed and open settings.
  */
 public class ControlPanel {
 
@@ -20,9 +21,10 @@ public class ControlPanel {
     private final Label statusValueLabel;
 
     /**
-     * Creates a new control panel that controls the given view model.
+     * Creates a new control panel that manages the given view model.
+     * It builds all UI elements such as buttons and labels for controlling the simulation.
      *
-     * @param viewModel view model used for simulation control
+     * @param viewModel The view model that handles simulation logic.
      */
     public ControlPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
@@ -36,19 +38,25 @@ public class ControlPanel {
     }
 
     /**
-     * Returns the root HBox for layout usage.
+     * Returns the main container of this control panel.
+     * This is used to add the control panel to the main GUI layout.
      *
-     * @return root node of this control panel
+     * @return The root HBox that contains all control elements.
      */
     public HBox getRoot() {
         return root;
     }
 
+    /**
+     * Builds and arranges all buttons, labels, and fields in the control panel.
+     * Each button has its own event handler that interacts with the simulation.
+     */
     private void build() {
         root.getStyleClass().add("control_bar");
         root.setPadding(new Insets(10, 10, 10, 10));
         root.setAlignment(Pos.CENTER);
 
+        // Creates the main control buttons
         Button startButton = new Button("Start");
         startButton.getStyleClass().add("start_button");
         startButton.setMinWidth(140);
@@ -77,6 +85,7 @@ public class ControlPanel {
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);
 
+        // Status display
         Label statusTextLabel = new Label("Status: ");
         statusTextLabel.getStyleClass().add("status_text");
         statusValueLabel.getStyleClass().add("status_value");
@@ -87,28 +96,30 @@ public class ControlPanel {
         statusBox.setAlignment(Pos.CENTER);
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
+        // Speed control buttons
         Button speed100m = new Button("-100ms");
         speed100m.getStyleClass().add("speed_button");
         speed100m.setMinWidth(90);
-        speed100m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 100); });
+        speed100m.setOnAction(e -> viewModel.setSimulationSpeed(false, 100));
 
         Button speed50m = new Button("-50ms");
         speed50m.getStyleClass().add("speed_button");
         speed50m.setMinWidth(90);
-        speed50m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 50); });
+        speed50m.setOnAction(e -> viewModel.setSimulationSpeed(false, 50));
 
         Button speed100p = new Button("+100ms");
         speed100p.getStyleClass().add("speed_button");
         speed100p.setMinWidth(90);
-        speed100p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 100); });
+        speed100p.setOnAction(e -> viewModel.setSimulationSpeed(true, 100));
 
         Button speed50p = new Button("+50ms");
         speed50p.getStyleClass().add("speed_button");
         speed50p.setMinWidth(90);
-        speed50p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 50); });
+        speed50p.setOnAction(e -> viewModel.setSimulationSpeed(true, 50));
 
+        // Text field for custom speed input
         TextField speedField = new TextField();
-        speedField.setPromptText(" Tickspeed (ms)");
+        speedField.setPromptText("Tickspeed (ms)");
         speedField.getStyleClass().add("speed_field");
         speedField.setMinWidth(140);
         speedField.setPrefWidth(180);
@@ -129,12 +140,13 @@ public class ControlPanel {
         HBox speedBox = new HBox(8, speed50m, speed100m, speedField, applySpeedBtn, speed100p, speed50p);
         speedBox.setAlignment(Pos.CENTER);
 
+        // Layout fillers to make elements centered
         HBox spacer1 = new HBox();
         HBox spacer2 = new HBox();
         HBox.setHgrow(spacer1, Priority.ALWAYS);
         HBox.setHgrow(spacer2, Priority.ALWAYS);
 
-        // NEU: Einstellungs-Button für SimConfig
+        // Settings button
         Button settingsButton = new Button("Settings");
         settingsButton.getStyleClass().add("settings_button");
         settingsButton.setMinWidth(120);

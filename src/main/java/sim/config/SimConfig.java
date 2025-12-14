@@ -1,20 +1,18 @@
 package sim.config;
 
 /**
- * Central configuration for simulation parameters.
- *
- * In Milestone 2 you can just set the fields here.
- * Later, a GUI can read/write these values at runtime.
+ * Central configuration class for all simulation parameters.
+ * These values control timing, vehicle spawning, traffic lights and logging behavior.
  */
 public class SimConfig {
 
-    // --- 1. Simulation / Zeitsteuerung ---
+    // --- 1. Simulation / Time control ---
     private double stepLengthSeconds = 1.0;   // --step-length
     private long tickSleepMillis = 200;
-    private double maxSimulationTime = 0.0;   // [s], 0 = unbegrenzt
+    private double maxSimulationTime = 0.0;   // [s], 0 = unlimited
     private int initialRandomVehicles = 100;
 
-    // --- 2. SUMO / Pfade & Start ---
+    // --- 2. SUMO / Paths & startup ---
     private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
     private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
     private String defaultMacSumo     = "/opt/homebrew/bin/sumo";
@@ -25,10 +23,8 @@ public class SimConfig {
     private int liveSpawnPerTick = 0;
     private double liveSpawnStartTime = 0.0;   // [s]
     private double liveSpawnEndTime   = 1e9;   // [s]
-    private int liveSpawnEveryTicks   = 1;     // alle n Ticks
-    private int maxLiveVehicles       = 0;     // 0 = unbegrenzt
-
-    // Edges-Auswahl für Spawns (keine GUI-Unterstützung im aktuellen Milestone)
+    private int liveSpawnEveryTicks   = 1;     // every n ticks
+    private int maxLiveVehicles       = 0;     // 0 = unlimited
 
     // --- 4. Vehicle type distribution ---
     private double probCar       = 0.55;
@@ -38,19 +34,19 @@ public class SimConfig {
     private double probEmergency = 0.05;
 
     // --- 5. Traffic light control ---
-    // Strategie-Name für die Ampelsteuerung, z.B. "adaptive" oder "roundRobin"
+    // Strategy name for traffic light control, e.g. "adaptive" or "roundRobin"
     private int userLockTicks = 10;
     private String tlStrategy = "adaptive";
     private int minGreenTicks = 10;
     private int maxGreenTicks = 40;
-    // Wahrscheinlichkeit für zufälligen Phasenwechsel pro Tick zwischen minGreen und maxGreen
+    // Probability for random phase switch per tick between minGreen and maxGreen
     private double randomTlSwitchProbability = 0.05;
     private int maxRedTicks   = 200;
     private int hysteresis    = 2;
     private double queueSpeedThreshold = 1.0; // [m/s]
     private double maxQueueDistance    = 80.0;   // [m]
     private boolean emergencyPriorityEnabled = true;
-    private double emergencyBoostFactor = 2.0; // Emergency zählt wie 2 Fahrzeuge
+    private double emergencyBoostFactor = 2.0; // Emergency counts as 2 vehicles
     private int minQueueForSwitch = 1;
     private boolean logPhaseLaneMapping = false;
 
@@ -60,38 +56,76 @@ public class SimConfig {
     private boolean logVehicleCountPerTick = false;
     private boolean logVehicleDetails = false;
 
-    // danach die Getter/Setter in derselben Reihenfolge ...
+    // getters + setters
 
-    // getters + setters (damit GUI später ändern kann)
-
+    /**
+     * Returns the simulation step length in seconds.
+     *
+     * @return Step length in seconds for each SUMO simulation step. 
+     */
     public double getStepLengthSeconds() {
         return stepLengthSeconds;
     }
 
+    /**
+     * Sets the simulation step length in seconds.
+     *
+     * @param stepLengthSeconds New step length in seconds. 
+     */
     public void setStepLengthSeconds(double stepLengthSeconds) {
         this.stepLengthSeconds = stepLengthSeconds;
     }
 
+    /**
+     * Returns the number of random vehicles spawned at simulation start.
+     *
+     * @return Initial number of random vehicles. 
+     */
     public int getInitialRandomVehicles() {
         return initialRandomVehicles;
     }
 
+    /**
+     * Sets how many random vehicles should be created at the beginning.
+     *
+     * @param initialRandomVehicles Number of initial random vehicles. 
+     */
     public void setInitialRandomVehicles(int initialRandomVehicles) {
         this.initialRandomVehicles = initialRandomVehicles;
     }
 
+    /**
+     * Returns the sleep time between ticks in milliseconds.
+     *
+     * @return Tick sleep in milliseconds.
+     */
     public long getTickSleepMillis() {
         return tickSleepMillis;
     }
 
+    /**
+     * Sets the sleep time between ticks in milliseconds.
+     *
+     * @param tickSleepMillis New tick sleep value in milliseconds.
+     */
     public void setTickSleepMillis(long tickSleepMillis) {
         this.tickSleepMillis = tickSleepMillis;
     }
 
+    /**
+     * Returns how many vehicles are spawned on each live spawn tick.
+     *
+     * @return Number of vehicles spawned per tick. 
+     */
     public int getLiveSpawnPerTick() {
         return liveSpawnPerTick;
     }
 
+    /**
+     * Sets how many vehicles should be spawned per live spawn tick.
+     *
+     * @param liveSpawnPerTick Vehicles spawned per tick.
+     */
     public void setLiveSpawnPerTick(int liveSpawnPerTick) {
         this.liveSpawnPerTick = liveSpawnPerTick;
     }
@@ -105,10 +139,20 @@ public class SimConfig {
     public int getLiveSpawnEveryTicks() { return liveSpawnEveryTicks; }
     public void setLiveSpawnEveryTicks(int liveSpawnEveryTicks) { this.liveSpawnEveryTicks = liveSpawnEveryTicks; }
 
+    /**
+     * Returns the maximum number of live spawned vehicles.
+     *
+     * @return Maximum live vehicle count, or 0 for unlimited. 
+     */
     public int getMaxLiveVehicles() {
         return maxLiveVehicles;
     }
 
+    /**
+     * Sets the maximum number of live spawned vehicles.
+     *
+     * @param maxLiveVehicles Maximum number of live vehicles, 0 for unlimited.
+     */
     public void setMaxLiveVehicles(int maxLiveVehicles) {
         this.maxLiveVehicles = maxLiveVehicles;
     }
@@ -302,6 +346,14 @@ public class SimConfig {
     public boolean isLogVehicleDetails() { return logVehicleDetails; }
     public void setLogVehicleDetails(boolean v) { this.logVehicleDetails = v; }
 
+    /**
+     * Adjusts the tick sleep time by adding or subtracting a given amount.
+     * The value is clamped to a minimum of 100 ms; returns false if that limit was hit. 
+     *
+     * @param increase true to increase the delay, false to decrease it.
+     * @param amount   Milliseconds to add or subtract.
+     * @return true if the new value was applied without hitting the minimum, false otherwise.
+     */
     public boolean adjustTickSleepMillis(boolean increase, int amount) {
         long current = getTickSleepMillis();
         long newMillis;
@@ -319,6 +371,13 @@ public class SimConfig {
         return true;
     }
 
+    /**
+     * Sets the tick sleep time directly to a fixed value.
+     * Values below 100 ms are not allowed and will be corrected to the minimum.
+     *
+     * @param newMillis Desired tick sleep in milliseconds.
+     * @return true if the requested value was valid, false if it was corrected to the minimum.
+     */
     public boolean adjustTickSleepMillisFixed(int newMillis) {
         int minTickSpeed = 100;
         if (newMillis < minTickSpeed) {
@@ -328,5 +387,4 @@ public class SimConfig {
         setTickSleepMillis(newMillis);
         return true;
     }
-
 }

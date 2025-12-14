@@ -28,12 +28,16 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import sim.model.SimVehicle;
 
+/**
+ * Visual panel that draws the SUMO network and all vehicles.
+ * It handles zooming, panning, mouse clicks and traffic light visualization.
+ */
 public class SimulationPanel {
     private static final Logger log = LoggerFactory.getLogger(SimulationPanel.class);
 
     private final SimulationViewModel viewModel;
-    private final Canvas canvas;            // Fahrzeuge + Lane-Ampeln
-    private final Canvas backgroundCanvas;  // statisches Netz
+    private final Canvas canvas;            // Vehicles + lane signals
+    private final Canvas backgroundCanvas;  // Static network
     private final StackPane canvasContainer;
     private final Label hudLabel;
 
@@ -44,7 +48,7 @@ public class SimulationPanel {
     private double netMaxX = Double.NEGATIVE_INFINITY;
     private double netMaxY = Double.NEGATIVE_INFINITY;
 
-    // Zoom + Panning
+    // Zoom + panning
     private double zoomFactor = 1.0;
     private double panX = 0;
     private double panY = 0;
@@ -53,7 +57,7 @@ public class SimulationPanel {
     private double panStartX;
     private double panStartY;
 
-    // Lane-Geometrien
+    // Lane geometry
     private static class LaneShape {
         final String laneId;
         final List<Point2D> poly;
@@ -65,7 +69,7 @@ public class SimulationPanel {
 
     private final List<LaneShape> laneShapes = new ArrayList<>();
 
-    // Klickbare Objekte
+    // Clickable objects
     private final List<DrawableVehicle> drawVehicles = new ArrayList<>();
     private final List<DrawableSignal> drawSignals = new ArrayList<>();
 
@@ -79,6 +83,12 @@ public class SimulationPanel {
         double x, y, w, h;
     }
 
+    /**
+     * Creates a new simulation panel bound to the given view model.
+     * It sets up the canvases, HUD, zoom controls and mouse handlers. 
+     *
+     * @param viewModel View model used to fetch current vehicles and log messages.
+     */
     public SimulationPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
 
@@ -98,6 +108,7 @@ public class SimulationPanel {
         backgroundCanvas.setManaged(false);
         canvas.setManaged(false);
 
+        // Resize handling
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> {
             backgroundCanvas.setWidth(newW.doubleValue());
             canvas.setWidth(newW.doubleValue());
@@ -112,7 +123,7 @@ public class SimulationPanel {
             redraw(null);
         });
 
-        // HUD
+        // HUD label for vehicle count
         hudLabel = new Label("🚗 Vehicles found on Map");
         hudLabel.getStyleClass().add("hud_label");
         StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
@@ -120,7 +131,7 @@ public class SimulationPanel {
         hudLabel.setMouseTransparent(true);
         canvasContainer.getChildren().add(hudLabel);
 
-        // Zoom-Buttons
+        // Zoom buttons
         Button zoomIn = new Button("＋");
         Button zoomOut = new Button("−");
         zoomIn.getStyleClass().add("zoom_button");
@@ -134,13 +145,13 @@ public class SimulationPanel {
         zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
         zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
 
-        // Mausrad-Zoom
+        // Mouse wheel zoom
         canvas.addEventFilter(ScrollEvent.SCROLL, ev -> {
             double factor = ev.getDeltaY() > 0 ? 1.1 : 0.9;
             setZoomFactor(getZoomFactor() * factor);
         });
 
-        // Klicks
+        // Mouse click handling for vehicles and signals
         canvasContainer.setOnMouseClicked(event -> {
             double mx = event.getX();
             double my = event.getY();
@@ -148,7 +159,7 @@ public class SimulationPanel {
             handleClick(mx, my);
         });
 
-        // Drag zum Panning
+        // Drag for panning
         canvasContainer.setOnMousePressed(e -> {
             dragStartX = e.getX();
             dragStartY = e.getY();
@@ -157,7 +168,6 @@ public class SimulationPanel {
         });
 
         canvasContainer.setOnMouseDragged(e -> {
-            System.out.println("DRAG " + e.getX() + "," + e.getY());  // Test
             double dx = e.getX() - dragStartX;
             double dy = e.getY() - dragStartY;
             panX = panStartX + dx;
@@ -167,15 +177,31 @@ public class SimulationPanel {
         });
     }
 
+    /**
+     * Returns the container that holds both canvases and HUD.
+     * This node is used as part of the main window layout. 
+     *
+     * @return StackPane containing the simulation view.
+     */
     public StackPane getCanvasContainer() {
         return canvasContainer;
     }
 
+    /**
+     * Returns the foreground canvas where vehicles and signals are drawn.
+     *
+     * @return Canvas used for dynamic drawing.
+     */
     public Canvas getCanvas() {
         return canvas;
     }
 
-    // Net laden
+    /**
+     * Loads a SUMO network file and prepares its geometry for drawing.
+     * The network is then drawn once onto the background canvas.
+     *
+     * @param netFilePath Path to the SUMO .net.xml file.
+     */
     public void loadNetFile(String netFilePath) {
         try {
             File f = new File(netFilePath);
@@ -189,6 +215,12 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Resets and rebuilds all lane polylines from the given network document.
+     * It also updates the bounding box used for later coordinate mapping.
+     *
+     * @param doc Parsed XML document of the SUMO network.
+     */
     private void resetNetPolylines(Document doc) {
         try {
             netPolylines.clear();
@@ -227,7 +259,12 @@ public class SimulationPanel {
         }
     }
 
-    // Redraw mit Zoom + Panning
+    /**
+     * Redraws all dynamic simulation elements on the foreground canvas.
+     * This includes vehicles and lane signals with the current zoom factor applied. 
+     *
+     * @param vehicles Optional list of vehicles; if null, vehicles are requested from the view model.
+     */
     public void redraw(List<SimVehicle> vehicles) {
         if (vehicles == null) {
             vehicles = viewModel.getVehicles();
@@ -238,12 +275,18 @@ public class SimulationPanel {
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
         gc.save();
-        gc.scale(zoomFactor, zoomFactor); // nur Zoom
+        gc.scale(zoomFactor, zoomFactor);
         drawSimulation(vehicles, gc);
         gc.restore();
     }
 
-
+    /**
+     * Draws vehicles and traffic light signals onto the given graphics context.
+     * Also updates the HUD text and internal lists of clickable objects. 
+     *
+     * @param vehicles List of vehicles to draw.
+     * @param gc       GraphicsContext for the foreground canvas.
+     */
     private void drawSimulation(List<SimVehicle> vehicles, GraphicsContext gc) {
         drawVehicles.clear();
         drawSignals.clear();
@@ -255,7 +298,7 @@ public class SimulationPanel {
                 SimulationGUI.getGUI().getLaneIdToColor();
         double signalSize = 6.0;
 
-        // Signale
+        // Draw signals
         if (laneIdToColor != null) {
             for (LaneShape laneShape : laneShapes) {
                 java.awt.Color awtCol = laneIdToColor.get(laneShape.laneId);
@@ -288,7 +331,7 @@ public class SimulationPanel {
             }
         }
 
-        // Fahrzeuge
+        // Draw vehicles
         if (vehicles != null) {
             for (SimVehicle vehicle : vehicles) {
                 try {
@@ -330,7 +373,10 @@ public class SimulationPanel {
         }
     }
 
-    // Netz einmalig auf Hintergrund-Canvas
+    /**
+     * Draws the static network once onto the background canvas.
+     * Only lane geometries are rendered, respecting the current zoom and pan. 
+     */
     private void drawNetworkOnce() {
         try {
             GraphicsContext gc = backgroundCanvas.getGraphicsContext2D();
@@ -341,7 +387,7 @@ public class SimulationPanel {
                     backgroundCanvas.getHeight());
 
             gc.save();
-            gc.scale(zoomFactor, zoomFactor); // Zoom
+            gc.scale(zoomFactor, zoomFactor);
 
             if (!netPolylines.isEmpty()
                     && netMaxX > netMinX
@@ -371,7 +417,14 @@ public class SimulationPanel {
         }
     }
 
-    // Welt- in Canvas-Koordinaten
+    /**
+     * Maps world coordinates from the SUMO network into canvas coordinates.
+     * It considers the network bounds, padding, zoom and current panning.
+     *
+     * @param x World x coordinate.
+     * @param y World y coordinate.
+     * @return Point in canvas space.
+     */
     private Point2D mapToCanvas(double x, double y) {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
@@ -392,16 +445,22 @@ public class SimulationPanel {
         double cx = offsetX + (x - netMinX) * scale;
         double cy = h - (offsetY + (y - netMinY) * scale);
 
-        // Panning hier
+        // Panning
         cx += panX;
         cy += panY;
 
         return new Point2D(cx, cy);
     }
 
-
-    // Klick-Logik
+    /**
+     * Handles mouse clicks on the canvas.
+     * It checks if a vehicle or traffic light signal was clicked and logs actions or changes phases. 
+     *
+     * @param mx Mouse x position on the canvas.
+     * @param my Mouse y position on the canvas.
+     */
     private void handleClick(double mx, double my) {
+        // Check vehicles (topmost first)
         for (int i = drawVehicles.size() - 1; i >= 0; i--) {
             DrawableVehicle dv = drawVehicles.get(i);
             if (mx >= dv.x && mx <= dv.x + dv.w &&
@@ -412,6 +471,7 @@ public class SimulationPanel {
             }
         }
 
+        // Check signals
         for (int i = drawSignals.size() - 1; i >= 0; i--) {
             DrawableSignal ds = drawSignals.get(i);
             if (mx >= ds.x && mx <= ds.x + ds.w &&
@@ -441,10 +501,21 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Returns the current zoom factor.
+     *
+     * @return Zoom factor, where 1.0 means original scale.
+     */
     public double getZoomFactor() {
         return zoomFactor;
     }
 
+    /**
+     * Sets a new zoom factor and redraws the network and vehicles.
+     * The zoom level is clamped to a reasonable range between 0.3 and 3.0. 
+     *
+     * @param zoomFactor New zoom factor to apply.
+     */
     public void setZoomFactor(double zoomFactor) {
         this.zoomFactor = Math.max(0.3, Math.min(3.0, zoomFactor));
         drawNetworkOnce();
