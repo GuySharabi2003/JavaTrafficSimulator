@@ -50,6 +50,7 @@ public class ControlPanel {
 
         Button startButton = new Button("Start");
         startButton.getStyleClass().add("start_button");
+        startButton.setMinWidth(140);
         startButton.setOnAction(e -> {
             // ggf. interne ViewModel-Logik
             viewModel.startSimulationLoop();
@@ -62,6 +63,7 @@ public class ControlPanel {
 
         Button stepButton = new Button("Step");
         stepButton.getStyleClass().add("step_button");
+        stepButton.setMinWidth(140);
         stepButton.setOnAction(e -> viewModel.stepSimulation());
 
         Button pauseButton = new Button("Pause");
@@ -70,6 +72,7 @@ public class ControlPanel {
 
         Button stopButton = new Button("Stop");
         stopButton.getStyleClass().add("stop_button");
+        stopButton.setMinWidth(140);
         stopButton.setOnAction(e -> viewModel.stopSimulation());
 
 
@@ -81,33 +84,42 @@ public class ControlPanel {
         statusValueLabel.getStyleClass().add("status_value");
         HBox statusBox = new HBox(0, statusTextLabel, statusValueLabel);
         statusBox.getStyleClass().add("status_box");
+        statusBox.setMinWidth(220);
+        statusBox.setMaxWidth(220);
         statusBox.setAlignment(Pos.CENTER);
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
        
         Button speed100m = new Button("-100ms");
         speed100m.getStyleClass().add("speed_button");
+        speed100m.setMinWidth(90);
+
         speed100m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 100);});
         
         Button speed50m = new Button("-50ms");
         speed50m.getStyleClass().add("speed_button");
+        speed50m.setMinWidth(90);
         speed50m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 50); });
         
         Button speed100p = new Button("+100ms");
         speed100p.getStyleClass().add("speed_button");
+        speed100p.setMinWidth(90);
         speed100p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 100); });
         
         Button speed50p = new Button("+50ms");
         speed50p.getStyleClass().add("speed_button");
+        speed50p.setMinWidth(90);
         speed50p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 50);});
         
         TextField speedField = new TextField();
         speedField.setPromptText(" Tickspeed (ms)");
         speedField.getStyleClass().add("speed_field");
+        speedField.setMinWidth(140);
         speedField.setPrefWidth(180);
 
         Button ApplySpeedBtn = new Button("Apply");
         ApplySpeedBtn.getStyleClass().add("speed_button");
+        ApplySpeedBtn.setMinWidth(90);
         ApplySpeedBtn.setOnAction(e -> {
             String text = speedField.getText();
             try {

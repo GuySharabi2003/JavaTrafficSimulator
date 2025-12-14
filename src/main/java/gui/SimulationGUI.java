@@ -9,10 +9,16 @@ import org.slf4j.LoggerFactory;
 
 import javafx.application.Application;
 import javafx.application.Platform;
+<<<<<<< HEAD
+=======
+import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
+>>>>>>> 38ce30d (added Gui scaling, zooming, dragging)
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import sim.Main;
 import sim.config.SimConfig;
@@ -55,27 +61,37 @@ public class SimulationGUI extends Application {
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
 
-        // SimulationFrame OHNE Stage erzeugen
+        // SimulationFrame erzeugen
         SimulationFrame frame = new SimulationFrame(staticController);
 
-        // Root-Grid von SimulationFrame als Scene-Root verwenden
-        Scene scene = new Scene(frame.getRoot(), 1200, 800);
+        Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+
+        double w = bounds.getWidth() - 40;   // 20px Rand links/rechts
+        double h = bounds.getHeight() - 80;  // oben/unten
+
+        Scene scene = new Scene(frame.getRoot(), w, h);
+
         try {
             scene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
         } catch (Exception ignored) {}
 
         stage.setTitle("SUMO Traffic Simulation - Map");
         stage.setScene(scene);
-        stage.setFullScreen(true);
-        stage.setFullScreenExitHint("");
+
+        // Fenster an Bildschirm anpassen
+        stage.setX(bounds.getMinX());
+        stage.setY(bounds.getMinY());
+
+        // minimale Größe relativ zur Bildschirmgröße
+        stage.setMinWidth(bounds.getWidth() * 0.6);
+        stage.setMinHeight(bounds.getHeight() * 0.6);
+
         stage.setOnCloseRequest(event -> System.exit(0));
         stage.show();
 
         // initiales Redraw
         frame.getSimulationPanel().redraw(null);
     }
-
-
 
     void initLogComponents(VBox logInfo, ScrollPane logScroll) {
         this.logInfo = logInfo;
@@ -151,7 +167,6 @@ public class SimulationGUI extends Application {
             }
         });
     }
-
 
     void updateStatus(String status) {
         if (statusValueLabel == null) {

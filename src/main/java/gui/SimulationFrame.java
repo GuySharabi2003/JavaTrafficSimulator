@@ -65,6 +65,7 @@ public class SimulationFrame {
 
         RowConstraints controlRow = new RowConstraints();
         controlRow.setPercentHeight(10);
+        controlRow.setMinHeight(80);          // nicht zu hoch, ControlPanel ist ja scrollbar
         controlRow.setVgrow(Priority.NEVER);
 
         root.getRowConstraints().setAll(contentRow, controlRow);
@@ -86,13 +87,22 @@ public class SimulationFrame {
         sidebarScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         sidebarScroll.getStyleClass().add("sidebar_scroll");
 
-        // Sidebar über beide Zeilen rechts
-        root.add(sidebarScroll, 1, 0, 1, 2);
+        // Sidebar nur in der oberen Zeile rechts
+        root.add(sidebarScroll, 1, 0);
+        GridPane.setVgrow(sidebarScroll, Priority.ALWAYS);
 
-        // ControlPanel unten links
+        // ControlPanel unten: in ScrollPane, damit es horizontal scrollen kann
         Region controlRoot = controlPanel.getRoot();
-        root.add(controlRoot, 0, 1);
-        GridPane.setHgrow(controlRoot, Priority.ALWAYS);
+        ScrollPane controlScroll = new ScrollPane(controlRoot);
+        controlScroll.setFitToHeight(true);
+        controlScroll.setFitToWidth(false); // Breite darf größer sein, dann erscheint H-Scrollbar
+        controlScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        controlScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        controlScroll.getStyleClass().add("control_scroll");
+
+        // ScrollPane über die gesamte untere Zeile spannen
+        root.add(controlScroll, 0, 1, 2, 1);
+        GridPane.setHgrow(controlScroll, Priority.ALWAYS);
 
         // Netz laden und initial zeichnen
         simulationPanel.loadNetFile("SumoConfig/net.net.xml");
@@ -208,7 +218,6 @@ public class SimulationFrame {
         routeParamField.setPromptText("🛤 Route:");
         routeParamField.getStyleClass().add("param_field");
         VBox paramFields = new VBox(6, speedParamField, colorParamField, routeParamField);
-
 
         TextField vehicleToDelete = new TextField();
         vehicleToDelete.setPromptText("🚗 Vehicle ID to delete");

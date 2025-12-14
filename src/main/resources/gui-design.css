@@ -407,3 +407,31 @@
     -fx-shape: "";
     -fx-padding: 0;
 }
+
+.start_button,
+.step_button,
+.pause_button,
+.stop_button {
+    -fx-font-size: 18px;        /* statt 22px */
+    -fx-font-weight: bold;
+    -fx-min-width: 110px;
+    -fx-min-height: 60px;
+    /* pref-width/-height entfernen oder kleiner wählen */
+    /* -fx-pref-width: 110px;   <-- diese Zeilen kannst du löschen
+       -fx-pref-height: 67px; */
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+
+.speed_button {
+    -fx-font-size: 16px;      /* etwas kleiner */
+    -fx-font-weight: bold;
+    -fx-padding: 10 18;       /* weniger Padding */
+    -fx-background-radius: 20;
+    -fx-cursor: hand;
+}
+
+.speed_field {
+    -fx-font-size: 16px;
+    -fx-padding: 8 14;
+}

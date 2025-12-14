@@ -22,18 +22,12 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import sim.model.SimVehicle;
 
-/**
- * Panel that contains the drawing canvas for the map and the vehicles.
- *
- * It is responsible for loading the static SUMO net file, mapping world
- * coordinates to canvas coordinates and rendering the network and all
- * vehicle snapshots.
- */
 public class SimulationPanel {
     private static final Logger log = LoggerFactory.getLogger(SimulationPanel.class);
 
@@ -50,11 +44,19 @@ public class SimulationPanel {
     private double netMaxX = Double.NEGATIVE_INFINITY;
     private double netMaxY = Double.NEGATIVE_INFINITY;
 
-    // Liste der Lane-Geometrien (zusammen mit Lane-IDs)
+    // Zoom + Panning
+    private double zoomFactor = 1.0;
+    private double panX = 0;
+    private double panY = 0;
+    private double dragStartX;
+    private double dragStartY;
+    private double panStartX;
+    private double panStartY;
+
+    // Lane-Geometrien
     private static class LaneShape {
         final String laneId;
         final List<Point2D> poly;
-
         LaneShape(String laneId, List<Point2D> poly) {
             this.laneId = laneId;
             this.poly = poly;
@@ -69,12 +71,12 @@ public class SimulationPanel {
 
     private static class DrawableVehicle {
         SimVehicle veh;
-        double x, y, w, h;   // Canvas-Koordinaten (AABB)
+        double x, y, w, h;
     }
 
     private static class DrawableSignal {
         String laneId;
-        double x, y, w, h;   // Canvas-Koordinaten
+        double x, y, w, h;
     }
 
     public SimulationPanel(SimulationViewModel viewModel) {
@@ -83,26 +85,24 @@ public class SimulationPanel {
         this.backgroundCanvas = new Canvas(800, 800);
         this.canvas = new Canvas(800, 800);
 
-        // Container für beide Canvas
+        // Container
         this.canvasContainer = new StackPane();
         canvasContainer.getStyleClass().add("canvas");
         canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         StackPane.setAlignment(backgroundCanvas, Pos.TOP_LEFT);
         StackPane.setAlignment(canvas, Pos.TOP_LEFT);
 
-        // Hintergrund zuerst, dann Fahrzeuge / Lane-Ampeln
         canvasContainer.getChildren().add(backgroundCanvas);
         canvasContainer.getChildren().add(canvas);
 
-        // Canvas-Größe an Container koppeln
         backgroundCanvas.setManaged(false);
         canvas.setManaged(false);
 
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> {
             backgroundCanvas.setWidth(newW.doubleValue());
             canvas.setWidth(newW.doubleValue());
-            drawNetworkOnce();   // Netz neu auf Hintergrund zeichnen
-            redraw(null);        // Fahrzeuge / Signale neu zeichnen
+            drawNetworkOnce();
+            redraw(null);
         });
 
         canvasContainer.heightProperty().addListener((obs, oldH, newH) -> {
@@ -112,7 +112,7 @@ public class SimulationPanel {
             redraw(null);
         });
 
-        // HUD label for vehicle count
+        // HUD
         hudLabel = new Label("🚗 Vehicles found on Map");
         hudLabel.getStyleClass().add("hud_label");
         StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
@@ -120,7 +120,7 @@ public class SimulationPanel {
         hudLabel.setMouseTransparent(true);
         canvasContainer.getChildren().add(hudLabel);
 
-        // Zoom buttons (nur Optik)
+        // Zoom-Buttons
         Button zoomIn = new Button("＋");
         Button zoomOut = new Button("−");
         zoomIn.getStyleClass().add("zoom_button");
@@ -129,15 +129,41 @@ public class SimulationPanel {
         zoomBox.setAlignment(Pos.TOP_RIGHT);
         StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
-        zoomBox.setMouseTransparent(true);
         canvasContainer.getChildren().add(zoomBox);
 
-        // Maus-Handler für Klicks
+        zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
+        zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
+
+        // Mausrad-Zoom
+        canvas.addEventFilter(ScrollEvent.SCROLL, ev -> {
+            double factor = ev.getDeltaY() > 0 ? 1.1 : 0.9;
+            setZoomFactor(getZoomFactor() * factor);
+        });
+
+        // Klicks
         canvas.setOnMouseClicked(event -> {
             double mx = event.getX();
             double my = event.getY();
-            log.info("CLICK canvas: {}, {}", mx, my); // Muss das so geloggt werden ??
+            System.out.println("CLICK canvas: " + mx + "," + my);
             handleClick(mx, my);
+        });
+
+        // Drag zum Panning
+        canvasContainer.setOnMousePressed(e -> {
+            dragStartX = e.getX();
+            dragStartY = e.getY();
+            panStartX = panX;
+            panStartY = panY;
+        });
+
+        canvasContainer.setOnMouseDragged(e -> {
+            System.out.println("DRAG " + e.getX() + "," + e.getY());  // Test
+            double dx = e.getX() - dragStartX;
+            double dy = e.getY() - dragStartY;
+            panX = panStartX + dx;
+            panY = panStartY + dy;
+            drawNetworkOnce();
+            redraw(null);
         });
     }
 
@@ -149,10 +175,7 @@ public class SimulationPanel {
         return canvas;
     }
 
-    /**
-     * Loads the static SUMO net file and extracts lane shapes
-     * as polylines for drawing the road network.
-     */
+    // Net laden
     public void loadNetFile(String netFilePath) {
         try {
             File f = new File(netFilePath);
@@ -170,7 +193,6 @@ public class SimulationPanel {
         try {
             netPolylines.clear();
             laneShapes.clear();
-
             netMinX = Double.POSITIVE_INFINITY;
             netMinY = Double.POSITIVE_INFINITY;
             netMaxX = Double.NEGATIVE_INFINITY;
@@ -184,7 +206,6 @@ public class SimulationPanel {
                 if (laneShape == null || laneShape.isEmpty()) {
                     continue;
                 }
-
                 String[] points = laneShape.split("\\s+");
                 List<Point2D> poly = new ArrayList<>();
                 for (String p : points) {
@@ -206,140 +227,122 @@ public class SimulationPanel {
         }
     }
 
+    // Redraw mit Zoom + Panning
     public void redraw(List<SimVehicle> vehicles) {
         if (vehicles == null) {
             vehicles = viewModel.getVehicles();
         }
-        drawSimulation(vehicles);
+
+        GraphicsContext gc = canvas.getGraphicsContext2D();
+        gc.setTransform(1, 0, 0, 1, 0, 0);
+        gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+
+        gc.save();
+        gc.scale(zoomFactor, zoomFactor); // Zoom
+
+        drawSimulation(vehicles, gc);
+
+        gc.restore();
     }
 
-    private void drawSimulation(List<SimVehicle> vehicles) {
-        try {
-            GraphicsContext gc = canvas.getGraphicsContext2D();
-            gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+    private void drawSimulation(List<SimVehicle> vehicles, GraphicsContext gc) {
+        drawVehicles.clear();
+        drawSignals.clear();
 
-            drawVehicles.clear();
-            drawSignals.clear();
+        int vehicleCount = vehicles != null ? vehicles.size() : 0;
+        hudLabel.setText("🚗 " + vehicleCount + " Vehicles found on Map");
 
-            int vehicleCount = vehicles != null ? vehicles.size() : 0;
-            hudLabel.setText("🚗 " + vehicleCount + " Vehicles found on Map");
+        Map<String, java.awt.Color> laneIdToColor =
+                SimulationGUI.getGUI().getLaneIdToColor();
+        double signalSize = 6.0;
 
-            // Lane-Ampeln zeichnen
-            Map<String, java.awt.Color> laneIdToColor =
-                    SimulationGUI.getGUI().getLaneIdToColor();
-            double signalSize = 6.0;
+        // Signale
+        if (laneIdToColor != null) {
+            for (LaneShape laneShape : laneShapes) {
+                java.awt.Color awtCol = laneIdToColor.get(laneShape.laneId);
+                if (awtCol == null) continue;
 
-            if (laneIdToColor != null) {
-                for (LaneShape laneShape : laneShapes) {
-                    java.awt.Color awtCol =
-                            laneIdToColor.get(laneShape.laneId);
-                    if (awtCol == null) continue;
+                Color fxCol = Color.color(
+                        awtCol.getRed() / 255.0,
+                        awtCol.getGreen() / 255.0,
+                        awtCol.getBlue() / 255.0
+                );
+                List<Point2D> poly = laneShape.poly;
+                if (poly.isEmpty()) continue;
 
-                    Color fxCol = Color.color(
-                            awtCol.getRed() / 255.0,
-                            awtCol.getGreen() / 255.0,
-                            awtCol.getBlue() / 255.0
-                    );
+                Point2D end = poly.get(poly.size() - 1);
+                Point2D mapped = mapToCanvas(end.getX(), end.getY());
 
-                    List<Point2D> poly = laneShape.poly;
-                    if (poly.isEmpty()) continue;
+                double x = mapped.getX() - signalSize / 2;
+                double y = mapped.getY() - signalSize / 2;
 
-                    Point2D end = poly.get(poly.size() - 1);
-                    Point2D mapped =
-                            mapToCanvas(end.getX(), end.getY());
+                gc.setFill(fxCol);
+                gc.fillRect(x, y, signalSize, signalSize);
 
-                    double x = mapped.getX() - signalSize / 2;
-                    double y = mapped.getY() - signalSize / 2;
+                DrawableSignal ds = new DrawableSignal();
+                ds.laneId = laneShape.laneId;
+                ds.x = x;
+                ds.y = y;
+                ds.w = signalSize;
+                ds.h = signalSize;
+                drawSignals.add(ds);
+            }
+        }
 
-                    gc.setFill(fxCol);
-                    gc.fillRect(x, y, signalSize, signalSize);
+        // Fahrzeuge
+        if (vehicles != null) {
+            for (SimVehicle vehicle : vehicles) {
+                try {
+                    TraCIColor c = vehicle.getColor();
+                    double r = c.getR(), g = c.getG(), b = c.getB();
+                    if (r > 1 || g > 1 || b > 1) { r /= 255; g /= 255; b /= 255; }
+                    Color fxColor = new Color(r, g, b, 1.0);
+                    gc.setFill(fxColor);
 
-                    DrawableSignal ds = new DrawableSignal();
-                    ds.laneId = laneShape.laneId;
-                    ds.x = x;
-                    ds.y = y;
-                    ds.w = signalSize;
-                    ds.h = signalSize;
-                    drawSignals.add(ds);
+                    double length = vehicle.getLength();
+                    double width  = vehicle.getWidth();
+                    double angle  = vehicle.getAngle();
+                    if (length <= 0) length = 4.5;
+                    if (width  <= 0) width  = 1.8;
+
+                    Point2D p0 = mapToCanvas(vehicle.getX(),     vehicle.getY());
+                    Point2D p1 = mapToCanvas(vehicle.getX() + 1, vehicle.getY());
+                    double scale = p1.getX() - p0.getX();
+                    double drawLength = length * scale;
+                    double drawWidth  = width  * scale;
+
+                    gc.save();
+                    gc.translate(p0.getX(), p0.getY());
+                    gc.rotate(-(angle - 90));
+                    gc.fillRect(-drawLength / 2, -drawWidth / 2, drawLength, drawWidth);
+                    gc.restore();
+
+                    DrawableVehicle dv = new DrawableVehicle();
+                    dv.veh = vehicle;
+                    dv.x = p0.getX() - drawLength / 2;
+                    dv.y = p0.getY() - drawWidth / 2;
+                    dv.w = drawLength;
+                    dv.h = drawWidth;
+                    drawVehicles.add(dv);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
                 }
             }
-
-            // Fahrzeuge zeichnen
-            if (vehicles != null) {
-                for (SimVehicle vehicle : vehicles) {
-                    try {
-                        TraCIColor c = vehicle.getColor();
-                        double r = c.getR();
-                        double g = c.getG();
-                        double b = c.getB();
-
-                        if (r > 1.0 || g > 1.0 || b > 1.0) {
-                            r /= 255.0;
-                            g /= 255.0;
-                            b /= 255.0;
-                        }
-
-                        Color fxColor = new Color(r, g, b, 1.0);
-                        gc.setFill(fxColor);
-
-                        double length = vehicle.getLength();
-                        double width = vehicle.getWidth();
-                        double angle = vehicle.getAngle();
-
-                        if (length <= 0) length = 4.5;
-                        if (width <= 0) width = 1.8;
-
-                        Point2D p0 =
-                                mapToCanvas(vehicle.getX(), vehicle.getY());
-                        Point2D p1 =
-                                mapToCanvas(vehicle.getX() + 1, vehicle.getY());
-
-                        double scale = p1.getX() - p0.getX();
-                        double drawLength = length * scale;
-                        double drawWidth = width * scale;
-
-                        gc.save();
-                        gc.translate(p0.getX(), p0.getY());
-                        gc.rotate(-(angle - 90));
-                        gc.fillRect(
-                                -drawLength / 2,
-                                -drawWidth / 2,
-                                drawLength,
-                                drawWidth
-                        );
-                        gc.restore();
-
-                        DrawableVehicle dv = new DrawableVehicle();
-                        dv.veh = vehicle;
-                        dv.x = p0.getX() - drawLength / 2;
-                        dv.y = p0.getY() - drawWidth / 2;
-                        dv.w = drawLength;
-                        dv.h = drawWidth;
-                        drawVehicles.add(dv);
-
-                    } catch (Exception ex) {
-                        ex.printStackTrace();
-                    }
-                }
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
-    /**
-     * Zeichnet das Netz einmalig auf das Hintergrund-Canvas.
-     */
+    // Netz einmalig auf Hintergrund-Canvas
     private void drawNetworkOnce() {
         try {
-            GraphicsContext gc =
-                    backgroundCanvas.getGraphicsContext2D();
-            gc.clearRect(
-                    0, 0,
+            GraphicsContext gc = backgroundCanvas.getGraphicsContext2D();
+
+            gc.setTransform(1, 0, 0, 1, 0, 0);
+            gc.clearRect(0, 0,
                     backgroundCanvas.getWidth(),
-                    backgroundCanvas.getHeight()
-            );
+                    backgroundCanvas.getHeight());
+
+            gc.save();
+            gc.scale(zoomFactor, zoomFactor); // Zoom
 
             if (!netPolylines.isEmpty()
                     && netMaxX > netMinX
@@ -355,50 +358,48 @@ public class SimulationPanel {
 
                     for (int i = 0; i < n; i++) {
                         Point2D p = poly.get(i);
-                        Point2D mapped =
-                                mapToCanvas(p.getX(), p.getY());
+                        Point2D mapped = mapToCanvas(p.getX(), p.getY());
                         xs[i] = mapped.getX();
                         ys[i] = mapped.getY();
                     }
                     gc.strokePolyline(xs, ys, n);
                 }
             }
+
+            gc.restore();
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    /**
-     * Maps world (SUMO) coordinates to canvas coordinates.
-     */
-    private Point2D mapToCanvas(double worldX, double worldY) {
-        double cw = canvas.getWidth();
-        double ch = canvas.getHeight();
+    // Welt- in Canvas-Koordinaten
+    private Point2D mapToCanvas(double x, double y) {
+        double w = canvas.getWidth();
+        double h = canvas.getHeight();
 
-        double drawingWidth = netMaxX - netMinX;
-        double drawingHeight = netMaxY - netMinY;
+        double padding = 40.0;
 
-        if (drawingWidth <= 0 || drawingHeight <= 0) {
-            return new Point2D(0, 0);
-        }
+        double usableW = Math.max(1, w - 2 * padding);
+        double usableH = Math.max(1, h - 2 * padding);
 
-        double scale = (ch / drawingHeight) * 0.95;
+        double worldWidth  = netMaxX - netMinX;
+        double worldHeight = netMaxY - netMinY;
 
-        double drawWidth = drawingWidth * scale;
-        double drawHeight = drawingHeight * scale;
+        double scale = Math.min(usableW / worldWidth, usableH / worldHeight);
 
-        double offsetX = (cw - drawWidth) / 2.0;
-        double offsetY = (ch - drawHeight) / 2.0;
+        double offsetX = padding + (usableW - worldWidth  * scale) / 2.0;
+        double offsetY = padding + (usableH - worldHeight * scale) / 2.0;
 
-        double x = (worldX - netMinX) * scale + offsetX;
-        double y = (netMaxY - worldY) * scale + offsetY;
+        double cx = offsetX + (x - netMinX) * scale;
+        double cy = h - (offsetY + (y - netMinY) * scale);
+        cx += panX;
+        cy += panY;
 
-        return new Point2D(x, y);
+        return new Point2D(cx, cy);
     }
 
     // Klick-Logik
     private void handleClick(double mx, double my) {
-        // zuerst Fahrzeuge …
         for (int i = drawVehicles.size() - 1; i >= 0; i--) {
             DrawableVehicle dv = drawVehicles.get(i);
             if (mx >= dv.x && mx <= dv.x + dv.w &&
@@ -409,7 +410,6 @@ public class SimulationPanel {
             }
         }
 
-        // dann Lane-Signale
         for (int i = drawSignals.size() - 1; i >= 0; i--) {
             DrawableSignal ds = drawSignals.get(i);
             if (mx >= ds.x && mx <= ds.x + ds.w &&
@@ -424,7 +424,6 @@ public class SimulationPanel {
                     long currentTick = controller.getCurrentTick();
 
                     String tlsId = tlManager.getTlsIdForLane(ds.laneId);
-                    // Logging JETZT, wo tlsId existiert
                     gui.addLog("Signal clicked on lane: " + ds.laneId + " (tls=" + tlsId + ")");
 
                     if (tlsId != null) {
@@ -438,5 +437,15 @@ public class SimulationPanel {
                 return;
             }
         }
+    }
+
+    public double getZoomFactor() {
+        return zoomFactor;
+    }
+
+    public void setZoomFactor(double zoomFactor) {
+        this.zoomFactor = Math.max(0.3, Math.min(3.0, zoomFactor));
+        drawNetworkOnce();
+        redraw(null);
     }
 }

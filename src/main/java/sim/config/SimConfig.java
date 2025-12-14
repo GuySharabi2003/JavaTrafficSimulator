@@ -40,7 +40,7 @@ public class SimConfig {
     // --- 5. Traffic light control ---
     // Strategie-Name für die Ampelsteuerung, z.B. "adaptive" oder "roundRobin"
     private int userLockTicks = 10;
-    private String tlStrategy = "random";
+    private String tlStrategy = "adaptive";
     private int minGreenTicks = 10;
     private int maxGreenTicks = 40;
     // Wahrscheinlichkeit für zufälligen Phasenwechsel pro Tick zwischen minGreen und maxGreen
