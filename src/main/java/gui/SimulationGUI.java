@@ -9,11 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import javafx.application.Application;
 import javafx.application.Platform;
-<<<<<<< HEAD
-=======
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
->>>>>>> 38ce30d (added Gui scaling, zooming, dragging)
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
