@@ -45,7 +45,6 @@ classDiagram
     class ControlPanel {
         ~startButton$: Button
         ~stepButton$: Button
-        ~pauseButton$: Button
         ~stopButton$: Button
         ~controlBtns$: HBox
         ~statusTextLabel$: Label
@@ -55,10 +54,11 @@ classDiagram
         ~speed100p$: Button
         ~speed50p$: Button
         ~speedField$: TextField
-        ~ApplySpeedBtn$: Button
+        ~applySpeedBtn$: Button
         ~speedBox$: HBox
         ~spacer1$: HBox
         ~spacer2$: HBox
+        ~settingsButton$: Button
         +getRoot() HBox
     }
 
@@ -126,6 +126,7 @@ classDiagram
         ~rnd$: Random
         ~routeId$: String
         ~typeId$: String
+        ~colorAttr$: String
         ~vehicleManager$: VehicleManager
         ~routeManager$: RouteManager
         ~vehId$: String
@@ -300,7 +301,11 @@ classDiagram
         ~closeBox$: HBox
         ~switchButton$: Button
         ~findStreetField$: TextField
+        ~findVehiclesOnStreetBtn$: Button
+        ~findStreetBox$: VBox
         ~findVehicleField$: TextField
+        ~findVehicleBtn$: Button
+        ~findVehicleBox$: VBox
         ~addVehicleBtn$: Button
         ~amountField$: TextField
         ~addVehicleRow$: HBox
@@ -312,17 +317,13 @@ classDiagram
         ~toEdge$: String
         ~amountText$: String
         ~amount$: int
-        ~vehicleParamsLabel$: Label
-        ~speedParamField$: TextField
-        ~colorParamField$: TextField
-        ~routeParamField$: TextField
-        ~paramFields$: VBox
+        ~vehicleParameters$: VBox
         ~vehicleToDelete$: TextField
         ~deleteVehicleButton$: Button
+        ~vehicleDeleteBox$: VBox
         ~filterVehiclesLabel$: Label
-        ~filterMaxSpeedField$: TextField
-        ~filterColorField$: TextField
         ~filterLocationField$: TextField
+        ~filterLocationBtn$: Button
         ~filterFields$: VBox
         ~logsLabel$: Label
         ~logInfo$: VBox
@@ -406,6 +407,7 @@ classDiagram
     }
 
     %% ===== BEZIEHUNGEN =====
+    ControlPanel --> SimConfig : uses
     EdgeManager --> StringVector : uses
     Main --> EdgeManager : uses
     Main --> SimConfig : uses
