@@ -3,21 +3,25 @@ package sim.core;
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
 
-import sim.manager.VehicleManager;
-import sim.manager.TrafficLightManager;
-import sim.manager.StatisticsManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import sim.config.SimConfig;
+import sim.control.InterfaceTrafficLightController;
+import sim.control.RandomTrafficLightController;
+import sim.control.RoundRobinTrafficLightController;
+import sim.control.TrafficLightController;
 import sim.manager.EdgeManager;
 import sim.manager.RouteManager;
-import sim.control.InterfaceTrafficLightController;
-import sim.control.TrafficLightController;
-import sim.control.RoundRobinTrafficLightController;
-import sim.control.RandomTrafficLightController;
-import sim.config.SimConfig;
+import sim.manager.StatisticsManager;
+import sim.manager.TrafficLightManager;
+import sim.manager.VehicleManager;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
  */
 public class SimulationController {
+    private static final Logger log = LoggerFactory.getLogger(SimulationController.class);
 
     private final VehicleManager vehicleManager;
     private final TrafficLightManager trafficLightManager;
@@ -90,8 +94,7 @@ public class SimulationController {
             Simulation.start(cmd);
             running = true;
         } catch (Exception e) {
-            System.err.println("Could not start SUMO (GUI may have been closed or config invalid): "
-                    + e.getMessage());
+            log.error("Could not start SUMO (GUI may have been closed or config invalid): {}", e.getMessage());
             running = false;
             try {
                 Simulation.close();
@@ -111,7 +114,7 @@ public class SimulationController {
             Simulation.step();
             vehicleManager.updateCache();
         } catch (Exception e) {
-            System.err.println("SUMO GUI was closed, stopping simulation: " + e.getMessage());
+            log.error("SUMO GUI was closed, stopping simulation: {}", e.getMessage());
             running = false;
             try {
                 Simulation.close();
@@ -132,7 +135,7 @@ public class SimulationController {
         try {
             Simulation.close();
         } catch (Throwable t) {
-            System.err.println("Simulation.close failed: " + t.getMessage());
+            log.error("Simulation.close failed: {}", t.getMessage());
         } finally {
             running = false;
         }

@@ -4,11 +4,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import sim.config.SimConfig;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 
 public class RandomTrafficLightController implements InterfaceTrafficLightController {
+    private static final Logger log = LoggerFactory.getLogger(RandomTrafficLightController.class);
     
     private final TrafficLightManager trafficLightManager;
     private final VehicleManager vehicleManager;
@@ -63,9 +67,7 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
                         next = (int) (Math.random() * phaseCount);
                     }
 
-                    System.out.println("TLS " + tlsId + " RANDOM switch from "
-                            + current + " to " + next
-                            + " (duration=" + duration + ")");
+                    //log.debug("TLS {} RANDOM switch from {} to {} (duration={})", tlsId, current, next, duration);
 
                     trafficLightManager.setPhase(tlsId, next);
                     currentPhaseIndex.put(tlsId, next);
@@ -73,8 +75,7 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
                 }
             }
         } catch (Exception e) {
-            System.out.println("Error in RandomTrafficLightController update: " + e.getMessage());
-            e.printStackTrace();
+            log.error("Error in RandomTrafficLightController update: {}", e.getMessage(), e);
         }
     }
 }

@@ -8,6 +8,13 @@ import java.util.Map;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
+import org.eclipse.sumo.libtraci.TraCIColor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
@@ -18,10 +25,6 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import org.eclipse.sumo.libtraci.TraCIColor;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 import sim.model.SimVehicle;
 
 /**
@@ -32,6 +35,7 @@ import sim.model.SimVehicle;
  * vehicle snapshots.
  */
 public class SimulationPanel {
+    private static final Logger log = LoggerFactory.getLogger(SimulationPanel.class);
 
     private final SimulationViewModel viewModel;
     private final Canvas canvas;            // Fahrzeuge + Lane-Ampeln
@@ -132,7 +136,7 @@ public class SimulationPanel {
         canvas.setOnMouseClicked(event -> {
             double mx = event.getX();
             double my = event.getY();
-            System.out.println("CLICK canvas: " + mx + "," + my);
+            log.info("CLICK canvas: {}, {}", mx, my); // Muss das so geloggt werden ??
             handleClick(mx, my);
         });
     }

@@ -1,5 +1,8 @@
 package sim.manager;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.Vehicle;
 import org.eclipse.sumo.libtraci.StringVector;
@@ -8,6 +11,7 @@ import org.eclipse.sumo.libtraci.StringVector;
  * Encapsulates routing functions over TraCI (Simulation.findRoute).
  */
 public class RouteManager {
+    private static final Logger log = LoggerFactory.getLogger(RouteManager.class);
 
     /**
      * Calculates a route between two edges and assigns it to an existing vehicle.
@@ -30,7 +34,7 @@ public class RouteManager {
         var edges = result.getEdges();
 
         if (edges == null || edges.isEmpty()) {
-            System.err.println("No route from " + fromEdge + " to " + toEdge + " found.");
+            log.error("No route from {} to {} found.", fromEdge, toEdge);
             return false;
         }
 
@@ -76,7 +80,7 @@ public class RouteManager {
                                          String vType) throws Exception {
         var segment = findRoute(fromEdge, toEdge, vType);
         if (segment.isEmpty()) {
-            System.err.println("No route segment from " + fromEdge + " to " + toEdge + " found.");
+            log.error("No route segment from {} to {} found.", fromEdge, toEdge);
             return false;
         }
 
@@ -84,7 +88,7 @@ public class RouteManager {
         var current = Vehicle.getRoute(vehId);
         current.addAll(segment);
         Vehicle.setRoute(vehId, current);
-        System.out.println("Appended route for " + vehId + ": " + current);
+        log.info("Appended route for {}: {}", vehId, current);
         return true;
     }
 
@@ -117,10 +121,10 @@ public class RouteManager {
      */
     public void setRoute(String vehId, StringVector edges) throws Exception {
         if (edges == null || edges.isEmpty()) {
-            System.err.println("Attempted to set an empty route for " + vehId);
+            log.error("Attempted to set an empty route for {}", vehId);
             return;
         }
         Vehicle.setRoute(vehId, edges);
-        System.out.println("Route set for " + vehId + ": " + edges);
+        log.info("Route set for {}: {}", vehId, edges);
     }
 }

@@ -3,6 +3,9 @@ package sim.manager;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.StringVector;
 
@@ -15,6 +18,7 @@ import org.eclipse.sumo.libtraci.StringVector;
  * in other parts of the code.
  */
 public class EdgeManager {
+    private static final Logger log = LoggerFactory.getLogger(EdgeManager.class);
 
     /**
      * Cache for the list of normal edges.
@@ -195,11 +199,11 @@ public class EdgeManager {
      */
     public void printEdgeSummary() {
         List<String> edges = getAllNormalEdgesCached();
-        System.out.println("Total normal edges: " + edges.size());
+        log.debug("Total normal edges: {}", edges.size());
         if (!edges.isEmpty()) {
-            System.out.println("Example edges: ");
+            log.debug("Example edges: ");
             for (int i = 0; i < Math.min(10, edges.size()); i++) {
-                System.out.println("  " + edges.get(i));
+                log.debug("  {}", edges.get(i));
             }
         }
     }

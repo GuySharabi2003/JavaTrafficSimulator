@@ -6,11 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 import org.eclipse.sumo.libtraci.StringVector;
-import org.eclipse.sumo.libtraci.TrafficLight;
 import org.eclipse.sumo.libtraci.TraCILogic;
 import org.eclipse.sumo.libtraci.TraCILogicVector;
 import org.eclipse.sumo.libtraci.TraCIPhase;
 import org.eclipse.sumo.libtraci.TraCIPhaseVector;
+import org.eclipse.sumo.libtraci.TrafficLight;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sim.config.SimConfig;
 import sim.manager.TrafficLightManager;
@@ -18,6 +20,7 @@ import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
 public class TrafficLightController implements InterfaceTrafficLightController {
+    private static final Logger log = LoggerFactory.getLogger(TrafficLightController.class);
 
     private final TrafficLightManager tlManager;
     private final VehicleManager vehicleManager;
@@ -74,11 +77,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 int currentQueue = phaseQueues.getOrDefault(current, 0);
 
                 // Debug-Ausgabe pro Tick für diese TLS
-                System.out.println("TLS " + tlsId
-                        + " duration=" + duration
-                        + " current=" + current
-                        + " bestPhase=" + bestPhase
-                        + " queues=" + phaseQueues);
+                log.info("TLS {} duration={} current={} bestPhase={} queues={}", tlsId, duration, current, bestPhase, phaseQueues);
 
                 // 0. Notfall: wenn ein Emergency-Fahrzeug zu einer Phase gehört -> dahin wechseln
                 if (config.isEmergencyPriorityEnabled()
@@ -88,9 +87,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     tlManager.setPhase(tlsId, emergencyPhase);
                     currentPhaseIndex.put(tlsId, emergencyPhase);
                     phaseDurationTicks.put(tlsId, 0);
-                    System.out.println("TLS " + tlsId + " EMERGENCY switch from phase "
-                            + current + " to " + emergencyPhase
-                            + " | queues=" + phaseQueues);
+                    log.info("TLS {} EMERGENCY switch from phase {} to {} | queues={}", tlsId, current, emergencyPhase, phaseQueues);
                     continue;
                 }
 
@@ -105,9 +102,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     tlManager.setPhase(tlsId, forcedPhase);
                     currentPhaseIndex.put(tlsId, forcedPhase);
                     phaseDurationTicks.put(tlsId, 0);
-                    System.out.println("TLS " + tlsId + " MAX-RED switch from phase "
-                            + current + " to " + forcedPhase
-                            + " | queues=" + phaseQueues);
+                    log.info("TLS {} MAX-RED switch from phase {} to {} | queues={}", tlsId, current, forcedPhase, phaseQueues);
                     continue;
                 }
 
@@ -123,9 +118,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                         currentPhaseIndex.put(tlsId, bestPhase);
                         phaseDurationTicks.put(tlsId, 0);
 
-                        System.out.println("TLS " + tlsId + " switched from phase "
-                                + current + " to " + bestPhase
-                                + " | queues=" + phaseQueues);
+                        log.info("TLS {} switched from phase {} to {} | queues={}", tlsId, current, bestPhase, phaseQueues);
                     }
                 }
             }

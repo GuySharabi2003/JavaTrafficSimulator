@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.eclipse.sumo.libtraci.StringVector;
 import org.eclipse.sumo.libtraci.TraCIPosition;
 import org.eclipse.sumo.libtraci.Vehicle;
@@ -24,6 +27,7 @@ import sim.model.SimVehicle;
  * - Live vehicle control (add, remove, speed, routing)
  */
 public class VehicleManager {
+    private static final Logger log = LoggerFactory.getLogger(VehicleManager.class);
     /**
      * Setzt alle unterstützten Attribute für einen Fahrzeugtyp per TraCI, sofern sie in der Map vorhanden sind.
      * @param typeId Fahrzeugtyp-ID
@@ -79,7 +83,7 @@ public class VehicleManager {
             }
             // Weitere Attribute können nach Bedarf ergänzt werden
         } catch (Exception e) {
-            System.err.println("Fehler beim Setzen von Attributen für Typ " + typeId + ": " + e.getMessage());
+            log.error("Fehler beim Setzen von Attributen für Typ {}: {}", typeId, e.getMessage());
         }
     }
 

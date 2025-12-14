@@ -4,13 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import sim.Main;
@@ -22,6 +23,7 @@ import sim.model.SimVehicle;
  * Main JavaFX entry point for the SUMO traffic simulation GUI.
  */
 public class SimulationGUI extends Application {
+    private static final Logger log = LoggerFactory.getLogger(SimulationGUI.class);
 
     private static SimulationGUI gui;
 
@@ -109,7 +111,7 @@ public class SimulationGUI extends Application {
 
     void startSimulationLoop() {
         if (staticController == null) {
-            System.err.println("No controller set - cannot start simulation loop");
+            log.error("No controller set - cannot start simulation loop");
             return;
         }
 
@@ -117,7 +119,7 @@ public class SimulationGUI extends Application {
             try {
                 Main.runSimulationLoop(staticController);
             } catch (Exception e) {
-                System.err.println("Simulation loop error: " + e.getMessage());
+                log.error("Simulation loop error: {}", e.getMessage());
                 e.printStackTrace();
             }
         });
