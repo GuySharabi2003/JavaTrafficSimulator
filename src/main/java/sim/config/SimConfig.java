@@ -292,4 +292,32 @@ public class SimConfig {
 
     public boolean isLogVehicleDetails() { return logVehicleDetails; }
     public void setLogVehicleDetails(boolean v) { this.logVehicleDetails = v; }
+
+    public boolean adjustTickSleepMillis(boolean increase, int amount) {
+        long current = getTickSleepMillis();
+        long newMillis;
+        if (increase) {
+            newMillis = current + amount;
+        } else {
+            newMillis = current - amount;
+        }
+        long minTickSpeed = 100;
+        if (newMillis < minTickSpeed) {
+            setTickSleepMillis(minTickSpeed);
+            return false;
+        }
+        setTickSleepMillis(newMillis);
+        return true;
+    }
+
+    public boolean adjustTickSleepMillisFixed(int newMillis) {
+        int minTickSpeed = 100;
+        if (newMillis < minTickSpeed) {
+            setTickSleepMillis(minTickSpeed);
+            return false;
+        }
+        setTickSleepMillis(newMillis);
+        return true;
+    }
+
 }

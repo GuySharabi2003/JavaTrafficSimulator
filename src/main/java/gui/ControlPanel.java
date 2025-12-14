@@ -80,19 +80,41 @@ public class ControlPanel {
         statusBox.setAlignment(Pos.CENTER);
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
-        Button speed50m = new Button("-50%");
-        Button speed10m = new Button("-10%");
-        Button speed10p = new Button("+10%");
-        Button speed50p = new Button("+50%");
+       
+        Button speed100m = new Button("-100ms");
+        speed100m.getStyleClass().add("speed_button");
+        speed100m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 100);});
+        
+        Button speed50m = new Button("-50ms");
+        speed50m.getStyleClass().add("speed_button");
+        speed50m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 50); });
+        
+        Button speed100p = new Button("+100ms");
+        speed100p.getStyleClass().add("speed_button");
+        speed100p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 100); });
+        
+        Button speed50p = new Button("+50ms");
+        speed50p.getStyleClass().add("speed_button");
+        speed50p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 50);});
+        
         TextField speedField = new TextField();
-        speedField.setPromptText(" Speed %");
+        speedField.setPromptText(" Tickspeed (ms)");
         speedField.getStyleClass().add("speed_field");
         speedField.setPrefWidth(180);
-        speed50m.getStyleClass().add("speed_button");
-        speed10m.getStyleClass().add("speed_button");
-        speed10p.getStyleClass().add("speed_button");
-        speed50p.getStyleClass().add("speed_button");
-        HBox speedBox = new HBox(8, speed50m, speed10m, speedField, speed10p, speed50p);
+
+        Button ApplySpeedBtn = new Button("Apply");
+        ApplySpeedBtn.getStyleClass().add("speed_button");
+        ApplySpeedBtn.setOnAction(e -> {
+            String text = speedField.getText();
+            try {
+                int ms = Integer.parseInt(text);
+                viewModel.setSimulationSpeedFixed(ms);
+            } catch (NumberFormatException ex) {
+                viewModel.log("Invalid tickspeed value: " + text);
+            }
+        });
+
+        HBox speedBox = new HBox(8, speed50m, speed100m, speedField, ApplySpeedBtn, speed100p, speed50p);
         speedBox.setAlignment(Pos.CENTER);
 
         HBox spacer1 = new HBox();

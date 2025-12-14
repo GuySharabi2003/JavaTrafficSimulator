@@ -3,6 +3,7 @@ package gui;
 import java.util.ArrayList;
 import java.util.List;
 
+import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
@@ -80,6 +81,30 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     @Override
     public void log(String message) {
         SimulationGUI.getGUI().addLog(message);
+    }
+
+    @Override
+    public void setSimulationSpeed(boolean increase, int ms) {
+        SimConfig config = SimulationGUI.getConfig();
+        boolean success =config.adjustTickSleepMillis(increase, ms);
+        if (!success) {
+            log("Tickspeed cant be set lower than 100ms.");
+        }
+        else {
+            log("Tickspeed was increased by " + ms + " ms.");
+        }
+    }
+
+    @Override
+    public void setSimulationSpeedFixed(int ms) {
+        SimConfig config = SimulationGUI.getConfig();
+        boolean success = config.adjustTickSleepMillisFixed(ms);
+        if (!success) {
+            log("Tickspeed cant be set lower than 100ms.");
+        }
+        else{
+            log("Tickspeed was set to " + ms + " ms.");
+        }
     }
 
     @Override

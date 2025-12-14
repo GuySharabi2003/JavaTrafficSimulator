@@ -1,6 +1,7 @@
 package gui;
 
 import java.util.List;
+
 import sim.model.SimVehicle;
 
 /**
@@ -51,6 +52,23 @@ public interface SimulationViewModel {
      * @param message human readable message to be logged
      */
     void log(String message);
+
+    /**
+     * Adjusts the simulation speed by changing the tick sleep.
+     *
+     * @param increase true to increase speed (decrease sleep), false to decrease speed (increase sleep)
+     * @param ms   amount in milliseconds to adjust the sleep duration
+     */
+    void setSimulationSpeed(boolean increase, int ms);
+
+
+    /**
+     * Sets a fixed simulation tick sleep.
+     *
+     * @param ms sleep duration in milliseconds
+     */
+    void setSimulationSpeedFixed(int ms);
+
 
     /**
      * Updates the GUI status label with the given text.
