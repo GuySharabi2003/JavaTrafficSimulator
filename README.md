@@ -7,6 +7,37 @@ This project demonstrates controlling [SUMO](https://www.eclipse.dev/sumo/) (Sim
 
 Additional helper scripts are included for generating random vehicles and for automatically creating a UML class diagram from the Java codebase.
 
+## Team
+- Scrum Master: André Pacholak
+- Backend(TraCI-Integration, Manager-Classes, Simulation-Loop): Daniel Nowotny, André Pacholak
+- Frontend-Design(JavaFX-GUI, Figma → JavaFX, Styling): Kai Tobias, Guy Sharabi,André Pacholak
+- Testing/Documentation: Guy Sharabi, Kai Tobias, Daniel Nowotny
+- Python Helper Modules: Daniel Nowotny
+
+
+
+## Milestone 2 Features   
+
+
+| Feature / Task                                              | Description                                                                                                                                                                                                                                      | Estimated Time | Milestone  2 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ----------- |
+| Vehicle snapshot model (SimVehicle)                         | Review and the immutable vehicle snapshot class, including all base attributes (position, speed, IDs) and extended statistics fields (waiting time, emissions, fuel/electricity consumption). Add JavaDoc and small refactorings where needed. | 4–5 h          | Milestone 2 |
+| Vehicle statistics & metrics design                         | Define which per-vehicle metrics are relevant for analysis (e.g., average speed, total waiting time, emissions per route/type) and document the formulas and units in a short design document.                                                   | 4–5 h          | Milestone 2 |
+| Statistics manager core (StatisticsManager)                 | Extend the statistics manager to compute global KPIs (current time, number of vehicles, average speed) and prepare hooks for further metrics (e.g., total emissions, average delay per vehicle type). Add tests for basic cases.                 | 5–6 h          | Milestone 2 |
+| Advanced statistics & reporting                             | Implement additional statistics aggregation (time series buffers, min/max/percentiles) and simple export functions (e.g., CSV or console output for plots in external tools).                                                                    | 5–6 h          | Milestone 2 |
+| Traffic light model & manager review                        | Review and refine the traffic light manager and model classes, ensuring that all TLS IDs, phases, and ticks are consistently managed and exposed via a clean API for the controllers and GUI.                                                    | 5–6 h          | Milestone 2 |
+| Random TLS controller implementation                        | Finalize and clean up the random traffic light controller: maintain per-TLS phase duration state, respect min/max green time, user locks, and forced phases; add logging for debugging behaviour at junctions.                                   | 6–7 h          | Milestone 2 |
+| Adaptive TLS controller logic                               | Implement and fine-tune the adaptive traffic light controller: queue computation per phase, emergency vehicle detection, hysteresis rules, and max-red protection. Add configuration parameters and documentation.                               | 8–10 h         | Milestone 2 |
+| TLS controller configuration & switching                    | Add configuration options (e.g., in config file or dialog) to choose between random, round-robin, and adaptive controllers at startup, and allow switching in code via a clean interface.                                                        | 4–5 h          | Milestone 2 |
+| JavaFX main window (SimulationGUI)                          | Polish the JavaFX entry point: proper screen sizing, stylesheet loading, lifecycle handling, and wiring of SimulationController and TrafficLightManager. Ensure clean startup/shutdown and error handling.                                       | 7–8 h          | Milestone 2 |
+| Simulation frame & panels integration                       | Integrate SimulationFrame, SimulationPanel, and ControlPanel with the controller and view model so that simulation state, traffic lights, and vehicles are drawn and updated correctly.                                                          | 8–10 h         | Milestone 2 |
+| ViewModel logic (SimulationViewModel + default)             | Implement or refine the view model logic to expose observable properties for the GUI (status, selected controller, statistics, TLS states) and connect it to the controller and managers.                                                        | 5–6 h          | Milestone 2 |
+| Simulation control dialog (SimConfigDialog)                 | Extend the configuration dialog for simulation parameters (time step, controller selection, random seed, statistics toggles) and ensure it writes values back into SimConfig.                                                                    | 6–7 h          | Milestone 2 |
+| Route and vehicle generation (RouteManager, RandomVehicles) | Refine route and vehicle generation logic so that test scenarios for different controller strategies can be produced; add parameters for vehicle mix, spawn rates, and route sets.                                                               | 7–9 h          | Milestone 2 |
+| Main class integration (Main.java)                          | Integrate controller selection, configuration loading, GUI startup, and simulation loop start/stop logic into the main entry point. Add command-line argument handling if required.                                                              | 5–6 h          | Milestone 2 |
+| Documentation & UML update                                  | Update the existing UML class diagram and create an overview diagram of the new managers, controllers, and GUI components. Add a short markdown description of main flows (simulation loop, GUI updates).                                        | 6–8 h          | Milestone 2 |
+| Milestone 2 project report                                  | Write a detailed report describing architecture, implemented controllers, GUI features, and evaluation setup (how you will measure performance or compare controllers).                                                                          | 6–8 h          | Milestone 2 |
+
 ## Technology Stack
 
 - **Java 17** (console application, no GUI framework yet)
