@@ -7,6 +7,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import sim.config.SimConfig;
 
 /**
  * Bottom control bar with buttons for controlling the simulation
@@ -57,7 +58,7 @@ public class ControlPanel {
             // eigentliche Simulationsschleife starten
             SimulationGUI gui = SimulationGUI.getGUI();
             if (gui != null) {
-                gui.startSimulationLoop();            // ruft Main.runSimulationLoop(staticController) auf[file:2]
+                gui.startSimulationLoop(); // ruft Main.runSimulationLoop(staticController) auf
             }
         });
 
@@ -75,7 +76,6 @@ public class ControlPanel {
         stopButton.setMinWidth(140);
         stopButton.setOnAction(e -> viewModel.stopSimulation());
 
-
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);
 
@@ -89,38 +89,36 @@ public class ControlPanel {
         statusBox.setAlignment(Pos.CENTER);
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
-       
         Button speed100m = new Button("-100ms");
         speed100m.getStyleClass().add("speed_button");
         speed100m.setMinWidth(90);
+        speed100m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 100); });
 
-        speed100m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 100);});
-        
         Button speed50m = new Button("-50ms");
         speed50m.getStyleClass().add("speed_button");
         speed50m.setMinWidth(90);
         speed50m.setOnAction(e -> { viewModel.setSimulationSpeed(false, 50); });
-        
+
         Button speed100p = new Button("+100ms");
         speed100p.getStyleClass().add("speed_button");
         speed100p.setMinWidth(90);
         speed100p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 100); });
-        
+
         Button speed50p = new Button("+50ms");
         speed50p.getStyleClass().add("speed_button");
         speed50p.setMinWidth(90);
-        speed50p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 50);});
-        
+        speed50p.setOnAction(e -> { viewModel.setSimulationSpeed(true, 50); });
+
         TextField speedField = new TextField();
         speedField.setPromptText(" Tickspeed (ms)");
         speedField.getStyleClass().add("speed_field");
         speedField.setMinWidth(140);
         speedField.setPrefWidth(180);
 
-        Button ApplySpeedBtn = new Button("Apply");
-        ApplySpeedBtn.getStyleClass().add("speed_button");
-        ApplySpeedBtn.setMinWidth(90);
-        ApplySpeedBtn.setOnAction(e -> {
+        Button applySpeedBtn = new Button("Apply");
+        applySpeedBtn.getStyleClass().add("speed_button");
+        applySpeedBtn.setMinWidth(90);
+        applySpeedBtn.setOnAction(e -> {
             String text = speedField.getText();
             try {
                 int ms = Integer.parseInt(text);
@@ -130,7 +128,7 @@ public class ControlPanel {
             }
         });
 
-        HBox speedBox = new HBox(8, speed50m, speed100m, speedField, ApplySpeedBtn, speed100p, speed50p);
+        HBox speedBox = new HBox(8, speed50m, speed100m, speedField, applySpeedBtn, speed100p, speed50p);
         speedBox.setAlignment(Pos.CENTER);
 
         HBox spacer1 = new HBox();
@@ -138,6 +136,24 @@ public class ControlPanel {
         HBox.setHgrow(spacer1, Priority.ALWAYS);
         HBox.setHgrow(spacer2, Priority.ALWAYS);
 
-        root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, spacer2);
+        // NEU: Einstellungs-Button für SimConfig
+        Button settingsButton = new Button("Settings");
+        settingsButton.getStyleClass().add("speed_button");
+        settingsButton.setMinWidth(120);
+        settingsButton.setOnAction(e -> {
+            SimConfig config = SimulationGUI.getConfig();
+            if (config == null) {
+                viewModel.log("No SimConfig available.");
+                return;
+            }
+            if (root.getScene() == null) {
+                return;
+            }
+            javafx.stage.Window owner = root.getScene().getWindow();
+            SimConfigDialog dialog = new SimConfigDialog(owner, config);
+            dialog.showAndWait();
+        });
+
+        root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, settingsButton, spacer2);
     }
 }

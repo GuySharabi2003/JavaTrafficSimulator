@@ -47,10 +47,12 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         running = true;
         // sicherstellen, dass nicht pausiert
         controller.setPaused(false);
+
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
             gui.startSimulationLoop();
         }
+
         updateStatus("Running");
         log("▶️ Simulation started");
     }
@@ -76,6 +78,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         running = false;
         controller.setPaused(false);
         controller.stop();
+
         updateStatus("Stopped");
         log("⏹️ Simulation stopped");
     }
@@ -85,7 +88,6 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         // Toggle Pause-Zustand im Controller
         boolean newPaused = !controller.isPaused();
         controller.setPaused(newPaused);
-
         if (newPaused) {
             running = false;
             updateStatus("Paused");
@@ -113,11 +115,10 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     @Override
     public void setSimulationSpeed(boolean increase, int ms) {
         SimConfig config = SimulationGUI.getConfig();
-        boolean success =config.adjustTickSleepMillis(increase, ms);
+        boolean success = config.adjustTickSleepMillis(increase, ms);
         if (!success) {
             log("Tickspeed cant be set lower than 100ms.");
-        }
-        else {
+        } else {
             log("Tickspeed was increased by " + ms + " ms.");
         }
     }
@@ -128,8 +129,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         boolean success = config.adjustTickSleepMillisFixed(ms);
         if (!success) {
             log("Tickspeed cant be set lower than 100ms.");
-        }
-        else{
+        } else {
             log("Tickspeed was set to " + ms + " ms.");
         }
     }
