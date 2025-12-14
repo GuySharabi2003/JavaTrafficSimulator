@@ -19,6 +19,7 @@ import sim.manager.VehicleManager;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
+ * It owns all managers, controls the simulation steps and calls the traffic light strategy.
  */
 public class SimulationController {
     private static final Logger log = LoggerFactory.getLogger(SimulationController.class);
@@ -33,10 +34,13 @@ public class SimulationController {
     private boolean running = false;
     private volatile boolean paused = false;
 
-
     // Global tick counter for the simulation
     private long currentTick = 0;
 
+    /**
+     * Creates a SimulationController with default managers and a default config.
+     * This constructor does not set up a traffic light controller strategy.
+     */
     public SimulationController() {
         this.vehicleManager = new VehicleManager();
         this.trafficLightManager = new TrafficLightManager(new SimConfig());
@@ -46,6 +50,14 @@ public class SimulationController {
         this.tlController = null;
     }
 
+    /**
+     * Creates a SimulationController with given managers and configuration.
+     * It also selects a traffic light controller strategy based on the config. 
+     *
+     * @param tlManager       Manager for traffic lights.
+     * @param vehicleManager  Manager for vehicles.
+     * @param config          Global simulation configuration.
+     */
     public SimulationController(TrafficLightManager tlManager,
                                 VehicleManager vehicleManager,
                                 SimConfig config) {
@@ -75,41 +87,75 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Returns the vehicle manager used by this controller.
+     *
+     * @return VehicleManager instance.
+     */
     public VehicleManager getVehicleManager() {
         return vehicleManager;
     }
 
+    /**
+     * Returns the traffic light manager.
+     *
+     * @return TrafficLightManager instance.
+     */
     public TrafficLightManager getTrafficLightManager() {
         return trafficLightManager;
     }
 
+    /**
+     * Returns the statistics manager.
+     *
+     * @return StatisticsManager instance.
+     */
     public StatisticsManager getStatisticsManager() {
         return statisticsManager;
     }
 
+    /**
+     * Returns the edge manager that handles network edges.
+     *
+     * @return EdgeManager instance.
+     */
     public EdgeManager getEdgeManager() {
         return edgeManager;
     }
 
+    /**
+     * Returns the route manager.
+     *
+     * @return RouteManager instance.
+     */
     public RouteManager getRouteManager() {
         return routeManager;
     }
 
+    /**
+     * Returns the active traffic light controller strategy.
+     *
+     * @return InterfaceTrafficLightController or null if no strategy is active.
+     */
     public InterfaceTrafficLightController getTlController() {
         return tlController;
     }
 
     /**
      * Returns the current global tick counter.
+     * This counter is increased after each successful Simulation.step() call.
      *
-     * @return current tick
+     * @return Current simulation tick.
      */
     public long getCurrentTick() {
         return currentTick;
     }
 
     /**
-     * Start SUMO via libtraci.
+     * Starts SUMO via libtraci with the given command line arguments.
+     * If startup fails, the simulation is marked as not running and the connection is closed.
+     *
+     * @param cmd Command line arguments for SUMO passed as a StringVector.
      */
     public void start(StringVector cmd) {
         try {
@@ -125,13 +171,14 @@ public class SimulationController {
     }
 
     /**
-     * Advance simulation by one step.
+     * Advances the simulation by one step.
+     * This updates the tick counter, refreshes vehicle caches and calls the traffic light controller. 
      */
     public void step() {
         if (!running) {
             return;
         }
-        // Pause: Backend macht nichts
+        // Pause: backend does nothing while paused
         if (paused) {
             return;
         }
@@ -155,7 +202,8 @@ public class SimulationController {
     }
 
     /**
-     * Stop simulation and close TraCI connection.
+     * Stops the simulation and closes the TraCI connection.
+     * After this call, the controller is no longer running.
      */
     public void stop() {
         if (!running) return;
@@ -168,17 +216,40 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Returns whether the simulation is currently running.
+     *
+     * @return true if running, false otherwise.
+     */
     public boolean isRunning() {
         return running;
     }
 
+    /**
+     * Returns the current simulation time from SUMO.
+     *
+     * @return Simulation time in seconds.
+     * @throws Exception if the SUMO simulation is not available.
+     */
     public double getSimTime() throws Exception {
         return Simulation.getTime();
     }
+
+    /**
+     * Sets the paused flag.
+     * When paused is true, calls to step() do not advance the SUMO simulation.
+     *
+     * @param paused true to pause the simulation, false to resume.
+     */
     public void setPaused(boolean paused) {
         this.paused = paused;
     }
 
+    /**
+     * Returns whether the simulation is paused.
+     *
+     * @return true if paused, false otherwise.
+     */
     public boolean isPaused() {
         return paused;
     }
