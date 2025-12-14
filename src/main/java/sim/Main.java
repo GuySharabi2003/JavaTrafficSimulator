@@ -70,9 +70,9 @@ public class Main {
             SimulationGUI.setController(controller);
             SimulationGUI.setConfig(config);
             javafx.application.Application.launch(SimulationGUI.class, args);
-            
+
             // Simulation loop runs in GUI's background thread
-            System.out.println("GUI closed, stopping simulation.");
+            log.info("GUI closed, stopping simulation.");
 
         } catch (Throwable t) {
             log.error("Simulation terminated: " + t.getMessage(), t);
