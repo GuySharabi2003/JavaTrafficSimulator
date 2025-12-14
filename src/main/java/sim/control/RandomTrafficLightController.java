@@ -13,7 +13,7 @@ import sim.manager.VehicleManager;
 
 public class RandomTrafficLightController implements InterfaceTrafficLightController {
     private static final Logger log = LoggerFactory.getLogger(RandomTrafficLightController.class);
-    
+
     private final TrafficLightManager trafficLightManager;
     private final VehicleManager vehicleManager;
     private final SimConfig config;
@@ -34,20 +34,38 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
         try {
             List<String> tlsIds = trafficLightManager.getAllTrafficLights();
 
+            // Aktuellen Tick holen (z.B. über StatisticsManager oder SimulationController)
+            long currentTick = trafficLightManager.getCurrentTick();
+
             for (String tlsId : tlsIds) {
                 int phaseCount = trafficLightManager.getPhaseCount(tlsId);
                 if (phaseCount <= 0) continue;
+
+                // 1) User-Lock: wenn gerade vom Benutzer gesetzt, erstmal nichts machen
+                if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
+                    int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
+                    phaseDurationTicks.put(tlsId, duration);
+                    continue;
+                }
+
+                // 2) User-forced Phase übernehmen (falls vorhanden)
+                Integer forced = trafficLightManager.pollForcedPhase(tlsId);
+                if (forced != null) {
+                    currentPhaseIndex.put(tlsId, forced);
+                    phaseDurationTicks.put(tlsId, 0);
+                    continue;
+                }
 
                 int current = currentPhaseIndex.getOrDefault(tlsId, 0);
                 int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                 phaseDurationTicks.put(tlsId, duration);
 
-                // 1. Mindestgrün einhalten
+                // 3) Mindestgrün einhalten
                 if (duration < config.getMinGreenTicks()) {
                     continue;
                 }
 
-                // 2. Entscheiden, ob wir JETZT wechseln sollen
+                // 4) Entscheiden, ob wir JETZT wechseln sollen
                 boolean shouldSwitch = false;
 
                 if (duration >= config.getMaxGreenTicks()) {
@@ -61,6 +79,7 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
                     }
                 }
 
+                // 5) Zufällig auf eine andere Phase wechseln
                 if (shouldSwitch && phaseCount > 1) {
                     int next = current;
                     while (next == current) {

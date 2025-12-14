@@ -81,6 +81,15 @@
     -fx-padding: 11;
 }
 
+.sidebar_scroll {
+    -fx-background-color: -bg-sidebar;
+    -fx-background: -bg-sidebar;
+}
+
+.sidebar_scroll .viewport {
+    -fx-background-color: -bg-sidebar;
+}
+
 .close_button {
     -fx-background-color: transparent;
     -fx-text-fill: -gray-muted;

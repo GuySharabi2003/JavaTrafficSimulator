@@ -31,10 +31,15 @@ public class SimulationController {
     private final InterfaceTrafficLightController tlController;
 
     private boolean running = false;
+    private volatile boolean paused = false;
+
+
+    // Global tick counter for the simulation
+    private long currentTick = 0;
 
     public SimulationController() {
         this.vehicleManager = new VehicleManager();
-        this.trafficLightManager = new TrafficLightManager();
+        this.trafficLightManager = new TrafficLightManager(new SimConfig());
         this.statisticsManager = new StatisticsManager(this.vehicleManager);
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
@@ -51,14 +56,22 @@ public class SimulationController {
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
 
-        // Auswahl der Variante über Config
+        // Choose traffic light strategy based on config
         String strategy = config.getTlStrategy();
-        if ("roundRobin".equalsIgnoreCase(strategy)) {
-            this.tlController = new RoundRobinTrafficLightController(tlManager, vehicleManager, config);
+        System.out.println("TL strategy = " + config.getTlStrategy());
+
+        if ("off".equalsIgnoreCase(strategy)) {
+            // Manual mode: no automatic traffic light controller
+            this.tlController = null;
+        } else if ("roundRobin".equalsIgnoreCase(strategy)) {
+            this.tlController =
+                    new RoundRobinTrafficLightController(tlManager, vehicleManager, config);
         } else if ("random".equalsIgnoreCase(strategy)) {
-            this.tlController = new RandomTrafficLightController(tlManager, vehicleManager, config);
+            this.tlController =
+                    new RandomTrafficLightController(tlManager, vehicleManager, config);
         } else { // "adaptive" or unknown -> default: adaptive controller
-            this.tlController = new TrafficLightController(tlManager, vehicleManager, config);
+            this.tlController =
+                    new TrafficLightController(tlManager, vehicleManager, config);
         }
     }
 
@@ -87,6 +100,15 @@ public class SimulationController {
     }
 
     /**
+     * Returns the current global tick counter.
+     *
+     * @return current tick
+     */
+    public long getCurrentTick() {
+        return currentTick;
+    }
+
+    /**
      * Start SUMO via libtraci.
      */
     public void start(StringVector cmd) {
@@ -102,7 +124,6 @@ public class SimulationController {
         }
     }
 
-
     /**
      * Advance simulation by one step.
      */
@@ -110,8 +131,15 @@ public class SimulationController {
         if (!running) {
             return;
         }
+        // Pause: Backend macht nichts
+        if (paused) {
+            return;
+        }
         try {
             Simulation.step();
+            currentTick++; // advance tick
+            trafficLightManager.setCurrentTick(currentTick);
+
             vehicleManager.updateCache();
         } catch (Exception e) {
             log.error("SUMO GUI was closed, stopping simulation: {}", e.getMessage());
@@ -125,7 +153,6 @@ public class SimulationController {
             tlController.update();
         }
     }
-
 
     /**
      * Stop simulation and close TraCI connection.
@@ -141,12 +168,18 @@ public class SimulationController {
         }
     }
 
-
     public boolean isRunning() {
         return running;
     }
 
     public double getSimTime() throws Exception {
         return Simulation.getTime();
+    }
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    public boolean isPaused() {
+        return paused;
     }
 }

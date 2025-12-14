@@ -54,7 +54,7 @@ public class Main {
             StringVector cmd = buildSumoCommand(config, sumoBinary);
 
             controller = new SimulationController(
-                    new TrafficLightManager(),
+                    new TrafficLightManager(config),
                     new VehicleManager(),
                     config
             );
