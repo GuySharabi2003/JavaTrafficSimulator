@@ -119,10 +119,10 @@ public class RandomVehicles {
             return;
         }
 
-        // Lade die Fahrzeugtypen-Attribute
+        // Lade die Fahrzeugtypen-Attribute (inkl. color aus vehicleTypes.add.xml)
         loadVehicleTypeAttributes();
 
-        // Random depart times between 0 and 99
+        // Random depart times between 0 und 99
         int[] departTime = new int[RandomVehicles.vehicleCount];
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
             departTime[i] = (int) (Math.random() * 100);
@@ -137,14 +137,25 @@ public class RandomVehicles {
             String routeId = routeIds.get(rnd.nextInt(routeIds.size()));
             String typeId = pickRandomType(config);
 
-            // Optional: Attribute als Kommentar einfügen (für Debugging)
+            // Attribute aus vType (für Kommentar + color)
             Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
+
+            // Optional: Attribute als Kommentar einfügen (für Debugging)
             if (attrs != null) {
                 vehicles.append("    <!-- vType: ");
                 for (Map.Entry<String, String> entry : attrs.entrySet()) {
-                    vehicles.append(entry.getKey()).append("=").append(entry.getValue()).append(" ");
+                    vehicles.append(entry.getKey())
+                            .append("=")
+                            .append(entry.getValue())
+                            .append(" ");
                 }
                 vehicles.append("-->\n");
+            }
+
+            // color-Attribut aus vType übernehmen (falls vorhanden)
+            String colorAttr = null;
+            if (attrs != null) {
+                colorAttr = attrs.get("color"); // z.B. "1,1,0"
             }
 
             vehicles.append("    <vehicle id=\"veh")
@@ -155,11 +166,20 @@ public class RandomVehicles {
                     .append(typeId)
                     .append("\" depart=\"")
                     .append(departTime[i])
-                    .append("\"/>\n");
+                    .append("\"");
+
+            if (colorAttr != null && !colorAttr.isEmpty()) {
+                vehicles.append(" color=\"")
+                        .append(colorAttr)
+                        .append("\"");
+            }
+
+            vehicles.append("/>\n");
         }
 
         wrapFinalFile(vehicles.toString());
     }
+
 
     /**
      * Erzeugt zur Laufzeit ein neues Fahrzeug.
@@ -226,9 +246,6 @@ public class RandomVehicles {
             }
         }
         vehicleManager.setVehicleColor(vehId, r, g, b, 1.0);
-
-        // Setze weitere Attribute aus vehicleTypeAttributes per TraCI, falls vorhanden
-        //vehicleManager.setVehicleTypeAttributesFromMap(typeId, attrs);
 
 
     }

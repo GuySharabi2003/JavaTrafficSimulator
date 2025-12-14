@@ -312,7 +312,7 @@ public class SimulationPanel {
 
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
-                    gc.rotate(+(angle - 90)); // rotate positive angle - 90° to align with vehicle direction
+                    gc.rotate(-(angle - 90));
                     gc.fillRect(-drawLength / 2, -drawWidth / 2, drawLength, drawWidth);
                     gc.restore();
 
