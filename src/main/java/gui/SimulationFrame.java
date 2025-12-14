@@ -155,7 +155,13 @@ public class SimulationFrame {
                 return;
             }
             String fromEdge = startEdgeCombo.getValue();          // Startstraße aus Textfeld
+            if(fromEdge == null || fromEdge.isEmpty()){
+                fromEdge = edgeManager.getRandomNormalEdge();
+            }
             String toEdge = destinationEdgeCombo.getValue();
+            if(toEdge == null || toEdge.isEmpty()){
+                toEdge = edgeManager.getRandomNormalEdge();
+            }
             String amountText = amountField.getText().trim();
             int amount = 1;
             if (!amountText.isEmpty()) {
