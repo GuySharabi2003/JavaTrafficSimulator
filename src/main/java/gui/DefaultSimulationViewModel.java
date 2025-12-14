@@ -18,6 +18,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     private final SimulationController controller;
     private final VehicleManager vehicleManager;
     private boolean running;
+    private boolean stepMode;
 
     /**
      * Creates a new DefaultSimulationViewModel.
@@ -60,6 +61,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         if (running) {
             return;
         }
+        stepMode = false;
         running = true;
         // make sure simulation is not paused
         controller.setPaused(false);
@@ -75,6 +77,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     @Override
     public void stepSimulation() {
         // Single step: unpause, do one step, then pause again
+        stepMode = true;
         controller.setPaused(false);
         controller.step();
         controller.setPaused(true);
@@ -108,7 +111,16 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
      */
     @Override
     public void pauseSimulation() {
-        // Toggle pause state in controller
+        if (stepMode && controller.isPaused()) {
+            stepMode = false;
+            running = true;
+            controller.setPaused(false);
+
+            updateStatus("Running");
+            log("▶️ Simulation resumed from step mode");
+            return;
+        }
+
         boolean newPaused = !controller.isPaused();
         controller.setPaused(newPaused);
         if (newPaused) {

@@ -19,6 +19,7 @@ public class ControlPanel {
     private final SimulationViewModel viewModel;
     private final HBox root;
     private final Label statusValueLabel;
+    private final Button pauseButton;
 
     /**
      * Creates a new control panel that manages the given view model.
@@ -30,6 +31,7 @@ public class ControlPanel {
         this.viewModel = viewModel;
         this.root = new HBox(20);
         this.statusValueLabel = new Label("Stopped");
+        this.pauseButton = new Button("Pause");
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
             gui.initStatusLabel(statusValueLabel);
@@ -66,17 +68,25 @@ public class ControlPanel {
             if (gui != null) {
                 gui.startSimulationLoop();
             }
+            startButton.setDisable(true);
         });
 
         Button stepButton = new Button("Step");
         stepButton.getStyleClass().add("step_button");
         stepButton.setMinWidth(140);
-        stepButton.setOnAction(e -> viewModel.stepSimulation());
+        stepButton.setOnAction(e -> {viewModel.stepSimulation(); pauseButton.setText("Resume");});
 
-        Button pauseButton = new Button("Pause");
+
         pauseButton.getStyleClass().add("pause_button");
-        pauseButton.setOnAction(e -> viewModel.pauseSimulation());
-
+        pauseButton.setMinWidth(140);
+        pauseButton.setOnAction(e -> {
+            viewModel.pauseSimulation();
+            if (viewModel.isRunning()) {
+                pauseButton.setText("Pause");
+            } else {
+                pauseButton.setText("Resume");
+            }
+        });
         Button stopButton = new Button("Stop");
         stopButton.getStyleClass().add("stop_button");
         stopButton.setMinWidth(140);
