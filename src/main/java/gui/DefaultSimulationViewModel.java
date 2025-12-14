@@ -45,13 +45,11 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             return;
         }
         running = true;
-        // sicherstellen, dass nicht pausiert
+        // make sure simulation is not paused
         controller.setPaused(false);
 
-        SimulationGUI gui = SimulationGUI.getGUI();
-        if (gui != null) {
-            gui.startSimulationLoop();
-        }
+        // DO NOT start the GUI loop here.
+        // The ControlPanel start button calls SimulationGUI.startSimulationLoop().
 
         updateStatus("Running");
         log("▶️ Simulation started");
@@ -59,7 +57,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     @Override
     public void stepSimulation() {
-        // Einzelstep: nicht pausiert, ein Schritt, dann ggf. wieder pausieren
+        // Single step: unpause, do one step, then pause again
         controller.setPaused(false);
         controller.step();
         controller.setPaused(true);
@@ -85,7 +83,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     @Override
     public void pauseSimulation() {
-        // Toggle Pause-Zustand im Controller
+        // Toggle pause state in controller
         boolean newPaused = !controller.isPaused();
         controller.setPaused(newPaused);
         if (newPaused) {
@@ -119,7 +117,11 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         if (!success) {
             log("Tickspeed cant be set lower than 100ms.");
         } else {
-            log("Tickspeed was increased by " + ms + " ms.");
+            if (!increase) {
+                log("Tickspeed was decreased by " + ms + " ms.");
+            } else {
+                log("Tickspeed was increased by " + ms + " ms.");
+            }
         }
     }
 

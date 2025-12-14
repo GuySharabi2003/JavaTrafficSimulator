@@ -53,12 +53,10 @@ public class ControlPanel {
         startButton.getStyleClass().add("start_button");
         startButton.setMinWidth(140);
         startButton.setOnAction(e -> {
-            // ggf. interne ViewModel-Logik
             viewModel.startSimulationLoop();
-            // eigentliche Simulationsschleife starten
             SimulationGUI gui = SimulationGUI.getGUI();
             if (gui != null) {
-                gui.startSimulationLoop(); // ruft Main.runSimulationLoop(staticController) auf
+                gui.startSimulationLoop();
             }
         });
 

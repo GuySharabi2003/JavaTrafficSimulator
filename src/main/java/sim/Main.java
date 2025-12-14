@@ -109,27 +109,31 @@ public class Main {
 
         while (controller.isRunning()) {
             try {
-                controller.step();
+                // Nur Schritt ausführen, wenn nicht pausiert
+                if (!controller.isPaused()) {
+                    controller.step();
 
-                // Falls die Verbindung in step() abgebrochen wurde
-                if (!controller.isRunning()) {
-                    log.info("Simulation stopped due to TraCI connection loss.");
-                    break;
+                    if (!controller.isRunning()) {
+                        log.info("Simulation stopped due to TraCI connection loss.");
+                        break;
+                    }
+
+                    double simTime = controller.getStatisticsManager().getCurrentTime();
+
+                    logTrafficLights(tlManager, config, t, simTime);
+                    logVehicles(vehicleManager, config, t);
+                    handleLiveSpawning(controller, edgeManager, config, t, simTime);
+
+                    if (config.getMaxSimulationTime() > 0
+                            && simTime >= config.getMaxSimulationTime()) {
+                        log.info("Max simulation time reached.");
+                        break;
+                    }
+
+                    t++;
                 }
 
-                double simTime = controller.getStatisticsManager().getCurrentTime();
-
-                logTrafficLights(tlManager, config, t, simTime);
-                logVehicles(vehicleManager, config, t);
-
-                handleLiveSpawning(controller, edgeManager, config, t, simTime);
-                if (config.getMaxSimulationTime() > 0
-                        && simTime >= config.getMaxSimulationTime()) {
-                    log.info("Max simulation time reached.");
-                    break;
-                }
-
-                t++;
+                // Immer warten, auch in Pause (damit CPU nicht hochdreht)
                 Thread.sleep(config.getTickSleepMillis());
 
             } catch (Exception e) {
@@ -138,6 +142,7 @@ public class Main {
             }
         }
     }
+
 
 
     // ---------------------------------------------------------

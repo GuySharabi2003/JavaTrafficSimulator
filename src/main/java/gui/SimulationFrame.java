@@ -95,7 +95,7 @@ public class SimulationFrame {
         Region controlRoot = controlPanel.getRoot();
         ScrollPane controlScroll = new ScrollPane(controlRoot);
         controlScroll.setFitToHeight(true);
-        controlScroll.setFitToWidth(false); // Breite darf größer sein, dann erscheint H-Scrollbar
+        controlScroll.setFitToWidth(true);
         controlScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         controlScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         controlScroll.getStyleClass().add("control_scroll");

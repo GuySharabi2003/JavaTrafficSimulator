@@ -141,7 +141,7 @@ public class SimulationPanel {
         });
 
         // Klicks
-        canvas.setOnMouseClicked(event -> {
+        canvasContainer.setOnMouseClicked(event -> {
             double mx = event.getX();
             double my = event.getY();
             System.out.println("CLICK canvas: " + mx + "," + my);
@@ -238,12 +238,11 @@ public class SimulationPanel {
         gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
         gc.save();
-        gc.scale(zoomFactor, zoomFactor); // Zoom
-
+        gc.scale(zoomFactor, zoomFactor); // nur Zoom
         drawSimulation(vehicles, gc);
-
         gc.restore();
     }
+
 
     private void drawSimulation(List<SimVehicle> vehicles, GraphicsContext gc) {
         drawVehicles.clear();
@@ -392,11 +391,14 @@ public class SimulationPanel {
 
         double cx = offsetX + (x - netMinX) * scale;
         double cy = h - (offsetY + (y - netMinY) * scale);
+
+        // Panning hier
         cx += panX;
         cy += panY;
 
         return new Point2D(cx, cy);
     }
+
 
     // Klick-Logik
     private void handleClick(double mx, double my) {
