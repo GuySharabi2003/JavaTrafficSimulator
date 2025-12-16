@@ -25,7 +25,9 @@ SumoConfig/routes.rou.gen.xml
 
 # Logs / temp
 *.log
+logs/*
 
 src/main/java/de**
 src/main/java/it**
 /target/*
+/SumoConfig/routes.rou.gen.xml
