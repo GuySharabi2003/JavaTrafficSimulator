@@ -55,9 +55,6 @@ public class SimulationFrame {
         // Root grid
         this.root = new GridPane();
         root.getStyleClass().add("root");
-        root.setHgap(5);
-        root.setVgap(5);
-        root.setPadding(new Insets(5));
 
         // Columns: left flexible, right fixed sidebar
         ColumnConstraints canvasCol = new ColumnConstraints();
@@ -73,12 +70,11 @@ public class SimulationFrame {
 
         // Rows: content area and bottom control panel
         RowConstraints contentRow = new RowConstraints();
-        contentRow.setPercentHeight(90);
+        contentRow.setPercentHeight(88);
         contentRow.setVgrow(Priority.ALWAYS);
 
         RowConstraints controlRow = new RowConstraints();
-        controlRow.setPercentHeight(10);
-        controlRow.setMinHeight(80);
+        controlRow.setPercentHeight(12);
         controlRow.setVgrow(Priority.NEVER);
 
         root.getRowConstraints().setAll(contentRow, controlRow);

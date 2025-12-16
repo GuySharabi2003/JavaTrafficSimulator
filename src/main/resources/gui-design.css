@@ -335,18 +335,18 @@
     -fx-background-color: -bg-lighter;
     -fx-background-radius: 18;
     -fx-padding: 10 31;
-    -fx-min-width: 325px;
-    -fx-min-height: 72px;
+    -fx-min-width: 170px;
+    -fx-min-height: 30px;
 }
 
 .status_text {
     -fx-text-fill: -text-white;
-    -fx-font-size: 19px;
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
 }
 
 .status_value {
-    -fx-font-size: 19px;
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
 }
 
@@ -403,7 +403,7 @@
 
 
 .scroll-bar {
-    -fx-background-color: transparent;
+    -fx-background-color: -bg-control;
 }
 .scroll-bar .thumb {
     -fx-background-color: -gray-medium;
@@ -413,7 +413,7 @@
     -fx-background-color: -gray-light;
 }
 .scroll-bar .increment-button, .scroll-bar .decrement-button {
-    -fx-background-color: transparent;
+    -fx-background-color: -bg-control;
     -fx-padding: 0;
 }
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
