@@ -1,78 +1,23 @@
 package sim.manager;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.eclipse.sumo.libtraci.StringVector;
-import org.eclipse.sumo.libtraci.TraCILogic;
-import org.eclipse.sumo.libtraci.TraCILogicVector;
-import org.eclipse.sumo.libtraci.TraCIPhaseVector;
 import org.eclipse.sumo.libtraci.TrafficLight;
 
-import sim.config.SimConfig;
 import sim.model.SimTrafficLight;
 
 /**
- * Manages traffic lights in the SUMO simulation.
- *
- * Provides helper methods to list traffic lights, read their state
- * and change their active phase using TraCI.
+ * High-level abstraction over libtraci's TrafficLight API.
+ * Provides simple access to traffic light ids and states.
  */
 public class TrafficLightManager {
 
-    // Config for parameters like USER_LOCK_TICKS
-    private final SimConfig config;
-
-    // Stores the last phase index set per traffic light (for manual switching)
-    private final Map<String, Integer> currentPhaseIndex = new HashMap<>();
-
-    // Stores a user-forced phase that controllers can react to once
-    private final Map<String, Integer> forcedPhaseIndex = new HashMap<>();
-
-    // For each TLS, until which tick user lock is active
-    private final Map<String, Long> userLockUntilTick = new HashMap<>();
-
-    // Current global tick (set from SimulationController)
-    private long currentTick = 0;
-
-    // Mapping lane ID -> traffic light ID, built on first use
-    private Map<String, String> laneToTls = null;
-
     /**
-     * Creates a TrafficLightManager with the given config.
+     * Returns all traffic light ids from the current SUMO simulation.
      *
-     * @param config simulation configuration
-     */
-    public TrafficLightManager(SimConfig config) {
-        this.config = config;
-    }
-
-    /**
-     * Updates the current simulation tick.
-     *
-     * This should be called once per step from the SimulationController.
-     *
-     * @param tick current global tick counter
-     */
-    public void setCurrentTick(long tick) {
-        this.currentTick = tick;
-    }
-
-    /**
-     * Returns the current simulation tick.
-     *
-     * @return current global tick counter
-     */
-    public long getCurrentTick() {
-        return currentTick;
-    }
-
-    /**
-     * Returns the IDs of all traffic lights in the current SUMO network.
-     *
-     * @return list of traffic light IDs
+     * @return list of traffic light ids (may be empty, never null)
      */
     public List<String> getAllTrafficLights() {
         StringVector ids = TrafficLight.getIDList();
@@ -84,23 +29,23 @@ public class TrafficLightManager {
     }
 
     /**
-     * Returns the current red-yellow-green state string of a traffic light.
+     * Returns the current phase/state string of the given traffic light.
+     * <p>
+     * Example: "GrGr" (each character encodes the state for one signal).
      *
-     * The string contains characters like 'G', 'y' or 'r' for each signal group.
-     *
-     * @param tlsId traffic light ID in SUMO
-     * @return current red-yellow-green state string
+     * @param tlsId traffic light id
+     * @return current RYG-state string from SUMO
      */
     public String getCurrentPhase(String tlsId) {
+        // You could also use TrafficLight.getPhase(...) depending on your needs.
         return TrafficLight.getRedYellowGreenState(tlsId);
     }
 
     /**
-     * Creates simple {@link SimTrafficLight} objects for all traffic lights.
+     * Returns full model objects for GUI/logic code.
+     * Each {@link SimTrafficLight} contains id and current phase string.
      *
-     * Each object stores the traffic light ID and its current state string.
-     *
-     * @return list of {@link SimTrafficLight} snapshots
+     * @return list of traffic light models (may be empty, never null)
      */
     public List<SimTrafficLight> getTrafficLights() {
         List<SimTrafficLight> result = new ArrayList<>();
@@ -111,158 +56,5 @@ public class TrafficLightManager {
             result.add(new SimTrafficLight(id, state));
         }
         return result;
-    }
-
-    /**
-     * Returns the number of phases of this traffic light in its main program.
-     *
-     * If no logic or no phases are found, this method returns 0.
-     *
-     * @param tlsId traffic light ID in SUMO
-     * @return number of phases, or 0 if not available
-     * @throws Exception if the TraCI call fails
-     */
-    public int getPhaseCount(String tlsId) throws Exception {
-        TraCILogicVector logics =
-                TrafficLight.getCompleteRedYellowGreenDefinition(tlsId);
-        if (logics == null || logics.isEmpty()) {
-            return 0;
-        }
-        TraCILogic logic = logics.get(0);
-        TraCIPhaseVector phases = logic.getPhases();
-        if (phases == null) {
-            return 0;
-        }
-        return phases.size();
-    }
-
-    /**
-     * Sets the current phase of a traffic light by index.
-     *
-     * The index refers to the phase list in the active program logic.
-     *
-     * @param tlsId traffic light ID in SUMO
-     * @param phaseIndex index of the phase to activate
-     * @throws Exception if the TraCI call fails
-     */
-    public void setPhase(String tlsId, int phaseIndex) throws Exception {
-        TrafficLight.setPhase(tlsId, phaseIndex);
-    }
-
-    /**
-     * Returns the lanes controlled by a traffic light in RYG string order.
-     *
-     * The order matches the positions in the red-yellow-green state string.
-     *
-     * @param tlsId traffic light ID in SUMO
-     * @return list of lane IDs in the same order as the RYG string
-     */
-    public List<String> getControlledLanesOrdered(String tlsId) {
-        List<String> result = new ArrayList<>();
-        StringVector lanesVec = TrafficLight.getControlledLanes(tlsId);
-        for (int i = 0; i < lanesVec.size(); i++) {
-            result.add(lanesVec.get(i));
-        }
-        return result;
-    }
-
-    /**
-     * Builds a mapping from lane ID to traffic light ID.
-     *
-     * This method queries all traffic lights once and stores which
-     * lanes they control.
-     *
-     * @throws Exception if a TraCI call fails
-     */
-    private void buildLaneToTlsMapping() throws Exception {
-        if (laneToTls != null) {
-            return;
-        }
-        laneToTls = new HashMap<>();
-
-        List<String> tlsIds = getAllTrafficLights();
-        for (String tlsId : tlsIds) {
-            List<String> lanes = getControlledLanesOrdered(tlsId);
-            for (String laneId : lanes) {
-                laneToTls.put(laneId, tlsId);
-            }
-        }
-    }
-
-    /**
-     * Returns the traffic light ID that controls a given lane.
-     *
-     * @param laneId lane ID from the SUMO network
-     * @return traffic light ID, or null if no traffic light controls this lane
-     * @throws Exception if a TraCI call fails
-     */
-    public String getTlsIdForLane(String laneId) throws Exception {
-        buildLaneToTlsMapping();
-        return laneToTls.get(laneId);
-    }
-
-    /**
-     * Switches the given traffic light to its next phase.
-     *
-     * If the current phase is the last one, it wraps around to phase 0.
-     * Also activates a user lock for several ticks and marks
-     * the phase as user-forced so controllers can react.
-     *
-     * @param tlsId traffic light ID in SUMO
-     * @param currentTick current global tick (from SimulationController)
-     * @throws Exception if the TraCI call fails
-     */
-    public void switchToNextPhase(String tlsId, long currentTick) throws Exception {
-        int phaseCount = getPhaseCount(tlsId);
-        if (phaseCount <= 0) {
-            return;
-        }
-
-        int current = currentPhaseIndex.getOrDefault(tlsId, 0);
-        int next = (current + 1) % phaseCount;
-
-        setPhase(tlsId, next);
-        currentPhaseIndex.put(tlsId, next);
-        System.out.println("TLS " + tlsId + " clicked: switch from " + current + " to " + next 
-        + " at tick " + currentTick);
-
-        // lock automatic switching for some ticks (configured in SimConfig)
-        userLockUntilTick.put(tlsId, currentTick + config.getUserLockTicks());
-
-        // remember that this phase was chosen by the user
-        forcePhase(tlsId, next);
-    }
-
-    /**
-     * Returns true if this traffic light is still locked by a recent user click.
-     *
-     * @param tlsId traffic light ID
-     * @param currentTick current global tick
-     * @return true if automatic switching should be blocked
-     */
-    public boolean isUserLocked(String tlsId, long currentTick) {
-        Long until = userLockUntilTick.get(tlsId);
-        return until != null && currentTick < until;
-    }
-
-    /**
-     * Marks a phase as user-forced for this traffic light.
-     * Controllers can read and then clear this value.
-     *
-     * @param tlsId traffic light ID
-     * @param phaseIndex phase index chosen by the user
-     */
-    public void forcePhase(String tlsId, int phaseIndex) {
-        forcedPhaseIndex.put(tlsId, phaseIndex);
-    }
-
-    /**
-     * Returns and clears the user-forced phase for this TLS, or null if none is set.
-     *
-     * @param tlsId traffic light ID
-     * @return forced phase index, or null if not present
-     */
-    public Integer pollForcedPhase(String tlsId) {
-        return forcedPhaseIndex.remove(tlsId);
     }
 }

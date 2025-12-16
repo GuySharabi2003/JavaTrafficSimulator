@@ -32,7 +32,7 @@ public class StatisticsManager {
      * @return number of vehicles in the current simulation step
      */
     public int getVehicleCount() {
-        return vehicleManager.getVehiclesCached().size();
+        return vehicleManager.getVehicles().size();
     }
 
     /**
@@ -41,7 +41,7 @@ public class StatisticsManager {
      * @return average speed [m/s], or 0.0 if there are no vehicles
      */
     public double getAverageSpeed() {
-        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+        List<SimVehicle> vehicles = vehicleManager.getVehicles();
         if (vehicles.isEmpty()) {
             return 0.0;
         }

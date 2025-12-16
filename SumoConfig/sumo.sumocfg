@@ -2,10 +2,9 @@
   <input>
     <net-file value="net.net.xml"/>
     <route-files value="routes.rou.gen.xml"/>
-    <additional-files value="vehicleTypes.add.xml"/>
   </input>
   <time>
     <begin value="0"/>
-    <end value="36000"/>
+    <end value="1000"/>
   </time>
 </configuration>
