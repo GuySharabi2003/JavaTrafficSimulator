@@ -47,7 +47,6 @@ public class Main {
             String sumoBinary = resolveSumoBinary(config);
             log.info("Using SUMO binary: {}", sumoBinary);
 
-            // Hier anpassen: config übergeben!
             RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
             log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
 
@@ -109,7 +108,6 @@ public class Main {
 
         while (controller.isRunning()) {
             try {
-                // Nur Schritt ausführen, wenn nicht pausiert
                 if (!controller.isPaused()) {
                     controller.step();
 
@@ -133,7 +131,6 @@ public class Main {
                     t++;
                 }
 
-                // Immer warten, auch in Pause (damit CPU nicht hochdreht)
                 Thread.sleep(config.getTickSleepMillis());
 
             } catch (Exception e) {

@@ -342,6 +342,7 @@ public class SimulationPanel {
                     double length = vehicle.getLength();
                     double width  = vehicle.getWidth();
                     double angle  = vehicle.getAngle();
+                    //fix for longer vehicles
                     if (length <= 0) length = 4.5;
                     if (width  <= 0) width  = 1.8;
 
