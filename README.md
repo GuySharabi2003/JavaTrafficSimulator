@@ -68,6 +68,7 @@ Additional helper scripts are included for generating random vehicles and for au
   - `log_analyzer.py`, `run_log_analyzer.py`: Log file analysis (Python)
   - `requirements.txt`: Python dependencies
 - [`logs/`](logs): Log files (created automatically)
+- [`MarkdownToPdfFop.java`](src/main/java/pdf/MarkdownToPdfFop.java): For documenting into pdf
 
 ## Requirements
 
@@ -214,6 +215,15 @@ Alternatively, if `streamlit` is installed:
 
 ```powershell
 streamlit run log_analyzer.py
+```
+
+## Creating Pdfs from Markdown
+
+The Class [`MarkdownToPdfFop`](src/main/java/pdf/MarkdownToPdfFop.java) excepts a markdown and a file Path input and will then generate a pdf file out of this Markdown. To do so it converts the markdown to XSL-FO from AST and then converts it to a pdf by using Apache FOP.
+### usage
+It has a static public function called createPdf(). It excepts the input parameters for the class and executes it. 
+```java
+MarkdownToPdfFop.createPdf(md, path);
 ```
 
 ## UML Class Diagram Generation
