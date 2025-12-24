@@ -40,6 +40,11 @@ public class SimulationGUI extends Application {
     private ScrollPane logScroll;
     private Label statusValueLabel;
 
+    // Frame management
+    private SimulationFrame simulationFrame;
+    private DashboardFrame dashboardFrame;
+    private Scene currentScene;
+
     // Traffic light / lane visualization data
     private final Map<String, java.awt.geom.Point2D> trafficLightIdToPosition = new java.util.HashMap<>();
     private final Map<String, java.util.List<String>> tlsIdToLanes = new java.util.HashMap<>();
@@ -66,21 +71,22 @@ public class SimulationGUI extends Application {
         updateLaneSignalColors();
 
         // Create main frame
-        SimulationFrame frame = new SimulationFrame(staticController);
+        simulationFrame = new SimulationFrame(staticController);
+        dashboardFrame = new DashboardFrame(staticController);
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 
         double w = bounds.getWidth() - 40;   // margins left/right
         double h = bounds.getHeight() - 80;  // margins top/bottom
 
-        Scene scene = new Scene(frame.getRoot(), w, h);
+        currentScene = new Scene(simulationFrame.getRoot(), w, h);
 
         try {
-            scene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
+            currentScene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
         } catch (Exception ignored) {}
 
         stage.setTitle("SUMO Traffic Simulation - Map");
-        stage.setScene(scene);
+        stage.setScene(currentScene);
 
         // Position window on screen
         stage.setX(bounds.getMinX());
@@ -94,7 +100,7 @@ public class SimulationGUI extends Application {
         stage.show();
 
         // Initial redraw
-        frame.getSimulationPanel().redraw(null);
+        simulationFrame.getSimulationPanel().redraw(null);
     }
 
     /**
@@ -353,6 +359,28 @@ public class SimulationGUI extends Application {
     Map<String, java.awt.geom.Point2D> getTrafficLightIdToPosition() {
         return trafficLightIdToPosition;
     }
+
+
+    /**
+     * Switches the GUI view from SimulationFrame to DashboardFrame.
+     * Updates the scene's root node to display the dashboard.
+     */
+    public void switchToDashboardScene() {
+        if (currentScene != null && dashboardFrame != null) {
+            currentScene.setRoot(dashboardFrame.getRoot());
+        }
+    }
+
+    /**
+     * Switches the GUI view from DashboardFrame back to SimulationFrame.
+     * Updates the scene's root node to display the simulation map.
+     */
+    public void switchToSimulationScene() {
+        if (currentScene != null && simulationFrame != null) {
+            currentScene.setRoot(simulationFrame.getRoot());
+        }
+    }
+
 
     /**
      * Launches the JavaFX application.

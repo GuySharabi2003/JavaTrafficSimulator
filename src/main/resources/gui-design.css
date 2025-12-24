@@ -339,6 +339,7 @@
     -fx-min-height: 72px;
 }
 
+
 .status_text {
     -fx-text-fill: -text-white;
     -fx-font-size: 19px;
@@ -444,4 +445,57 @@
 .speed_field {
     -fx-font-size: 16px;
     -fx-padding: 8 14;
+}
+
+
+
+
+
+/* Dashboard Styles */
+
+.graph {
+    -fx-background-color: -bg-lighter;
+    -fx-background-radius: 18;
+
+    -fx-max-height: 300px;
+    -fx-max-width: 400px;
+
+}
+
+.line_chart {
+    -fx-text-fill: -text-white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-tick-label-fill: -text-white;
+}
+
+.line_chart .chart-title {
+    -fx-text-fill: -text-white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.line_chart .axis-label {
+    -fx-text-fill: -text-white;
+    -fx-font-size: 10px;
+}
+
+.line_chart .axis-tick-label {
+    -fx-text-fill: -text-white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+
+.dashboard_top_panel {
+    -fx-background-color: -bg-lighter;
+    -fx-background-radius: 18;
+    -fx-padding: 10 31;
+    -fx-min-height: 180px;
+    -fx-min-width: 250px;
+}
+
+.dashboard_top_label {
+    -fx-text-fill: -text-white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
 }

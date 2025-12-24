@@ -154,6 +154,9 @@ public class SimulationFrame {
         Button switchButton = new Button("🗺 Switch to Dashboard");
         switchButton.getStyleClass().add("switch_button");
         switchButton.setMaxWidth(Double.MAX_VALUE);
+        switchButton.setOnAction(e -> {
+            SimulationGUI.getGUI().switchToDashboardScene();
+        });
 
         // Search fields (placeholders for future features)
         TextField findStreetField = new TextField();
@@ -333,6 +336,7 @@ public class SimulationFrame {
 
         sidebar.getChildren().addAll(
                 closeBox,
+                switchButton,
                 findStreetBox,
                 findVehicleBox,
                 vehicleParameters,
@@ -362,4 +366,7 @@ public class SimulationFrame {
     public SimulationPanel getSimulationPanel() {
         return simulationPanel;
     }
+
+
+
 }

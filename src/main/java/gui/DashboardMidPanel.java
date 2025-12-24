@@ -1,16 +1,21 @@
 package gui;
 
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.layout.HBox;
 
 /**
  *  This Class represents the middle panel of the simulation's dashboard GUI
  * 
- * 
+ * it provides a dynamic line chart displaying the average speed of vehicles over time.
  * 
  * 
  */
@@ -20,11 +25,19 @@ public class DashboardMidPanel {
 
     private final SimulationViewModel viewModel;
     private final HBox root;
+
     private final NumberAxis xTimeAxis = new NumberAxis(); // X-Axis for Time
     private final NumberAxis ySpeedAxis = new NumberAxis(); // Y-Axis for Avg Speed
     private final XYChart.Series<Number, Number> avgSpeedSeries = new XYChart.Series<>(); // Series of Avg speed Data
-    private final LineChart<Number, Number> avgSpeedLineChart = new LineChart<>(new NumberAxis(), new NumberAxis()); // Graph for Avg Speed
+    private final LineChart<Number, Number> avgSpeedLineChart = new LineChart<>(xTimeAxis, ySpeedAxis); // Graph for Avg Speed
     private final int maxDataPoints = 50; // Maximum data points to display on the chart at once
+
+    private final BarChart<String, Number> travelTimeBarChart = new BarChart<>(new CategoryAxis(), new NumberAxis()); // Bar Chart for Travel Time Distribution
+
+
+    private final PieChart vehicleTypePieChart = new PieChart(); // Pie Chart for Vehicle Color Distribution
+    private final ObservableList<PieChart.Data> pieChartData = FXCollections.observableArrayList();
+
 
     /**
      * Creates a new middle dashboard panel that shows statistics of the running simulation.
@@ -46,7 +59,17 @@ public class DashboardMidPanel {
 
         // Setup Line Chart for Average Speed Over Time
         setupLineChart();
-        root.getChildren().add(avgSpeedLineChart);
+        HBox lineChartBox = new HBox(avgSpeedLineChart);
+        lineChartBox.setAlignment(Pos.CENTER);
+        lineChartBox.getStyleClass().add("graph");
+        root.getChildren().add(lineChartBox);
+
+        // Setup Pie Chart for Vehicle Color Distribution
+        setupPieChart();
+        HBox pieChartBox = new HBox(vehicleTypePieChart);
+        pieChartBox.setAlignment(Pos.CENTER);
+        pieChartBox.getStyleClass().add("graph");
+        root.getChildren().add(pieChartBox);
 
     }
 
@@ -61,15 +84,17 @@ public class DashboardMidPanel {
 
         // Axes
         xTimeAxis.setLabel("Time (s)");
+        xTimeAxis.getStyleClass().add("line_chart");
         ySpeedAxis.setLabel("Average Speed (km/h)");
+        ySpeedAxis.getStyleClass().add("line_chart");
 
         //Series
         avgSpeedSeries.setName("Average Speed");
 
         // Create the Line Chart
         avgSpeedLineChart.setTitle("Average Speed Over Time");
-
         avgSpeedLineChart.getData().add(avgSpeedSeries);
+        avgSpeedLineChart.getStyleClass().add("line_chart");
 
     }
 
@@ -90,4 +115,32 @@ public class DashboardMidPanel {
     }
 
 
+    public void setupPieChart() {
+        vehicleTypePieChart.setTitle("Vehicle Color Distribution");
+        pieChartData.addAll(
+            new PieChart.Data("Cars", 0),
+            new PieChart.Data("Buses", 0),
+            new PieChart.Data("Trucks", 0),
+            new PieChart.Data("Taxis", 0),
+            new PieChart.Data("Emergency Vehicles", 0)
+
+        );
+        vehicleTypePieChart.setData(pieChartData);
+        vehicleTypePieChart.getStyleClass().add("line_chart");
+    }
+
+    public void updatePieChartData(int carCount, int busCount, int truckCount, int taxiCount, int emergencyCount) {
+        //update pie chart data based on simulation state
+        pieChartData.get(0).setPieValue(carCount);
+        pieChartData.get(1).setPieValue(busCount);
+        pieChartData.get(2).setPieValue(truckCount);
+        pieChartData.get(3).setPieValue(taxiCount);
+        pieChartData.get(4).setPieValue(emergencyCount);
+
+
+    }
+
+    public HBox getRoot() {
+        return root;
+    }
 }
