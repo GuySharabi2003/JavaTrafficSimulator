@@ -462,25 +462,25 @@
 
 }
 
-.line_chart {
+.chart {
     -fx-text-fill: -text-white;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
     -fx-tick-label-fill: -text-white;
 }
 
-.line_chart .chart-title {
+.chart .chart-title {
     -fx-text-fill: -text-white;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
 }
 
-.line_chart .axis-label {
+.chart .axis-label {
     -fx-text-fill: -text-white;
     -fx-font-size: 10px;
 }
 
-.line_chart .axis-tick-label {
+.chart .axis-tick-label {
     -fx-text-fill: -text-white;
     -fx-font-size: 10px;
     -fx-font-weight: bold;

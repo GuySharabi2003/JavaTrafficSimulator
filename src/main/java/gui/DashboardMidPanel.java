@@ -99,7 +99,7 @@ public class DashboardMidPanel {
         xTimeAxis.setLabel("Time (s)");
         xTimeAxis.getStyleClass().add("line_chart");
         ySpeedAxis.setLabel("Average Speed (km/h)");
-        ySpeedAxis.getStyleClass().add("line_chart");
+        ySpeedAxis.getStyleClass().add("chart");
 
         //Series
         avgSpeedSeries.setName("Average Speed");
@@ -107,7 +107,7 @@ public class DashboardMidPanel {
         // Create the Line Chart
         avgSpeedLineChart.setTitle("Average Speed Over Time");
         avgSpeedLineChart.getData().add(avgSpeedSeries);
-        avgSpeedLineChart.getStyleClass().add("line_chart");
+        avgSpeedLineChart.getStyleClass().add("chart");
 
     }
 
@@ -131,7 +131,7 @@ public class DashboardMidPanel {
     public void setupPieChart() {
         Platform.runLater(() -> {
             // Pie Chart Data
-            vehicleTypePieChart.setTitle("Vehicle Color Distribution");
+            vehicleTypePieChart.setTitle("Vehicle Type Distribution");
             PieChart.Data carsData = new PieChart.Data("Cars", 0);
             PieChart.Data busesData = new PieChart.Data("Buses", 0);
             PieChart.Data trucksData = new PieChart.Data("Trucks", 0);
@@ -155,7 +155,7 @@ public class DashboardMidPanel {
             );
 
             vehicleTypePieChart.setData(pieChartData);
-            vehicleTypePieChart.getStyleClass().add("line_chart"); 
+            vehicleTypePieChart.getStyleClass().add("chart"); 
         });
 
     }
@@ -174,9 +174,9 @@ public class DashboardMidPanel {
     public void setupBarChart() {
         //Axes
         xTravelTimeAxis.setLabel("Travel Time (s)");
-        xTravelTimeAxis.getStyleClass().add("line_chart");
+        xTravelTimeAxis.getStyleClass().add("chart");
         yTravelTimeAxis.setLabel("Number of Vehicles");
-        yTravelTimeAxis.getStyleClass().add("line_chart");
+        yTravelTimeAxis.getStyleClass().add("chart");
 
         // Series
         travelTimeSeries.setName("Travel Time Distribution");
@@ -192,7 +192,7 @@ public class DashboardMidPanel {
         // Create the Bar Chart
         travelTimeHistogram.setTitle("Travel Time Distribution (Last 300 routes)");
         travelTimeHistogram.getData().add(travelTimeSeries);
-        travelTimeHistogram.getStyleClass().add("line_chart");
+        travelTimeHistogram.getStyleClass().add("chart");
     }
 
     public void updateBarChartData(double travelTime){
