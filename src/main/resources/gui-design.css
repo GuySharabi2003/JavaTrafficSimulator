@@ -499,3 +499,39 @@
     -fx-font-size: 14px;
     -fx-font-weight: bold;
 }
+
+/* Pie Chart Vehicle Type Slices */
+.car_slice {
+    -fx-pie-color: #FFFF00;
+}
+
+.bus_slice {
+    -fx-pie-color: #0000FF;
+}
+
+.truck_slice {
+    -fx-pie-color: #00FF00;
+}
+
+.taxi_slice {
+    -fx-pie-color: #FF9900;
+}
+
+.emergency_slice {
+    -fx-pie-color: #FF0000;
+}
+
+.export_button {
+    -fx-background-color: -gray-dark;
+    -fx-text-fill: -text-white;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-min-width: 110px;
+    -fx-min-height: 67px;
+    -fx-pref-width: 110px;
+    -fx-pref-height: 67px;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;}
+
+.export_button:hover {
+    -fx-background-color: -gray-medium;}

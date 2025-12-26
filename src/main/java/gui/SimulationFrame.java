@@ -151,7 +151,7 @@ public class SimulationFrame {
         closeBox.setAlignment(Pos.TOP_RIGHT);
 
         // Optional dashboard switch (not wired yet)
-        Button switchButton = new Button("🗺 Switch to Dashboard");
+        Button switchButton = new Button("📊 Switch to Dashboard");
         switchButton.getStyleClass().add("switch_button");
         switchButton.setMaxWidth(Double.MAX_VALUE);
         switchButton.setOnAction(e -> {
