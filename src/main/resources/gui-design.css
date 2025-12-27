@@ -264,10 +264,14 @@
 
 .control_bar {
     -fx-background-color: -bg-control;
-    -fx-border-color: -gray-dark;
-    -fx-border-width: 1 0 0 0;
     -fx-padding: 5 11;
 }
+
+.control_scroll {
+    -fx-background-color: -bg-control;
+}
+
+
 
 .start_button {
     -fx-background-color: -accent-green-dark;
