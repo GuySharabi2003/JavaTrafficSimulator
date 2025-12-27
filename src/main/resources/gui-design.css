@@ -14,6 +14,8 @@
     -gray-light: #5C677D;
     -gray-muted: #9ca3af;
     -gray-border: #3a3a40;
+    -gray-dashboard: #353b48;
+    
 
     /* Accent Colors */
     -accent-green: #22c55e;
@@ -453,14 +455,17 @@
 
 /* Dashboard Styles */
 
-.graph {
-    -fx-background-color: -bg-lighter;
-    -fx-background-radius: 18;
-
-    -fx-max-height: 300px;
-    -fx-max-width: 400px;
-
+.dashboard-background {
+    -fx-background-color: -bg-control;
+    -fx-padding: 15;
 }
+
+
+.dashboard-panel {
+    -fx-background-color: -gray-dashboard;
+    -fx-background-radius: 18;
+}
+
 
 .chart {
     -fx-text-fill: -text-white;
@@ -499,15 +504,6 @@
     -fx-opacity: 1;
 }
 
-
-
-.dashboard_top_panel {
-    -fx-background-color: -bg-lighter;
-    -fx-background-radius: 18;
-    -fx-padding: 10 31;
-    -fx-min-height: 180px;
-    -fx-min-width: 250px;
-}
 
 .dashboard_top_label {
     -fx-text-fill: -text-white;
@@ -555,3 +551,12 @@
 
 .export_button:hover {
     -fx-background-color: -gray-medium;}
+
+
+.export_button.csv {
+    -fx-background-color: #4CAF50;
+}
+
+.export_button.pdf {
+    -fx-background-color: #FF5722;
+}

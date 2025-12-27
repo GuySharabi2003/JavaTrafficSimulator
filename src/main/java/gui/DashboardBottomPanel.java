@@ -12,7 +12,7 @@ public class DashboardBottomPanel {
     DashboardBottomPanel() {
         this.root = new HBox(20);
         // Set styles and padding for the root HBox
-        root.getStyleClass().add("control_bar");
+        root.getStyleClass().add("dashboard-background");
         root.setPadding(new Insets(10, 10, 10, 10));
         root.setAlignment(Pos.CENTER);
         

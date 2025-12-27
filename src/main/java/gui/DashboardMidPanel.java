@@ -53,35 +53,36 @@ public class DashboardMidPanel {
      */
     public DashboardMidPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
-        this.root = new HBox(20);
+        this.root = new HBox(10);
         build(); }
 
     private void build() {
         // Set styles and padding for the root HBox
-        root.getStyleClass().add("control_bar");
+        root.getStyleClass().add("dashboard-background");
         root.setPadding(new Insets(10, 10, 10, 10));
         root.setAlignment(Pos.CENTER);
+        this.root.setMaxHeight(Double.MAX_VALUE);
 
 
         // Setup Line Chart for Average Speed Over Time
         setupLineChart();
         HBox lineChartBox = new HBox(avgSpeedLineChart);
         lineChartBox.setAlignment(Pos.CENTER);
-        lineChartBox.getStyleClass().add("graph");
+        lineChartBox.getStyleClass().add("dashboard-panel");
         root.getChildren().add(lineChartBox);
 
         // Setup Pie Chart for Vehicle Color Distribution
         setupPieChart();
         HBox pieChartBox = new HBox(vehicleTypePieChart);
         pieChartBox.setAlignment(Pos.CENTER);
-        pieChartBox.getStyleClass().add("graph");
+        pieChartBox.getStyleClass().add("dashboard-panel");
         root.getChildren().add(pieChartBox);
 
         // Setup Bar Chart for Travel Time Distribution
         setupBarChart();
         HBox barChartBox = new HBox(travelTimeHistogram);
         barChartBox.setAlignment(Pos.CENTER);
-        barChartBox.getStyleClass().add("graph");
+        barChartBox.getStyleClass().add("dashboard-panel");
         root.getChildren().add(barChartBox);
 
     }

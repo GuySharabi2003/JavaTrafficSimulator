@@ -90,14 +90,14 @@ public class DashboardFrame {
         });
 
         Button exportPDFButton = new Button("📄 Export Report as PDF");
-        exportPDFButton.getStyleClass().add("export_button");
+        exportPDFButton.getStyleClass().addAll("export_button", "pdf");
         exportPDFButton.setMaxWidth(Double.MAX_VALUE);
         exportPDFButton.setOnAction(e -> {
             
         });
 
         Button exportCSVButton = new Button("📊 Export Data as CSV"); 
-        exportCSVButton.getStyleClass().add("export_button");
+        exportCSVButton.getStyleClass().addAll("export_button", "csv");
         exportCSVButton.setMaxWidth(Double.MAX_VALUE);
         exportCSVButton.setOnAction(e -> {
             
