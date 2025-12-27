@@ -90,7 +90,12 @@ public class ControlPanel {
         Button stopButton = new Button("Stop");
         stopButton.getStyleClass().add("stop_button");
         stopButton.setMinWidth(140);
-        stopButton.setOnAction(e -> viewModel.stopSimulation());
+        stopButton.setOnAction(e -> {
+            viewModel.stopSimulation();
+            startButton.setDisable(true);
+            pauseButton.setDisable(true);
+            stepButton.setDisable(true);
+        });
 
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);
@@ -107,25 +112,26 @@ public class ControlPanel {
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
         // Speed control buttons
-        Button speed100m = new Button("-100ms");
+        Button speed100m = new Button("⏩⏩");
         speed100m.getStyleClass().add("speed_button");
         speed100m.setMinWidth(90);
         speed100m.setOnAction(e -> viewModel.setSimulationSpeed(false, 100));
 
-        Button speed50m = new Button("-50ms");
+        Button speed50m = new Button("⏩");
         speed50m.getStyleClass().add("speed_button");
         speed50m.setMinWidth(90);
         speed50m.setOnAction(e -> viewModel.setSimulationSpeed(false, 50));
 
-        Button speed100p = new Button("+100ms");
+        Button speed100p = new Button("⏪⏪");
         speed100p.getStyleClass().add("speed_button");
         speed100p.setMinWidth(90);
         speed100p.setOnAction(e -> viewModel.setSimulationSpeed(true, 100));
 
-        Button speed50p = new Button("+50ms");
+        Button speed50p = new Button("⏪");
         speed50p.getStyleClass().add("speed_button");
         speed50p.setMinWidth(90);
         speed50p.setOnAction(e -> viewModel.setSimulationSpeed(true, 50));
+
 
         // Text field for custom speed input
         TextField speedField = new TextField();
@@ -147,7 +153,7 @@ public class ControlPanel {
             }
         });
 
-        HBox speedBox = new HBox(8, speed50m, speed100m, speedField, applySpeedBtn, speed100p, speed50p);
+        HBox speedBox = new HBox(8, speed100p, speed50p, speedField, applySpeedBtn, speed50m, speed100m);
         speedBox.setAlignment(Pos.CENTER);
 
         // Layout fillers to make elements centered
