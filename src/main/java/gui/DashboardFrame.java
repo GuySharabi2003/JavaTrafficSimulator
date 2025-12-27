@@ -39,9 +39,6 @@ public class DashboardFrame {
         // Root grid
         this.root = new GridPane();
         root.getStyleClass().add("root");
-        root.setHgap(5);
-        root.setVgap(5);
-        root.setPadding(new Insets(5));
 
         // Define row constraints
 
@@ -64,15 +61,13 @@ public class DashboardFrame {
         // Define column constraints
         ColumnConstraints panelColumn = new ColumnConstraints();
         panelColumn.setHgrow(Priority.ALWAYS);
-        panelColumn.setPercentWidth(78.5);
         root.getColumnConstraints().add(panelColumn);
 
         ColumnConstraints sideColumn = new ColumnConstraints();
-        sideColumn.setHgrow(Priority.NEVER);
-        sideColumn.setPercentWidth(21.5);
+        sideColumn.setMinWidth(320);
+        sideColumn.setPrefWidth(320);
+        sideColumn.setMaxWidth(320);
         root.getColumnConstraints().add(sideColumn);
-
-
 
         //sidebar
         VBox sideBar = new VBox(30);

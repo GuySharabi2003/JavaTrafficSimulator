@@ -56,9 +56,6 @@ public class SimulationFrame {
         // Root grid
         this.root = new GridPane();
         root.getStyleClass().add("root");
-        root.setHgap(5);
-        root.setVgap(5);
-        root.setPadding(new Insets(5));
 
         // Columns: left flexible, right fixed sidebar
         ColumnConstraints canvasCol = new ColumnConstraints();
