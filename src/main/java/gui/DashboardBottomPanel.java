@@ -19,7 +19,11 @@ public class DashboardBottomPanel {
     }
 
 
-
+    /**
+     * Returns the root HBox containing the bottom panel components.
+     * 
+     * @return The root HBox.
+     */
     public HBox getRoot() {
         return root;
     }

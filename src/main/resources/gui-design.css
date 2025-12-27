@@ -486,6 +486,21 @@
     -fx-font-weight: bold;
 }
 
+.chart .axis .tick-mark,
+.chart .axis .minor-tick-mark {
+    -fx-stroke: -text-white;
+    -fx-stroke-width: 1;
+    -fx-opacity: 1;
+}
+
+.chart .axis .axis-minor-tick-mark {
+    -fx-stroke: -text-white;
+    -fx-stroke-width: 0.5;
+    -fx-opacity: 1;
+}
+
+
+
 .dashboard_top_panel {
     -fx-background-color: -bg-lighter;
     -fx-background-radius: 18;
@@ -500,26 +515,31 @@
     -fx-font-weight: bold;
 }
 
-/* Pie Chart Vehicle Type Slices */
-.car_slice {
-    -fx-pie-color: #FFFF00;
+.chart .default-color0.chart-pie {
+    -fx-pie-color: yellow;
 }
 
-.bus_slice {
-    -fx-pie-color: #0000FF;
+.chart .default-color1.chart-pie {
+    -fx-pie-color: blue;
 }
 
-.truck_slice {
-    -fx-pie-color: #00FF00;
+.chart .default-color2.chart-pie {
+    -fx-pie-color: green;
 }
 
-.taxi_slice {
-    -fx-pie-color: #FF9900;
+.chart .default-color3.chart-pie {
+    -fx-pie-color: orange;
 }
 
-.emergency_slice {
-    -fx-pie-color: #FF0000;
+.chart .default-color4.chart-pie {
+    -fx-pie-color: red;
 }
+
+.chart .chart-pie-label {
+    -fx-fill: white;
+    -fx-font-weight: bold;
+}
+
 
 .export_button {
     -fx-background-color: -gray-dark;

@@ -46,9 +46,10 @@ public class SimulationFrame {
      * It builds the main layout, loads the network, and starts a redraw loop.
      *
      * @param controller Core simulation controller used by the view model and panels.
+     * @param viewModel  View model that handles simulation and data for the views.
      */
-    public SimulationFrame(SimulationController controller) {
-        this.viewModel = new DefaultSimulationViewModel(controller);
+    public SimulationFrame(SimulationController controller, SimulationViewModel viewModel) {
+        this.viewModel = viewModel;
         this.simulationPanel = new SimulationPanel(viewModel);
         this.controlPanel = new ControlPanel(viewModel);
 

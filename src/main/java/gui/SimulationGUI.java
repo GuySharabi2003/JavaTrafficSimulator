@@ -33,6 +33,7 @@ public class SimulationGUI extends Application {
 
     private static SimulationController staticController;
     private static SimConfig staticConfig;
+    private static SimulationViewModel staticViewModel;
 
     private Thread simulationThread;
 
@@ -66,13 +67,18 @@ public class SimulationGUI extends Application {
                     "SimulationController must be set via SimulationGUI.setController() before launch.");
         }
 
+        // Initialize the ViewModel if not already set
+        if (staticViewModel == null) {
+            staticViewModel = new DefaultSimulationViewModel(staticController);
+        }
+
         trafficLightManager = staticController.getTrafficLightManager();
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
 
         // Create main frame
-        simulationFrame = new SimulationFrame(staticController);
-        dashboardFrame = new DashboardFrame(staticController);
+        simulationFrame = new SimulationFrame(staticController, staticViewModel);
+        dashboardFrame = new DashboardFrame(staticController, staticViewModel);
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 

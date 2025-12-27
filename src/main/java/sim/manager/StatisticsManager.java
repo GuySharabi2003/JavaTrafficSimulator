@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Stack;
 
 import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.Lane;
@@ -22,6 +23,10 @@ public class StatisticsManager {
     private final VehicleManager vehicleManager;
     private final List<Double> averageSpeedHistory;
     private final int maxHistorySize;
+    
+    // Track vehicle departure times to calculate travel time
+    private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
+    private final Stack<Double> completedRouteTravelTimes = new Stack<>(); // Stack of travel times for completed routes
 
     
     /**
@@ -48,6 +53,85 @@ public class StatisticsManager {
     public int getVehicleCount() {
         return vehicleManager.getVehicles().size();
     }
+
+    
+    /**
+     * Times travel time of all vehicles
+     * Should be called once every simulation tick/step
+     */
+    public void updateVehicleTravelTimes() {
+        double currentTime = getCurrentTime();
+        List<SimVehicle> currentVehicles = vehicleManager.getVehicles();
+        
+        // Track new vehicles by recording their start time
+        for (SimVehicle vehicle : currentVehicles) {
+            if (!vehicleDepartureTimes.containsKey(vehicle.getId())) {
+                vehicleDepartureTimes.put(vehicle.getId(), currentTime);
+            }
+        }
+
+        
+        // Check for vehicles no longer in simulation
+        List<String> departedVehicles = new ArrayList<>();
+        for (String vehicleId : vehicleDepartureTimes.keySet()) {
+        
+        boolean stillActive = false; // flag to check if vehicle is still active
+
+        for (SimVehicle v : currentVehicles) {
+            if (v.getId().equals(vehicleId)) {// check if vehicle is still active (in current Vehicles)
+                stillActive = true;
+                break;
+            }}
+
+                
+            if (!stillActive) { // add removed vehicles to departed list
+                departedVehicles.add(vehicleId);
+            }
+        }
+        
+        // Calculate travel times for departed vehicles
+        for (String vehicleId : departedVehicles) {
+            double departureTime = vehicleDepartureTimes.remove(vehicleId); // remove from departure times map and get departure time
+            double travelTime = currentTime - departureTime; // calculate travel time
+            completedRouteTravelTimes.push(travelTime); // add travel time to completed list
+        }
+    }
+    
+    /**
+     * Returns the list of completed route travel times.
+     * Each element represents the time taken for a vehicle to complete its route.
+     * 
+     * @return list of travel times in seconds
+     */
+    public Stack<Double> getCompletedRouteTravelTimes() {
+        return completedRouteTravelTimes;
+    }
+    
+    /**
+     * Gets the most recently completed route travel time.
+     * 
+     * @return travel time in seconds, or -1 if no routes have been completed
+     */
+    public double getLastCompletedRouteTravelTime() {
+        if (!completedRouteTravelTimes.isEmpty()) {
+            return completedRouteTravelTimes.peek();
+        }
+        return -1.0;
+    }
+    
+    /**
+     * Gets and removes the most recently completed route travel time.
+     * This prevents the same travel time from being added to charts multiple times.
+     * 
+     * @return travel time in seconds, or -1 if no routes have been completed
+     */
+    public double popLastCompletedRouteTravelTime() {
+        if (completedRouteTravelTimes.isEmpty()) {
+            return -1.0;
+        }
+        return completedRouteTravelTimes.pop();
+    }
+    
 
     
     // ------ Speed Statistics --------

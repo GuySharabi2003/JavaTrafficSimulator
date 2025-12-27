@@ -1,5 +1,6 @@
 package gui;
 
+import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -10,6 +11,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import sim.core.SimulationController;
+import sim.manager.StatisticsManager;
 
 public class DashboardFrame {
 
@@ -18,10 +20,18 @@ public class DashboardFrame {
     private final DashboardTopPanel topPanel;
     private final DashboardMidPanel midPanel;
     private final DashboardBottomPanel bottomPanel; 
-    private final SimulationViewModel viewModel;
+    private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
+    private double elapsedSimulationTime = 0; // Elapsed time in seconds
+    private long lastTick = 0; // Counter to track last tick when chart updates occured
 
-    public DashboardFrame(SimulationController controller) {
-        this.viewModel = new DefaultSimulationViewModel(controller);
+
+    /**
+     * Dashboard frame constructor for the simulation GUI.
+     *
+     * @param controller Core simulation controller used by the view model and panels.
+     * @param viewModel  View model that handles simulation and data for the views.
+     */
+    public DashboardFrame(SimulationController controller, SimulationViewModel viewModel) {
         this.topPanel = new DashboardTopPanel(viewModel);
         this.midPanel = new DashboardMidPanel(viewModel);
         this.bottomPanel = new DashboardBottomPanel();
@@ -108,6 +118,43 @@ public class DashboardFrame {
         root.add(midPanel.getRoot(), 0, 1, 1, 1);
         root.add(bottomPanel.getRoot(), 0, 2, 1, 1);
         root.add(sideBar, 1, 0, 1, 3);
+
+
+        new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (viewModel.isRunning()) {                
+
+                    if (controller.getCurrentTick() != lastTick) { // Update only on tick change
+
+                        // Update Average Speed Line Chart
+                        elapsedSimulationTime = controller.getCurrentTick(); 
+                        midPanel.updateLineChartData(elapsedSimulationTime, statisticsManager.getAverageSpeed() * 3.6);
+
+                        // Update Vehicle Type Pie Chart
+                        midPanel.updatePieChartData(
+                            controller.getVehicleManager().getVehiclesByType("car").size(),
+                            controller.getVehicleManager().getVehiclesByType("bus").size(),
+                            controller.getVehicleManager().getVehiclesByType("truck").size(),
+                            controller.getVehicleManager().getVehiclesByType("taxi").size(),
+                            controller.getVehicleManager().getVehiclesByType("emergency").size()
+                        );
+
+                        // Update Travel Time Distribution Bar Chart
+                        statisticsManager.updateVehicleTravelTimes();
+                        double lastTravelTime = statisticsManager.popLastCompletedRouteTravelTime();
+                        if (lastTravelTime > 0) {
+                            midPanel.updateBarChartData(lastTravelTime);
+                        }
+                        
+
+                        // Update last tick
+                        lastTick = controller.getCurrentTick();
+                    }
+                }
+            }
+        }.start();
+
     }
 
     public GridPane getRoot() {

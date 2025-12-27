@@ -3,7 +3,6 @@ package gui;
 import java.util.LinkedList;
 import java.util.Queue;
 
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -47,7 +46,8 @@ public class DashboardMidPanel {
 
 
     /**
-     * Creates a new middle dashboard panel that shows statistics of the running simulation.
+     * Constructor for the middle dashboard panel that shows statistics of the running simulation.
+     * Adds charts to the panel
      * 
      * @param viewModel The view model that handles simulation logic.
      */
@@ -97,8 +97,14 @@ public class DashboardMidPanel {
 
         // Axes
         xTimeAxis.setLabel("Time (s)");
-        xTimeAxis.getStyleClass().add("line_chart");
+        xTimeAxis.setAutoRanging(false);
+        xTimeAxis.setLowerBound(0);
+        xTimeAxis.setUpperBound(300);
+        xTimeAxis.setTickUnit(10);
+        xTimeAxis.getStyleClass().add("chart");
+
         ySpeedAxis.setLabel("Average Speed (km/h)");
+        ySpeedAxis.setAutoRanging(true);
         ySpeedAxis.getStyleClass().add("chart");
 
         //Series
@@ -107,29 +113,37 @@ public class DashboardMidPanel {
         // Create the Line Chart
         avgSpeedLineChart.setTitle("Average Speed Over Time");
         avgSpeedLineChart.getData().add(avgSpeedSeries);
+        avgSpeedLineChart.setCreateSymbols(false);
+        avgSpeedLineChart.setAnimated(false);
         avgSpeedLineChart.getStyleClass().add("chart");
 
     }
 
     /**
      * Update the line chart with new data points for average speed over time.
+     * run at each simulation tick.
      *
-     * @param time     Current simulation time in seconds.
+     * @param time     Current simulation time in seconds. (currently in ticks)
      * @param avgSpeed Current average speed of vehicles in km/h.
      */
     public void updateLineChartData(double time, double avgSpeed ) {
 
         avgSpeedSeries.getData().add(new XYChart.Data<>(time, avgSpeed)); // Add new Avg speed
-
-        if (avgSpeedSeries.getData().size() > 50) { // remove oldest data point to keep the chart clean
+        
+        if (avgSpeedSeries.getData().size() > 300) { // remove oldest data point to keep the chart clean
             avgSpeedSeries.getData().remove(0);
+            xTimeAxis.setLowerBound(time - 300); // scroll x-axis window
+            xTimeAxis.setUpperBound(time);
         }
         
     }
 
-
+    /**
+     * Sets up the pie chart for vehicle type distribution.
+     * Adds data categories for vehicle types and connects data to the pie chart
+     */
     public void setupPieChart() {
-        Platform.runLater(() -> {
+ 
             // Pie Chart Data
             vehicleTypePieChart.setTitle("Vehicle Type Distribution");
             PieChart.Data carsData = new PieChart.Data("Cars", 0);
@@ -138,12 +152,6 @@ public class DashboardMidPanel {
             PieChart.Data taxisData = new PieChart.Data("Taxis", 0);
             PieChart.Data emergencyData = new PieChart.Data("Emergency Vehicles", 0);
 
-            // Colors for Pie Chart Slices
-            carsData.getNode().getStyleClass().add("car_slice");
-            busesData.getNode().getStyleClass().add("bus_slice");
-            trucksData.getNode().getStyleClass().add("truck_slice");
-            taxisData.getNode().getStyleClass().add("taxi_slice");
-            emergencyData.getNode().getStyleClass().add("emergency_slice");
 
             // Add data to Pie Chart
             pieChartData.addAll(
@@ -156,10 +164,20 @@ public class DashboardMidPanel {
 
             vehicleTypePieChart.setData(pieChartData);
             vehicleTypePieChart.getStyleClass().add("chart"); 
-        });
+        
 
     }
 
+    /**
+     * Update the pie chart with current data for vehicle type distribution
+     * run at each simulation tick
+     *
+     * @param carCount        Number of cars in the simulation.
+     * @param busCount        Number of buses in the simulation.
+     * @param truckCount      Number of trucks in the simulation.
+     * @param taxiCount       Number of taxis in the simulation.
+     * @param emergencyCount  Number of emergency vehicles in the simulation.
+     */
     public void updatePieChartData(int carCount, int busCount, int truckCount, int taxiCount, int emergencyCount) {
         //update pie chart data based on simulation state
         pieChartData.get(0).setPieValue(carCount);
@@ -171,12 +189,22 @@ public class DashboardMidPanel {
 
     }
 
+    /**
+     * Sets up the bar chart for travel time distribution.
+     * 
+     * Adds axis labels, names the data series and adds graph title
+     * 
+     * connects the series to the bar chart
+     */
     public void setupBarChart() {
         //Axes
         xTravelTimeAxis.setLabel("Travel Time (s)");
         xTravelTimeAxis.getStyleClass().add("chart");
+        xTravelTimeAxis.setAnimated(false);
+
         yTravelTimeAxis.setLabel("Number of Vehicles");
         yTravelTimeAxis.getStyleClass().add("chart");
+        yTravelTimeAxis.setAnimated(false);
 
         // Series
         travelTimeSeries.setName("Travel Time Distribution");
@@ -193,8 +221,15 @@ public class DashboardMidPanel {
         travelTimeHistogram.setTitle("Travel Time Distribution (Last 300 routes)");
         travelTimeHistogram.getData().add(travelTimeSeries);
         travelTimeHistogram.getStyleClass().add("chart");
+        travelTimeHistogram.setAnimated(true);
     }
 
+    /**
+     * Update the bar chart with new data points for travel time distribution.
+     * run at each simulation tick.
+     *
+     * @param travelTime  Travel time of the last completed route in seconds.
+     */
     public void updateBarChartData(double travelTime){
 
         // Add new travel time to the queue
@@ -213,7 +248,7 @@ public class DashboardMidPanel {
             travelTimeSeries.getData().get(4).setYValue((Integer)travelTimeSeries.getData().get(4).getYValue() + 1);
         } else if (travelTime <= 60) {
             travelTimeSeries.getData().get(5).setYValue((Integer)travelTimeSeries.getData().get(5).getYValue() + 1);
-        } else {
+        } else if (travelTime > 60) {
             travelTimeSeries.getData().get(6).setYValue((Integer)travelTimeSeries.getData().get(6).getYValue() + 1);
         }
 
@@ -238,11 +273,13 @@ public class DashboardMidPanel {
                 travelTimeSeries.getData().get(6).setYValue((Integer)travelTimeSeries.getData().get(6).getYValue() - 1);
             }
         }
-
-
     }
 
-
+    /**
+     * Returns the root HBox containing the mid panel components.
+     * 
+     * @return The root HBox.
+     */
     public HBox getRoot() {
         return root;
     }

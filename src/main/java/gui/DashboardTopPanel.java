@@ -21,7 +21,7 @@ public class DashboardTopPanel {
  
 
     /**
-     * Creates a new top dashboard panel that shows statistics of the running simulation.
+     * Constructor for top dashboard panel that shows statistics of the running simulation.
      * 
      *
      * @param viewModel The view model that handles simulation logic.
@@ -118,6 +118,11 @@ public class DashboardTopPanel {
     
     }
 
+    /**
+     * Returns the root HBox containing the top panel components.
+     * 
+     * @return The root HBox.
+     */
     public HBox getRoot() {
         return root;
     }
