@@ -4,6 +4,10 @@ import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.Slider;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -89,6 +93,112 @@ public class DashboardFrame {
             SimulationGUI.getGUI().switchToSimulationScene();
         });
 
+        Label vehicleTypeFilterLabel = new Label("🚗 Filter by Vehicle Type");
+        vehicleTypeFilterLabel.getStyleClass().add("standard-label");
+        ToggleGroup vehicleTypeGroup = new ToggleGroup();
+        
+        RadioButton allTypes = new RadioButton("All Types");
+        allTypes.getStyleClass().add("radio-nofilter");
+        allTypes.setToggleGroup(vehicleTypeGroup);
+        allTypes.setSelected(true);
+
+        RadioButton carsOnly = new RadioButton("🚗 Cars Only");
+        carsOnly.getStyleClass().add("radio-car");
+        carsOnly.setToggleGroup(vehicleTypeGroup);
+
+        RadioButton busesOnly = new RadioButton("🚌 Buses Only");
+        busesOnly.getStyleClass().add("radio-bus");
+        busesOnly.setToggleGroup(vehicleTypeGroup);
+
+        RadioButton trucksOnly = new RadioButton("🚚 Trucks Only");
+        trucksOnly.getStyleClass().add("radio-truck");
+        trucksOnly.setToggleGroup(vehicleTypeGroup);
+
+        RadioButton taxisOnly = new RadioButton("🚕 Taxis Only");
+        taxisOnly.getStyleClass().add("radio-taxi");
+        taxisOnly.setToggleGroup(vehicleTypeGroup);
+
+        RadioButton emergencyOnly = new RadioButton("🚑 Emergency Vehicles Only");
+        emergencyOnly.getStyleClass().add("radio-emergency");
+        emergencyOnly.setToggleGroup(vehicleTypeGroup);
+
+
+        VBox vehicleTypeBox = new VBox(4, vehicleTypeFilterLabel, allTypes, carsOnly, busesOnly, trucksOnly, taxisOnly, emergencyOnly);
+
+        Label colorFilterLabel = new Label("🎨 Filter by Color");
+        colorFilterLabel.getStyleClass().add("standard-label");
+
+        ToggleGroup colorGroup = new ToggleGroup();
+        RadioButton noFilter = new RadioButton("No Filter");
+        noFilter.getStyleClass().add("radio-nofilter");
+        noFilter.setToggleGroup(colorGroup);
+        noFilter.setSelected(true);
+
+        RadioButton blue = new RadioButton("Blue");
+        blue.getStyleClass().add("radio-blue");
+        blue.setToggleGroup(colorGroup);
+
+        RadioButton red = new RadioButton("Red");
+        red.getStyleClass().add("radio-red");
+        red.setToggleGroup(colorGroup);
+
+        RadioButton green = new RadioButton("Green");
+        green.getStyleClass().add("radio-green");
+        green.setToggleGroup(colorGroup);
+    
+        VBox colorBox = new VBox(8, colorFilterLabel, noFilter, blue, red, green);
+        
+        VBox speedRangeBox = new VBox(8);
+        speedRangeBox.setPadding(new Insets(8));
+        speedRangeBox.setMaxWidth(Double.MAX_VALUE);
+
+        Label speedRangeTitle = new Label("📊 Speed Range");
+        speedRangeTitle.getStyleClass().add("speed-range-title");
+        speedRangeTitle.setPadding(new Insets(0, 0, 6, 0));
+        speedRangeTitle.setMaxWidth(Double.MAX_VALUE);
+
+        Label minLabel = new Label("📉 Minimum (0km/h)");
+        minLabel.getStyleClass().add("standard-label");
+        minLabel.setMaxWidth(Double.MAX_VALUE);
+        Slider minSlider = new Slider(0, 200, 0);
+        minSlider.getStyleClass().add("speed-range-slider");
+        minSlider.setShowTickLabels(false);
+        minSlider.setMaxWidth(Double.MAX_VALUE);
+
+        Label maxLabel = new Label("📈 Maximum (200km/h)");
+        maxLabel.getStyleClass().add("standard-label");
+        maxLabel.setMaxWidth(Double.MAX_VALUE);
+        Slider maxSlider = new Slider(0, 200, 200);
+        maxSlider.getStyleClass().add("speed-range-slider");
+        maxSlider.setShowTickLabels(false);
+        maxSlider.setMaxWidth(Double.MAX_VALUE);
+
+        Label rangeLabel = new Label("0 - 200 km/h");
+        rangeLabel.getStyleClass().add("speed-range-value");
+        rangeLabel.setPadding(new Insets(6, 0, 6, 0));
+        rangeLabel.setMaxWidth(Double.MAX_VALUE);
+
+        minSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            int min = newVal.intValue();
+            int max = (int)maxSlider.getValue();
+            if (min > max) {
+                minSlider.setValue(max);
+                return;
+            }
+            rangeLabel.setText(min + " - " + max + " km/h");
+        });
+        maxSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
+            int min = (int)minSlider.getValue();
+            int max = newVal.intValue();
+            if (max < min) {
+                maxSlider.setValue(min);
+                return;
+            }
+            rangeLabel.setText(min + " - " + max + " km/h");
+        });
+
+        speedRangeBox.getChildren().addAll(speedRangeTitle, minLabel, minSlider, maxLabel, maxSlider, rangeLabel);
+
         Button exportPDFButton = new Button("📄 Export Report as PDF");
         exportPDFButton.getStyleClass().addAll("export_button", "pdf");
         exportPDFButton.setMaxWidth(Double.MAX_VALUE);
@@ -103,9 +213,9 @@ public class DashboardFrame {
             
         });
 
+        VBox exportBox = new VBox(10,exportPDFButton, exportCSVButton);
 
-
-        sideBar.getChildren().addAll(closeBox, switchButton, exportPDFButton, exportCSVButton);
+        sideBar.getChildren().addAll(closeBox, switchButton, vehicleTypeBox, colorBox, speedRangeBox, exportBox);
 
 
         // Add panels to grid

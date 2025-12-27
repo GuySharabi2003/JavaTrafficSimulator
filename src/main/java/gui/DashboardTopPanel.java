@@ -71,7 +71,7 @@ public class DashboardTopPanel {
         vehicleDensityBox.getChildren().addAll(vehicleDensityTextLabel, vehicleDensityLabel);
         HBox.setHgrow(vehicleDensityBox, Priority.ALWAYS);
 
-
+        
         // congestion hot spots label
         Label congestionHotSpotsTextLabel = new Label("Congestion Hot Spots:");
         congestionHotSpotsTextLabel.getStyleClass().add("dashboard_top_label");
@@ -109,9 +109,9 @@ public class DashboardTopPanel {
         travelTimeDistributionBox.getChildren().addAll(travelTimeDistributionTextLabel, averageTravelTimeLabel, maxTravelTimeLabel, minTravelTimeLabel);
         HBox.setHgrow(travelTimeDistributionBox, Priority.ALWAYS);
 
-
         // Add all boxes to the root HBox
         root.getChildren().addAll(averageSpeedBox, vehicleDensityBox, congestionHotSpotsBox, travelTimeDistributionBox);
+    
     }
 
     /**

@@ -428,7 +428,7 @@
 .step_button,
 .pause_button,
 .stop_button {
-    -fx-font-size: 18px;        /* statt 22px */
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-min-width: 110px;
     -fx-min-height: 60px;
@@ -437,9 +437,9 @@
 }
 
 .speed_button {
-    -fx-font-size: 16px;      /* etwas kleiner */
+    -fx-font-size: 16px;   
     -fx-font-weight: bold;
-    -fx-padding: 10 18;       /* weniger Padding */
+    -fx-padding: 10 18;     
     -fx-background-radius: 20;
     -fx-cursor: hand;
 }
@@ -455,6 +455,11 @@
 
 /* Dashboard Styles */
 
+.standard-label {
+    -fx-text-fill: #b0bac9;
+    -fx-font-size: 13px;
+}
+
 .dashboard-background {
     -fx-background-color: -bg-control;
     -fx-padding: 15;
@@ -465,6 +470,7 @@
     -fx-background-color: -gray-dashboard;
     -fx-background-radius: 18;
 }
+
 
 
 .chart {
@@ -511,6 +517,7 @@
     -fx-font-weight: bold;
 }
 
+
 .chart .default-color0.chart-pie {
     -fx-pie-color: yellow;
 }
@@ -537,6 +544,73 @@
 }
 
 
+.radio-button {
+    -fx-text-fill: -white-gray;
+    -fx-font-size: 16px;
+}
+
+.radio-nofilter {
+    -fx-text-fill: #e0e3e7;
+}
+.radio-blue {
+    -fx-text-fill: #2196F3;
+}
+.radio-red {
+    -fx-text-fill: #F44336;
+}
+.radio-green {
+    -fx-text-fill: #4CAF50;
+}
+
+
+.radio-car{
+    -fx-text-fill: #ffe066;
+}
+
+.radio-bus{
+    -fx-text-fill: #40a9ff;
+}
+
+.radio-truck{
+    -fx-text-fill: #43d675;
+}
+
+.radio-taxi{
+    -fx-text-fill: #ffb84d;
+}
+
+.radio-emergency{
+    -fx-text-fill: #ff4d4f;
+}
+
+
+.speed-range-box {
+    -fx-background-color: #232b36;
+    -fx-background-radius: 8;
+    -fx-padding: 8;
+}
+
+.speed-range-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: #cfd8e3;
+    -fx-font-size: 15px;
+}
+
+.speed-range-slider .thumb {
+    -fx-background-color: #cfd8e3;
+}
+
+.speed-range-value {
+    -fx-background-color: #384150;
+    -fx-background-radius: 6;
+    -fx-text-fill: #e0e3e7;
+    -fx-font-size: 15px;
+    -fx-alignment: center;
+    -fx-padding: 6 0 6 0;
+}
+
+
+
 .export_button {
     -fx-background-color: -gray-dark;
     -fx-text-fill: -text-white;
@@ -547,11 +621,8 @@
     -fx-pref-width: 110px;
     -fx-pref-height: 67px;
     -fx-background-radius: 10;
-    -fx-cursor: hand;}
-
-.export_button:hover {
-    -fx-background-color: -gray-medium;}
-
+    -fx-cursor: hand;
+}
 
 .export_button.csv {
     -fx-background-color: #4CAF50;
