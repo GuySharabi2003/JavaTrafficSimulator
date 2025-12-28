@@ -1,11 +1,14 @@
 package gui;
 
+import java.util.List;
+import java.util.Map;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 
 /**
  * This Class represents the top panel of the simulation's dashboard GUI 
@@ -19,7 +22,12 @@ public class DashboardTopPanel {
 
     private final SimulationViewModel viewModel;
     private final HBox root;
- 
+    private Label averageSpeedLabel;
+    private Label vehicleDensityLabel;
+    private Label congestionHotSpotsLabel;
+    private Label fastestVehiclesLabel;
+
+
 
     /**
      * Constructor for top dashboard panel that shows statistics of the running simulation.
@@ -44,7 +52,7 @@ public class DashboardTopPanel {
 
         // average speed label
         Label averageSpeedTextLabel = new Label("Average Speed:");
-        Label averageSpeedLabel = new Label("0 km/h");
+        averageSpeedLabel = new Label("0 km/h");
         averageSpeedTextLabel.getStyleClass().add("dashboard_top_label");
         averageSpeedLabel.getStyleClass().add("dashboard_top_label");
 
@@ -59,7 +67,7 @@ public class DashboardTopPanel {
 
         // street vehicle density label
         Label vehicleDensityTextLabel = new Label("Vehicle Density:");
-        Label vehicleDensityLabel = new Label("0 vehicles/km");
+        vehicleDensityLabel = new Label("0 vehicles/edge"); 
         vehicleDensityTextLabel.getStyleClass().add("dashboard_top_label");
         vehicleDensityLabel.getStyleClass().add("dashboard_top_label");
 
@@ -75,20 +83,31 @@ public class DashboardTopPanel {
         // congestion hot spots label
         Label congestionHotSpotsTextLabel = new Label("Congestion Hot Spots:");
         congestionHotSpotsTextLabel.getStyleClass().add("dashboard_top_label");
-        Label congestionHotSpotsLabel_1 = new Label("---------------");
-        Label congestionHotSpotsLabel_2 = new Label("---------------");
-        Label congestionHotSpotsLabel_3 = new Label("---------------");
-        congestionHotSpotsLabel_1.getStyleClass().add("dashboard_top_label");
-        congestionHotSpotsLabel_2.getStyleClass().add("dashboard_top_label");
-        congestionHotSpotsLabel_3.getStyleClass().add("dashboard_top_label");
+        congestionHotSpotsLabel = new Label();
+        congestionHotSpotsLabel.getStyleClass().add("dashboard_top_label");
         
         //Box for congestion hot spots
         VBox congestionHotSpotsBox = new VBox(0);
         congestionHotSpotsBox.getStyleClass().add("dashboard-panel");
         congestionHotSpotsBox.setAlignment(Pos.CENTER);
         congestionHotSpotsBox.setPadding(new Insets(10, 40, 10, 40));
-        congestionHotSpotsBox.getChildren().addAll(congestionHotSpotsTextLabel, congestionHotSpotsLabel_1, congestionHotSpotsLabel_2, congestionHotSpotsLabel_3);
+        congestionHotSpotsBox.getChildren().addAll(congestionHotSpotsTextLabel, congestionHotSpotsLabel);
         HBox.setHgrow(congestionHotSpotsBox, Priority.ALWAYS);
+
+
+        // 5 fastest vehicles label
+        Label fastestVehiclesTextLabel = new Label("5 Fastest Vehicles:");
+        fastestVehiclesTextLabel.getStyleClass().add("dashboard_top_label");
+        fastestVehiclesLabel = new Label();
+        fastestVehiclesLabel.getStyleClass().add("dashboard_top_label");
+
+        //Box for 5 fastest vehicles
+        VBox fastestVehiclesBox = new VBox(0);
+        fastestVehiclesBox.getStyleClass().add("dashboard-panel");
+        fastestVehiclesBox.setAlignment(Pos.CENTER);
+        fastestVehiclesBox.setPadding(new Insets(10, 40, 10, 40));
+        fastestVehiclesBox.getChildren().addAll(fastestVehiclesTextLabel, fastestVehiclesLabel);
+        HBox.setHgrow(fastestVehiclesBox, Priority.ALWAYS);
 
 
         //Travel time distribution label
@@ -110,9 +129,54 @@ public class DashboardTopPanel {
         HBox.setHgrow(travelTimeDistributionBox, Priority.ALWAYS);
 
         // Add all boxes to the root HBox
-        root.getChildren().addAll(averageSpeedBox, vehicleDensityBox, congestionHotSpotsBox, travelTimeDistributionBox);
+        root.getChildren().addAll(averageSpeedBox, vehicleDensityBox, congestionHotSpotsBox, fastestVehiclesBox, travelTimeDistributionBox);
     
     }
+
+
+    public void updateStatistics(double avgSpeed, double vehicleDensity, Map<String, Integer> congestionHotSpots, Map<String, Double> fastestVehicles) {
+        // Update average speed
+        averageSpeedLabel.setText(String.format("%.2f km/h", avgSpeed*3.6));
+        // Update vehicle density
+        vehicleDensityLabel.setText(String.format("%.2f vehicles/edge", vehicleDensity));
+        // Update congestion hot spots (Top 3);
+        List<Map.Entry<String, Integer>> top3 = congestionHotSpots.entrySet().stream()
+            .sorted((e1, e2) -> Integer.compare(e2.getValue(), e1.getValue()))
+            .limit(3)
+            .toList();
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 5; i++) {
+            if (i < top3.size()) {
+                Map.Entry<String, Integer> entry = top3.get(i);
+                sb.append(entry.getKey()).append(": ").append(entry.getValue());
+            } else {
+            }
+            if (i < 2) sb.append("\n");
+        }
+        congestionHotSpotsLabel.setText(sb.toString());
+
+        // Update fastest vehicles (Top 5)
+        List<Map.Entry<String, Double>> top5Fastest = fastestVehicles.entrySet().stream()
+            .sorted((e1, e2) -> Double.compare(e2.getValue(), e1.getValue()))
+            .limit(5)
+            .toList();
+
+        StringBuilder fastestSb = new StringBuilder();
+        for (int i = 0; i < 5; i++) {
+            if (i < top5Fastest.size()) {
+                Map.Entry<String, Double> entry = top5Fastest.get(i);
+                fastestSb.append(entry.getKey()).append(": ").append(String.format("%.2f km/h", entry.getValue()*3.6));
+            } else {
+            }
+            if (i < 4) fastestSb.append("\n");
+        }
+        fastestVehiclesLabel.setText(fastestSb.toString());
+    }
+
+
+
+
 
     /**
      * Returns the root HBox containing the top panel components.

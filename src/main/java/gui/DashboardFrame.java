@@ -4,10 +4,10 @@ import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -92,6 +92,9 @@ public class DashboardFrame {
         switchButton.setOnAction(e -> {
             SimulationGUI.getGUI().switchToSimulationScene();
         });
+
+        Label exportTextLabel = new Label("📤 Export Settings:");
+        exportTextLabel.getStyleClass().add("standard-label");
 
         Label vehicleTypeFilterLabel = new Label("🚗 Filter by Vehicle Type");
         vehicleTypeFilterLabel.getStyleClass().add("standard-label");
@@ -215,7 +218,7 @@ public class DashboardFrame {
 
         VBox exportBox = new VBox(10,exportPDFButton, exportCSVButton);
 
-        sideBar.getChildren().addAll(closeBox, switchButton, vehicleTypeBox, colorBox, speedRangeBox, exportBox);
+        sideBar.getChildren().addAll(closeBox, switchButton, exportTextLabel, vehicleTypeBox, colorBox, speedRangeBox, exportBox);
 
 
         // Add panels to grid
@@ -244,6 +247,8 @@ public class DashboardFrame {
                             controller.getVehicleManager().getVehiclesByType("taxi").size(),
                             controller.getVehicleManager().getVehiclesByType("emergency").size()
                         );
+                        // Update Top Panel Statistics
+                        topPanel.updateStatistics(statisticsManager.getAverageSpeed(), statisticsManager.getAverageVehiclesPerEdge(), statisticsManager.getCongestionHotspots(0), statisticsManager.getTopNVehiclesWithHighestSpeedMap(5));
 
                         // Update Travel Time Distribution Bar Chart
                         statisticsManager.updateVehicleTravelTimes();

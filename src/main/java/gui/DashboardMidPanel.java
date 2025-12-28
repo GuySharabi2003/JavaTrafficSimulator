@@ -14,6 +14,7 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 
 /**
  *  This Class represents the middle panel of the simulation's dashboard GUI
@@ -67,6 +68,12 @@ public class DashboardMidPanel {
         // Setup Line Chart for Average Speed Over Time
         setupLineChart();
         HBox lineChartBox = new HBox(avgSpeedLineChart);
+        HBox.setHgrow(lineChartBox, Priority.ALWAYS);
+        lineChartBox.setMaxWidth(Double.MAX_VALUE);
+        lineChartBox.setMaxHeight(Double.MAX_VALUE);
+        avgSpeedLineChart.setMaxWidth(Double.MAX_VALUE);
+        avgSpeedLineChart.setMaxHeight(Double.MAX_VALUE);
+        HBox.setHgrow(avgSpeedLineChart, Priority.ALWAYS);
         lineChartBox.setAlignment(Pos.CENTER);
         lineChartBox.getStyleClass().add("dashboard-panel");
         root.getChildren().add(lineChartBox);
@@ -74,6 +81,12 @@ public class DashboardMidPanel {
         // Setup Pie Chart for Vehicle Color Distribution
         setupPieChart();
         HBox pieChartBox = new HBox(vehicleTypePieChart);
+        HBox.setHgrow(pieChartBox, Priority.ALWAYS);
+        pieChartBox.setMaxWidth(Double.MAX_VALUE);
+        pieChartBox.setMaxHeight(Double.MAX_VALUE);
+        vehicleTypePieChart.setMaxWidth(Double.MAX_VALUE);
+        vehicleTypePieChart.setMaxHeight(Double.MAX_VALUE);
+        HBox.setHgrow(vehicleTypePieChart, Priority.ALWAYS);
         pieChartBox.setAlignment(Pos.CENTER);
         pieChartBox.getStyleClass().add("dashboard-panel");
         root.getChildren().add(pieChartBox);
@@ -81,6 +94,12 @@ public class DashboardMidPanel {
         // Setup Bar Chart for Travel Time Distribution
         setupBarChart();
         HBox barChartBox = new HBox(travelTimeHistogram);
+        HBox.setHgrow(barChartBox, Priority.ALWAYS);
+        barChartBox.setMaxWidth(Double.MAX_VALUE);
+        barChartBox.setMaxHeight(Double.MAX_VALUE);
+        travelTimeHistogram.setMaxWidth(Double.MAX_VALUE);
+        travelTimeHistogram.setMaxHeight(Double.MAX_VALUE);
+        HBox.setHgrow(travelTimeHistogram, Priority.ALWAYS);
         barChartBox.setAlignment(Pos.CENTER);
         barChartBox.getStyleClass().add("dashboard-panel");
         root.getChildren().add(barChartBox);

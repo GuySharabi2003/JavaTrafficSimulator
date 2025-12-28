@@ -272,6 +272,22 @@ public class StatisticsManager {
         return vehicles.subList(0, Math.min(n, vehicles.size()));
     }
 
+    
+    /**
+     * Returns a map of the n fastest vehicles (vehicleId -> speed).
+     *
+     * @param n number of vehicles to return
+     * @return map of vehicleId to speed
+     */
+    public Map<String, Double> getTopNVehiclesWithHighestSpeedMap(int n) {
+        List<SimVehicle> fastest = getNVehiclesWithHighestSpeed(n);
+        Map<String, Double> result = new HashMap<>();
+        for (SimVehicle v : fastest) {
+            result.put(v.getId(), v.getSpeed());
+        }
+        return result;
+    }
+
 
     // Total Statistics 
 
@@ -376,6 +392,24 @@ public class StatisticsManager {
     // ------- Edge Statistics ----------
 
     /**
+     * Returns the average number of vehicles per every edge for the last simulation step.
+     * 
+     * @return average number of vehicles per edge
+     */
+
+    public double getAverageVehiclesPerEdge() {
+        Map<String, Integer> vehicleCounts = getVehicleCountsPerEdge();
+        if (vehicleCounts.isEmpty()) {
+            return 0.0;
+        }
+        double sum = 0.0;
+        for (int count : vehicleCounts.values()) {
+            sum += count;
+        }
+        return sum / vehicleCounts.size();
+    }
+
+    /**
      * Returns the travel time for a specified edge.
      * 
      * @param edgeId
@@ -478,8 +512,8 @@ public class StatisticsManager {
         
         List<Map.Entry<String, Integer>> list = new ArrayList<>(vehicleCounts.entrySet());
         list.sort((a, b) -> b.getValue() - a.getValue());
-        
-        Map<String, Integer> result = new LinkedHashMap<>();
+
+        Map<String, Integer> result = new HashMap<>();
         for (int i = 0; i < n && i < list.size(); i++) {
             var entry = list.get(i);
             result.put(entry.getKey(), entry.getValue());
