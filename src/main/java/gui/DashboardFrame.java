@@ -38,7 +38,7 @@ public class DashboardFrame {
     public DashboardFrame(SimulationController controller, SimulationViewModel viewModel) {
         this.topPanel = new DashboardTopPanel(viewModel);
         this.midPanel = new DashboardMidPanel(viewModel);
-        this.bottomPanel = new DashboardBottomPanel();
+        this.bottomPanel = new DashboardBottomPanel(viewModel);
 
         // Root grid
         this.root = new GridPane();
@@ -236,7 +236,10 @@ public class DashboardFrame {
                     if (controller.getCurrentTick() != lastTick) { // Update only on tick change
 
                         // Update Average Speed Line Chart
-                        elapsedSimulationTime = controller.getCurrentTick(); 
+                        double elapsedSimulationTime = statisticsManager.getCurrentTime();
+                        double elapsedSimulationTicks = controller.getCurrentTick(); 
+
+
                         midPanel.updateLineChartData(elapsedSimulationTime, statisticsManager.getAverageSpeed() * 3.6);
 
                         // Update Vehicle Type Pie Chart
@@ -256,6 +259,11 @@ public class DashboardFrame {
                         if (lastTravelTime > 0) {
                             midPanel.updateBarChartData(lastTravelTime);
                         }
+
+                        if (statisticsManager.getTotalDistanceTraveled() > 0.0) {
+                            // Update Emissions Line Charts
+                            bottomPanel.updateEmissionsChart(elapsedSimulationTime, statisticsManager.getTotalCO2Emission(), statisticsManager.getTotalNoiseEmission());
+                            System.out.println(statisticsManager.getTotalDistanceTraveled());}
                         
 
                         // Update last tick

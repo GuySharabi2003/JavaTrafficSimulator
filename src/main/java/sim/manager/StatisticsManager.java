@@ -28,6 +28,9 @@ public class StatisticsManager {
     private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
     private final Stack<Double> completedRouteTravelTimes = new Stack<>(); // Stack of travel times for completed routes
 
+    private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
+    private double totalSimNoiseEmissions = 0.0; // total Noise emissions
+
     
     /**
      * @param vehicleManager source for per-vehicle data
@@ -292,7 +295,7 @@ public class StatisticsManager {
     // Total Statistics 
 
     /**
-     * Computes the total distance traveled by all vehicles in the current step.
+     * Computes the total distance traveled by all vehicles up to the current simulation step.
      *
      * @return total distance [m]
      */
@@ -311,6 +314,7 @@ public class StatisticsManager {
         return totalDistance;
     }
 
+    // needs to be reworked to include distance of vehicles that already left the simulation
 
     /**
      * Returns the total travel time of all lanes combined
@@ -417,7 +421,7 @@ public class StatisticsManager {
      */
     public double getTravelTimePerEdge(String edgeId) {
         if (edgeId == null || edgeId.isEmpty()) {
-            throw new IllegalArgumentException("edgeId must not be null or emptty");
+            throw new IllegalArgumentException("edgeId must not be null or empty");
         }
         return Edge.getTraveltime(edgeId);
     }
@@ -543,9 +547,9 @@ public class StatisticsManager {
 
     // ---- Emission Statistics ----
     /**
-     * Returns the total CO2 emission for all edges combined
+     * Returns the total CO2 emission for all edges combined up to the current simulation step
      * 
-     * @return total CO2 emission 
+     * @return total CO2 emission in mg/s
      */
     public double getTotalCO2Emission() {
         double totalCO2 = 0.0;
@@ -556,6 +560,15 @@ public class StatisticsManager {
         }
         
         return totalCO2;
+    }
+
+    /**
+     * Updates and Returns the cumulative CO2 emissions over the full simulation run.
+     * @return total simulation CO2 emissions in mg
+     */
+    public double getNewTotalSimCO2Emissions() {
+        totalSimCO2Emissions += getTotalCO2Emission();
+        return totalSimCO2Emissions;
     }
 
     /**
@@ -572,6 +585,15 @@ public class StatisticsManager {
         }
         
         return totalNoise;
+    }
+
+    /**
+     * Updates and returns the cumulative noise emissions over the full simulation run.
+     * @return total simulation noise emissions
+     */
+    public double getNewTotalSimNoiseEmissions() {
+        totalSimNoiseEmissions += getTotalNoiseEmission();
+        return totalSimNoiseEmissions;
     }
 
     /**

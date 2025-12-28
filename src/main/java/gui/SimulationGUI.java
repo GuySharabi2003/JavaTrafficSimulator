@@ -91,7 +91,7 @@ public class SimulationGUI extends Application {
             currentScene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
         } catch (Exception ignored) {}
 
-        stage.setTitle("SUMO Traffic Simulation - Map");
+        stage.setTitle("SUMO Traffic Simulation");
         stage.setScene(currentScene);
 
         // Position window on screen

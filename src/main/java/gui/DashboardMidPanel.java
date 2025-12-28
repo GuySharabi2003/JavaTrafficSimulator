@@ -119,12 +119,14 @@ public class DashboardMidPanel {
         xTimeAxis.setLabel("Time (s)");
         xTimeAxis.setAutoRanging(false);
         xTimeAxis.setLowerBound(0);
-        xTimeAxis.setUpperBound(300);
+        xTimeAxis.setUpperBound(100);
         xTimeAxis.setTickUnit(10);
+        xTimeAxis.setAnimated(false);
         xTimeAxis.getStyleClass().add("chart");
 
         ySpeedAxis.setLabel("Average Speed (km/h)");
         ySpeedAxis.setAutoRanging(true);
+        ySpeedAxis.setAnimated(false);
         ySpeedAxis.getStyleClass().add("chart");
 
         //Series
@@ -134,7 +136,7 @@ public class DashboardMidPanel {
         avgSpeedLineChart.setTitle("Average Speed Over Time");
         avgSpeedLineChart.getData().add(avgSpeedSeries);
         avgSpeedLineChart.setCreateSymbols(false);
-        avgSpeedLineChart.setAnimated(false);
+        avgSpeedLineChart.setAnimated(true);
         avgSpeedLineChart.getStyleClass().add("chart");
 
     }
@@ -150,12 +152,12 @@ public class DashboardMidPanel {
 
         avgSpeedSeries.getData().add(new XYChart.Data<>(time, avgSpeed)); // Add new Avg speed
         
-        if (avgSpeedSeries.getData().size() > 300) { // remove oldest data point to keep the chart clean
+        if (time > 100) { // remove oldest data point to keep the chart clean
             avgSpeedSeries.getData().remove(0);
-            xTimeAxis.setLowerBound(time - 300); // scroll x-axis window
+            xTimeAxis.setLowerBound(Math.max(0, time - 100));
             xTimeAxis.setUpperBound(time);
         }
-        
+  
     }
 
     /**
@@ -219,12 +221,12 @@ public class DashboardMidPanel {
     public void setupBarChart() {
         //Axes
         xTravelTimeAxis.setLabel("Travel Time (s)");
-        xTravelTimeAxis.getStyleClass().add("chart");
         xTravelTimeAxis.setAnimated(false);
+        xTravelTimeAxis.getStyleClass().add("chart");
 
         yTravelTimeAxis.setLabel("Number of Vehicles");
-        yTravelTimeAxis.getStyleClass().add("chart");
         yTravelTimeAxis.setAnimated(false);
+        yTravelTimeAxis.getStyleClass().add("chart");
 
         // Series
         travelTimeSeries.setName("Travel Time Distribution");
