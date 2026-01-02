@@ -1,5 +1,6 @@
 package gui;
 
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -8,7 +9,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import sim.config.SimConfig;
-import javafx.application.Platform;
+
 
 /**
  * This class represents the bottom control bar of the simulation GUI.
@@ -48,6 +49,7 @@ public class ControlPanel {
         build();
 
         viewModel.addStateListener(this::updateButtonStates);
+        updateButtonStates(); // Initial update
 
     }
 
@@ -82,7 +84,6 @@ public class ControlPanel {
             startButton.setDisable(true);
         });
 
-        Button stepButton = new Button("Step");
         stepButton.getStyleClass().add("step_button");
         stepButton.setMinWidth(140);
         stepButton.setOnAction(e -> {viewModel.stepSimulation(); pauseButton.setText("Resume");});
@@ -91,7 +92,6 @@ public class ControlPanel {
         pauseButton.setMinWidth(140);
         pauseButton.setOnAction(e -> {viewModel.pauseSimulation();});
 
-        Button stopButton = new Button("Stop");
         stopButton.getStyleClass().add("stop_button");
         stopButton.setMinWidth(140);
         stopButton.setOnAction(e -> { viewModel.stopSimulation(); });
@@ -185,17 +185,49 @@ public class ControlPanel {
     private void updateButtonStates() {
         Platform.runLater(() -> {
             boolean running = viewModel.isRunning();
+            boolean stopped = viewModel.isStopped();
+            boolean notStarted = viewModel.isNotStarted();
+            boolean stepping = viewModel.isSteppingMode();
 
-            if (running) {
+            // Remove all status style classes
+            statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped", "status_stepping");
+
+            if (notStarted) {
+                startButton.setDisable(false);
+                pauseButton.setDisable(true);
+                stepButton.setDisable(true);
+                stopButton.setDisable(true);
+                statusValueLabel.setText("Not Started");
+                statusValueLabel.getStyleClass().add("status_stopped");
+            } else if (stopped) {
+                startButton.setDisable(true);
+                pauseButton.setDisable(true);
+                stepButton.setDisable(true);
+                stopButton.setDisable(true);
+                statusValueLabel.setText("Stopped");
+                statusValueLabel.getStyleClass().add("status_stopped");
+            } else if (stepping) {
+                startButton.setDisable(true);
+                pauseButton.setDisable(false);
+                pauseButton.setText("Resume");
+                stepButton.setDisable(false);
+                stopButton.setDisable(false);
+                statusValueLabel.setText("Stepping");
+                statusValueLabel.getStyleClass().add("status_stepping");
+            } else if (running) {
                 startButton.setDisable(true);
                 pauseButton.setDisable(false);
                 stepButton.setDisable(false);
                 stopButton.setDisable(false);
                 pauseButton.setText("Pause");
+                statusValueLabel.setText("Running");
+                statusValueLabel.getStyleClass().add("status_running");
             } else {
                 pauseButton.setText("Resume");
                 stepButton.setDisable(false);
                 stopButton.setDisable(false);
+                statusValueLabel.setText("Paused");
+                statusValueLabel.getStyleClass().add("status_paused");
             }
         });
     }

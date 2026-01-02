@@ -19,6 +19,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     private final VehicleManager vehicleManager;
     private boolean running;
     private boolean stepMode;
+    private boolean stopped;
+    private boolean notStarted;
     private final List<Runnable> stateListeners = new ArrayList<>();
 
     /**
@@ -31,6 +33,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         this.controller = controller;
         this.vehicleManager = controller.getVehicleManager();
         this.running = false;
+        this.stopped = true;
+        this.notStarted = true;
     }
 
     /**
@@ -64,6 +68,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         }
         stepMode = false;
         running = true;
+        stopped = false;
+        notStarted = false;
         // make sure simulation is not paused
         controller.setPaused(false);
 
@@ -101,6 +107,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     @Override
     public void stopSimulation() {
         running = false;
+        stopped = true;
         controller.setPaused(false);
         controller.stop();
 
@@ -148,6 +155,36 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     @Override
     public boolean isRunning() {
         return running;
+    }
+
+    /**
+     * Returns whether the simulation is stopped.
+     *
+     * @return true if the simulation is stopped, false otherwise.
+     */
+    @Override
+    public boolean isStopped() {
+        return stopped;
+    }
+
+    /**
+     * Returns whether the simulation is started yet.
+     *
+     * @return true if the simulation is started, false otherwise.
+     */
+    @Override
+    public boolean isNotStarted() {
+        return notStarted;
+    }
+
+    /**
+     * Returns whether the simulation is in step mode.
+     *
+     * @return true if in step mode, false otherwise.
+     */
+    @Override
+    public boolean isSteppingMode() {
+        return stepMode;
     }
 
     /**
