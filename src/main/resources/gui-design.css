@@ -547,6 +547,27 @@
     -fx-font-weight: bold;
 }
 
+/* Graph Colors */
+.speed-line-chart .chart-series-line {
+    -fx-stroke: #2870e4;
+    -fx-stroke-width: 5px;
+}
+
+.co2-line-chart .chart-series-line {
+    -fx-stroke: #22ac54;
+    -fx-stroke-width: 5px;
+}
+
+.noise-line-chart .chart-series-line {
+    -fx-stroke: #c78411;
+    -fx-stroke-width: 5px;
+}
+
+.travel-time-bar-chart .chart-bar {
+    -fx-bar-fill: #b62323;
+}
+
+
 
 .radio-button {
     -fx-text-fill: -white-gray;

@@ -99,6 +99,13 @@ public class DashboardBottomPanel {
         emissionsChart.setCreateSymbols(false);
         emissionsChart.setAnimated(true);
         emissionsChart.getStyleClass().add("chart");
+        
+        // Add specific style class for emission type
+        if (emissionType.equals("CO2")) {
+            emissionsChart.getStyleClass().add("co2-line-chart");
+        } else if (emissionType.equals("Noise")) {
+            emissionsChart.getStyleClass().add("noise-line-chart");
+        }
 
     }
  

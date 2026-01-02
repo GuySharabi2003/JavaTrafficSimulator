@@ -137,7 +137,7 @@ public class DashboardMidPanel {
         avgSpeedLineChart.getData().add(avgSpeedSeries);
         avgSpeedLineChart.setCreateSymbols(false);
         avgSpeedLineChart.setAnimated(true);
-        avgSpeedLineChart.getStyleClass().add("chart");
+        avgSpeedLineChart.getStyleClass().addAll("chart", "speed-line-chart");
 
     }
 
@@ -242,7 +242,7 @@ public class DashboardMidPanel {
         // Create the Bar Chart
         travelTimeHistogram.setTitle("Travel Time Distribution (Last 300 routes)");
         travelTimeHistogram.getData().add(travelTimeSeries);
-        travelTimeHistogram.getStyleClass().add("chart");
+        travelTimeHistogram.getStyleClass().addAll("chart", "travel-time-bar-chart");
         travelTimeHistogram.setAnimated(true);
     }
 
