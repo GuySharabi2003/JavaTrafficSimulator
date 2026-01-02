@@ -264,6 +264,7 @@ public class DashboardFrame {
         sideBarScroll.setFitToWidth(true);
         sideBarScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
         sideBarScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        sideBarScroll.getStyleClass().add("sidebar_scroll");
 
         root.add(sideBarScroll, 1, 0, 1, 1);
         GridPane.setVgrow(sideBarScroll, Priority.ALWAYS);
