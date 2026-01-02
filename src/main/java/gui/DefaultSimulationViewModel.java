@@ -19,6 +19,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     private final VehicleManager vehicleManager;
     private boolean running;
     private boolean stepMode;
+    private final List<Runnable> stateListeners = new ArrayList<>();
 
     /**
      * Creates a new DefaultSimulationViewModel.
@@ -68,6 +69,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
         updateStatus("Running");
         log("▶️ Simulation started");
+        notifyStateChange();
     }
 
     /**
@@ -89,6 +91,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         if (gui != null) {
             gui.currentVehiclesSnapshot();
         }
+        notifyStateChange();
     }
 
     /**
@@ -103,6 +106,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
         updateStatus("Stopped");
         log("⏹️ Simulation stopped");
+        notifyStateChange();
     }
 
     /**
@@ -118,6 +122,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
             updateStatus("Running");
             log("▶️ Simulation resumed from step mode");
+            notifyStateChange();
             return;
         }
 
@@ -132,6 +137,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             updateStatus("Running");
             log("▶️ Simulation resumed");
         }
+        notifyStateChange();
     }
 
     /**
@@ -209,4 +215,22 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             gui.updateStatus(status);
         }
     }
+
+    @Override
+    public void addStateListener(Runnable listener) {
+        stateListeners.add(listener);
+    }
+
+    @Override
+    public void removeStateListener(Runnable listener) {
+        stateListeners.remove(listener);
+    }
+
+    private void notifyStateChange() {
+        for (Runnable listener : stateListeners) {
+            listener.run();
+        }
+    }
+
+
 }

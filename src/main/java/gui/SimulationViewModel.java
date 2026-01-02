@@ -76,4 +76,11 @@ public interface SimulationViewModel {
      * @param status new status, e.g. "Running" or "Stopped"
      */
     void updateStatus(String status);
+
+
+    void addStateListener(Runnable listener);
+
+
+    void removeStateListener(Runnable listener);
+
 }

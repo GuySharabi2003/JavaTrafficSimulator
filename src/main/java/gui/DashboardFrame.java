@@ -24,6 +24,7 @@ public class DashboardFrame {
     private final DashboardTopPanel topPanel;
     private final DashboardMidPanel midPanel;
     private final DashboardBottomPanel bottomPanel; 
+    private final ControlPanel controlPanel;
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
     private double elapsedSimulationTime = 0; // Elapsed time in seconds
     private long lastTick = 0; // Counter to track last tick when chart updates occured
@@ -35,31 +36,27 @@ public class DashboardFrame {
      * @param controller Core simulation controller used by the view model and panels.
      * @param viewModel  View model that handles simulation and data for the views.
      */
-    public DashboardFrame(SimulationController controller, SimulationViewModel viewModel) {
+    public DashboardFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
         this.topPanel = new DashboardTopPanel(viewModel);
         this.midPanel = new DashboardMidPanel(viewModel);
         this.bottomPanel = new DashboardBottomPanel(viewModel);
+        this.controlPanel = controlPanel;
 
         // Root grid
         this.root = new GridPane();
         root.getStyleClass().add("root");
 
         // Define row constraints
+        RowConstraints contentRow = new RowConstraints();
+        contentRow.setPercentHeight(90);
+        contentRow.setVgrow(Priority.ALWAYS);
+        root.getRowConstraints().add(contentRow);
 
-        RowConstraints row1 = new RowConstraints();
-        row1.setVgrow(Priority.ALWAYS);
-        row1.setPercentHeight(30);
-        root.getRowConstraints().add(row1);
-
-        RowConstraints row2 = new RowConstraints();
-        row2.setVgrow(Priority.ALWAYS);
-        row2.setPercentHeight(40);
-        root.getRowConstraints().add(row2);
-
-        RowConstraints row3 = new RowConstraints();
-        row3.setVgrow(Priority.ALWAYS);
-        row3.setPercentHeight(30);
-        root.getRowConstraints().add(row3);
+        RowConstraints controlRow = new RowConstraints();
+        controlRow.setPercentHeight(10);
+        controlRow.setMinHeight(80);
+        controlRow.setVgrow(Priority.NEVER);
+        root.getRowConstraints().add(controlRow);
 
 
         // Define column constraints
@@ -220,12 +217,59 @@ public class DashboardFrame {
 
         sideBar.getChildren().addAll(closeBox, switchButton, exportTextLabel, vehicleTypeBox, colorBox, speedRangeBox, exportBox);
 
+        // Add panels to grid - panels in a container for the content area
+        GridPane panelsContainer = new GridPane();
+        panelsContainer.getStyleClass().add("panels_container");
 
-        // Add panels to grid
-        root.add(topPanel.getRoot(), 0, 0, 1, 1);
-        root.add(midPanel.getRoot(), 0, 1, 1, 1);
-        root.add(bottomPanel.getRoot(), 0, 2, 1, 1);
-        root.add(sideBar, 1, 0, 1, 3);
+        // Rows for the three panels
+        RowConstraints panelRow1 = new RowConstraints();
+        panelRow1.setVgrow(Priority.ALWAYS);
+        panelRow1.setPercentHeight(30);
+        panelsContainer.getRowConstraints().add(panelRow1);
+
+        RowConstraints panelRow2 = new RowConstraints();
+        panelRow2.setVgrow(Priority.ALWAYS);
+        panelRow2.setPercentHeight(40);
+        panelsContainer.getRowConstraints().add(panelRow2);
+
+        RowConstraints panelRow3 = new RowConstraints();
+        panelRow3.setVgrow(Priority.ALWAYS);
+        panelRow3.setPercentHeight(30);
+        panelsContainer.getRowConstraints().add(panelRow3);
+
+        ColumnConstraints panelCol = new ColumnConstraints();
+        panelCol.setHgrow(Priority.ALWAYS);
+        panelsContainer.getColumnConstraints().add(panelCol);
+
+        panelsContainer.add(topPanel.getRoot(), 0, 0, 1, 1);
+        panelsContainer.add(midPanel.getRoot(), 0, 1, 1, 1);
+        panelsContainer.add(bottomPanel.getRoot(), 0, 2, 1, 1);
+
+        // Add panels container to main grid
+        root.add(panelsContainer, 0, 0, 1, 1);
+
+        // Bottom control panel in a an
+        javafx.scene.control.ScrollPane controlScroll = new javafx.scene.control.ScrollPane(controlPanel.getRoot());
+        controlScroll.setFitToHeight(true);
+        controlScroll.setFitToWidth(true);
+        controlScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        controlScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        controlScroll.getStyleClass().add("control_scroll");
+
+        root.add(controlScroll, 0, 1, 2, 1);
+        GridPane.setHgrow(controlScroll, Priority.ALWAYS);
+
+        // Sidebar only in content row (not over control panel)
+        javafx.scene.control.ScrollPane sideBarScroll = new javafx.scene.control.ScrollPane(sideBar);
+        sideBarScroll.setFitToWidth(true);
+        sideBarScroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        sideBarScroll.setVbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+        root.add(sideBarScroll, 1, 0, 1, 1);
+        GridPane.setVgrow(sideBarScroll, Priority.ALWAYS);
+
+
+
 
 
         new AnimationTimer() {

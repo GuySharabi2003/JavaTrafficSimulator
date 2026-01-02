@@ -8,6 +8,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import sim.config.SimConfig;
+import javafx.application.Platform;
 
 /**
  * This class represents the bottom control bar of the simulation GUI.
@@ -20,6 +21,9 @@ public class ControlPanel {
     private final HBox root;
     private final Label statusValueLabel;
     private final Button pauseButton;
+    private final Button startButton;
+    private final Button stepButton;
+    private final Button stopButton;
 
     /**
      * Creates a new control panel that manages the given view model.
@@ -30,13 +34,21 @@ public class ControlPanel {
     public ControlPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
         this.root = new HBox(20);
+
         this.statusValueLabel = new Label("Stopped");
         this.pauseButton = new Button("Pause");
+        this.stepButton = new Button("Step");
+        this.stopButton = new Button("Stop");
+        this.startButton = new Button("Start");
+
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
             gui.initStatusLabel(statusValueLabel);
         }
         build();
+
+        viewModel.addStateListener(this::updateButtonStates);
+
     }
 
     /**
@@ -59,7 +71,6 @@ public class ControlPanel {
         root.setAlignment(Pos.CENTER);
 
         // Creates the main control buttons
-        Button startButton = new Button("Start");
         startButton.getStyleClass().add("start_button");
         startButton.setMinWidth(140);
         startButton.setOnAction(e -> {
@@ -76,26 +87,14 @@ public class ControlPanel {
         stepButton.setMinWidth(140);
         stepButton.setOnAction(e -> {viewModel.stepSimulation(); pauseButton.setText("Resume");});
 
-
         pauseButton.getStyleClass().add("pause_button");
         pauseButton.setMinWidth(140);
-        pauseButton.setOnAction(e -> {
-            viewModel.pauseSimulation();
-            if (viewModel.isRunning()) {
-                pauseButton.setText("Pause");
-            } else {
-                pauseButton.setText("Resume");
-            }
-        });
+        pauseButton.setOnAction(e -> {viewModel.pauseSimulation();});
+
         Button stopButton = new Button("Stop");
         stopButton.getStyleClass().add("stop_button");
         stopButton.setMinWidth(140);
-        stopButton.setOnAction(e -> {
-            viewModel.stopSimulation();
-            startButton.setDisable(true);
-            pauseButton.setDisable(true);
-            stepButton.setDisable(true);
-        });
+        stopButton.setOnAction(e -> { viewModel.stopSimulation(); });
 
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);
@@ -182,4 +181,23 @@ public class ControlPanel {
 
         root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, settingsButton, spacer2);
     }
+
+    private void updateButtonStates() {
+        Platform.runLater(() -> {
+            boolean running = viewModel.isRunning();
+
+            if (running) {
+                startButton.setDisable(true);
+                pauseButton.setDisable(false);
+                stepButton.setDisable(false);
+                stopButton.setDisable(false);
+                pauseButton.setText("Pause");
+            } else {
+                pauseButton.setText("Resume");
+                stepButton.setDisable(false);
+                stopButton.setDisable(false);
+            }
+        });
+    }
+
 }

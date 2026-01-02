@@ -76,9 +76,13 @@ public class SimulationGUI extends Application {
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
 
+        // Create Control panel in separate instances but using same view model so the state is shared 
+        ControlPanel simulationControlPanel = new ControlPanel(staticViewModel);
+        ControlPanel dashboardControlPanel = new ControlPanel(staticViewModel);
+
         // Create main frame
-        simulationFrame = new SimulationFrame(staticController, staticViewModel);
-        dashboardFrame = new DashboardFrame(staticController, staticViewModel);
+        simulationFrame = new SimulationFrame(staticController, staticViewModel, simulationControlPanel);
+        dashboardFrame = new DashboardFrame(staticController, staticViewModel, dashboardControlPanel);
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 

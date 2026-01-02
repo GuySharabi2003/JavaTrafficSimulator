@@ -48,7 +48,7 @@ public class SimulationFrame {
      * @param controller Core simulation controller used by the view model and panels.
      * @param viewModel  View model that handles simulation and data for the views.
      */
-    public SimulationFrame(SimulationController controller, SimulationViewModel viewModel) {
+    public SimulationFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
         this.viewModel = viewModel;
         this.simulationPanel = new SimulationPanel(viewModel);
         this.controlPanel = new ControlPanel(viewModel);
