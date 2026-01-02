@@ -224,7 +224,7 @@ public class DashboardFrame {
         // Rows for the three panels
         RowConstraints panelRow1 = new RowConstraints();
         panelRow1.setVgrow(Priority.ALWAYS);
-        panelRow1.setPercentHeight(30);
+        panelRow1.setPercentHeight(25);
         panelsContainer.getRowConstraints().add(panelRow1);
 
         RowConstraints panelRow2 = new RowConstraints();
@@ -234,7 +234,7 @@ public class DashboardFrame {
 
         RowConstraints panelRow3 = new RowConstraints();
         panelRow3.setVgrow(Priority.ALWAYS);
-        panelRow3.setPercentHeight(30);
+        panelRow3.setPercentHeight(35);
         panelsContainer.getRowConstraints().add(panelRow3);
 
         ColumnConstraints panelCol = new ColumnConstraints();
@@ -305,11 +305,10 @@ public class DashboardFrame {
                             midPanel.updateBarChartData(lastTravelTime);
                         }
 
-                        if (statisticsManager.getTotalDistanceTraveled() > 0.0) {
-                            // Update Emissions Line Charts
-                            bottomPanel.updateEmissionsChart(elapsedSimulationTime, statisticsManager.getTotalCO2Emission(), statisticsManager.getTotalNoiseEmission());
-                            System.out.println(statisticsManager.getTotalDistanceTraveled());}
-                        
+                        // Update Emissions Line Charts
+                        bottomPanel.updateEmissionsChart(elapsedSimulationTime, statisticsManager.getTotalCO2Emission(), statisticsManager.getTotalNoiseEmission());
+                        System.out.println(statisticsManager.getTotalDistanceTraveled());
+                    
 
                         // Update last tick
                         lastTick = controller.getCurrentTick();

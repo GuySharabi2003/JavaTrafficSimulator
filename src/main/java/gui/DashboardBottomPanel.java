@@ -77,6 +77,15 @@ public class DashboardBottomPanel {
     public void setupEmissionsChart(String emissionType, NumberAxis xAxis, NumberAxis yAxis,
             Series<Number, Number> emissionsSeries, LineChart<Number, Number> emissionsChart) {
 
+        //decide unit based on emission type
+        String unit;
+        if (emissionType.equals("CO2")) {
+            unit = "(g)";
+        } else if (emissionType.equals("Noise")) {
+            unit = "(dB(A))";
+        } else {
+            unit = "Invalid Unit";}
+
         // Axes
         xAxis.setLabel("Time (s)");
         xAxis.setAutoRanging(false);
@@ -85,7 +94,7 @@ public class DashboardBottomPanel {
         xAxis.setTickUnit(10);
         xAxis.setAnimated(false);
         xAxis.getStyleClass().add("chart");
-        yAxis.setLabel("Total " + emissionType + " / Distance (g/km)");
+        yAxis.setLabel(emissionType + " Emissions " + unit);
         yAxis.setAutoRanging(true);
         yAxis.setAnimated(false);
         yAxis.getStyleClass().add("chart");
@@ -94,7 +103,7 @@ public class DashboardBottomPanel {
         emissionsSeries.setName("Emissions");
 
         // Create the Line Chart
-        emissionsChart.setTitle(emissionType + " Emissions per Distance Over Time");
+        emissionsChart.setTitle("Current " + emissionType + " Emissions Over Time ");
         emissionsChart.getData().add(emissionsSeries);
         emissionsChart.setCreateSymbols(false);
         emissionsChart.setAnimated(true);
