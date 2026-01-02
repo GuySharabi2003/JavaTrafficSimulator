@@ -54,7 +54,7 @@ public class DashboardTopPanel {
         Label averageSpeedTextLabel = new Label("Average Speed:");
         averageSpeedLabel = new Label("0 km/h");
         averageSpeedTextLabel.getStyleClass().add("dashboard_top_label");
-        averageSpeedLabel.getStyleClass().add("dashboard_top_label");
+        averageSpeedLabel.getStyleClass().add("dashboard_top_content");
 
         //Box for average speed
         VBox averageSpeedBox = new VBox(0);
@@ -69,7 +69,7 @@ public class DashboardTopPanel {
         Label vehicleDensityTextLabel = new Label("Vehicle Density:");
         vehicleDensityLabel = new Label("0 vehicles/edge"); 
         vehicleDensityTextLabel.getStyleClass().add("dashboard_top_label");
-        vehicleDensityLabel.getStyleClass().add("dashboard_top_label");
+        vehicleDensityLabel.getStyleClass().add("dashboard_top_content");
 
         //Box for vehicle density
         VBox vehicleDensityBox = new VBox(0);  
@@ -84,7 +84,7 @@ public class DashboardTopPanel {
         Label congestionHotSpotsTextLabel = new Label("Congestion Hot Spots:");
         congestionHotSpotsTextLabel.getStyleClass().add("dashboard_top_label");
         congestionHotSpotsLabel = new Label();
-        congestionHotSpotsLabel.getStyleClass().add("dashboard_top_label");
+        congestionHotSpotsLabel.getStyleClass().add("dashboard_top_content");
         
         //Box for congestion hot spots
         VBox congestionHotSpotsBox = new VBox(0);
@@ -99,7 +99,7 @@ public class DashboardTopPanel {
         Label fastestVehiclesTextLabel = new Label("5 Fastest Vehicles:");
         fastestVehiclesTextLabel.getStyleClass().add("dashboard_top_label");
         fastestVehiclesLabel = new Label();
-        fastestVehiclesLabel.getStyleClass().add("dashboard_top_label");
+        fastestVehiclesLabel.getStyleClass().add("dashboard_top_content");
 
         //Box for 5 fastest vehicles
         VBox fastestVehiclesBox = new VBox(0);
@@ -116,9 +116,9 @@ public class DashboardTopPanel {
         Label averageTravelTimeLabel = new Label("Average Travel time:");
         Label maxTravelTimeLabel = new Label("Max Travel time:");
         Label minTravelTimeLabel = new Label("Min Travel time:");
-        averageTravelTimeLabel.getStyleClass().add("dashboard_top_label");
-        maxTravelTimeLabel.getStyleClass().add("dashboard_top_label");
-        minTravelTimeLabel.getStyleClass().add("dashboard_top_label");
+        averageTravelTimeLabel.getStyleClass().add("dashboard_top_content");
+        maxTravelTimeLabel.getStyleClass().add("dashboard_top_content");
+        minTravelTimeLabel.getStyleClass().add("dashboard_top_content");
 
         //Box for travel time distribution
         VBox travelTimeDistributionBox = new VBox(0);
