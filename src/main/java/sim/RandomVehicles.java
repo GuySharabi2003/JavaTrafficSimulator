@@ -38,7 +38,9 @@ public class RandomVehicles {
         try {
             var factory = DocumentBuilderFactory.newInstance();
             var builder = factory.newDocumentBuilder();
-            var doc = builder.parse("./SumoConfig/routes.rou.xml");
+            // Hole Basisverzeichnis aus gewählter sumoConfig
+            String baseDir = getBaseDirFromConfig();
+            var doc = builder.parse(baseDir + "/routes.rou.xml");
             NodeList routes = doc.getElementsByTagName("route");
             for (int i = 0; i < routes.getLength(); i++) {
                 Element r = (Element) routes.item(i);
@@ -58,7 +60,8 @@ public class RandomVehicles {
         try {
             var factory = DocumentBuilderFactory.newInstance();
             var builder = factory.newDocumentBuilder();
-            var doc = builder.parse("./SumoConfig/vehicleTypes.add.xml");
+            String baseDir = getBaseDirFromConfig();
+            var doc = builder.parse(baseDir + "/vehicleTypes.add.xml");
             NodeList vTypes = doc.getElementsByTagName("vType");
             for (int i = 0; i < vTypes.getLength(); i++) {
                 Element vType = (Element) vTypes.item(i);
@@ -79,8 +82,9 @@ public class RandomVehicles {
     // Build final routes file: base routes.rou.xml + vType + generated vehicles
     public static void wrapFinalFile(String rVehicles) {
         try {
+            String baseDir = getBaseDirFromConfig();
             // read base routes (with <route id="rX"...>) from routes.rou.xml
-            var basePath = java.nio.file.Paths.get("./SumoConfig/routes.rou.xml");
+            var basePath = java.nio.file.Paths.get(baseDir + "/routes.rou.xml");
             String base = java.nio.file.Files.readString(basePath);
 
             // insert vType + generated vehicles before closing </routes>
@@ -88,7 +92,7 @@ public class RandomVehicles {
 
             String finalFile = base.replace("</routes>", insert + "\n</routes>\n");
 
-            var path = java.nio.file.Paths.get("./SumoConfig/routes.rou.gen.xml");
+            var path = java.nio.file.Paths.get(baseDir + "/routes.rou.gen.xml");
             java.nio.file.Path parent = path.getParent();
             if (parent != null) {
                 java.nio.file.Files.createDirectories(parent);
@@ -97,6 +101,18 @@ public class RandomVehicles {
         } catch (Exception e) {
             log.error("Failed to write generated routes file", e);
         }
+
+    }
+
+    private static String getBaseDirFromConfig() {
+        // Hole die .sumocfg aus SelectedMapConfig
+        String sumoConfigPath = sim.config.SelectedMapConfig.getSelectedConfigPath();
+        // Basisverzeichnis ist alles vor dem letzten '/'
+        int idx = sumoConfigPath.lastIndexOf('/');
+        if (idx > 0) {
+            return sumoConfigPath.substring(0, idx);
+        }
+        return "SumoConfig";
     }
 
     // Generate a random number of vehicles (10–30)

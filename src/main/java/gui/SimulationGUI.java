@@ -4,18 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
+import java.io.File;
 import javafx.stage.Stage;
 import sim.Main;
 import sim.config.SimConfig;
@@ -28,46 +26,63 @@ import sim.model.SimVehicle;
  * and manages shared GUI components like logs and status. 
  */
 public class SimulationGUI extends Application {
-    private static final Logger log = LoggerFactory.getLogger(SimulationGUI.class);
+    private static SimulationGUI instance;
 
-    private static SimulationGUI gui;
-
-    private static SimulationController staticController;
-    private static SimConfig staticConfig;
-
+    private SimulationController controller;
+    private SimConfig config;
     private Thread simulationThread;
-
     private VBox logInfo;
     private ScrollPane logScroll;
     private Label statusValueLabel;
-
     // Traffic light / lane visualization data
     private final Map<String, java.awt.geom.Point2D> trafficLightIdToPosition = new java.util.HashMap<>();
     private final Map<String, java.util.List<String>> tlsIdToLanes = new java.util.HashMap<>();
     private final Map<String, java.awt.Color> laneIdToColor = new java.util.HashMap<>();
     private sim.manager.TrafficLightManager trafficLightManager;
-
-    /**
-     * Starts the JavaFX application.
-     * This method creates the main simulation frame, applies styles and shows the primary stage. 
-     *
-     * @param stage Primary stage provided by the JavaFX runtime.
-     */
     @Override
     public void start(Stage stage) {
-        gui = this;
+        instance = this;
+        // Kartenauswahl-Dialog
+        String selectedConfig = showMapSelectionDialog(stage);
+        if (selectedConfig == null) {
+            Platform.exit();
+            System.exit(0);
+            return;
+        }
+        sim.config.SelectedMapConfig.setSelectedConfigPath(selectedConfig);
 
-        if (staticController == null) {
-            throw new IllegalStateException(
-                    "SimulationController must be set via SimulationGUI.setController() before launch.");
+        // Initialisiere Simulation nach Auswahl
+        try {
+            config = new sim.config.SimConfig(selectedConfig);
+            sim.Main.loadNativeLib();
+            String sumoBinary = sim.Main.resolveSumoBinary(config);
+            sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
+            org.eclipse.sumo.libtraci.StringVector cmd = sim.Main.buildSumoCommand(config, sumoBinary);
+            controller = new sim.core.SimulationController(
+                new sim.manager.TrafficLightManager(config),
+                new sim.manager.VehicleManager(),
+                config
+            );
+            controller.start(cmd);
+            if (!controller.isRunning()) {
+                System.out.println("SUMO did not start or was closed. Exiting.");
+                Platform.exit();
+                System.exit(0);
+                return;
+            }
+        } catch (Throwable t) {
+            t.printStackTrace();
+            Platform.exit();
+            System.exit(1);
+            return;
         }
 
-        trafficLightManager = staticController.getTrafficLightManager();
+        trafficLightManager = controller.getTrafficLightManager();
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
 
         // Create main frame
-        SimulationFrame frame = new SimulationFrame(staticController);
+        SimulationFrame frame = new SimulationFrame(controller);
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 
@@ -98,99 +113,81 @@ public class SimulationGUI extends Application {
         frame.getSimulationPanel().redraw(null);
     }
 
-    /**
-     * Initializes the components used for logging in the sidebar.
-     * This should be called by the SimulationFrame after the log UI has been created. 
-     *
-     * @param logInfo   VBox that holds individual log entries.
-     * @param logScroll ScrollPane that wraps the log box.
-     */
-    void initLogComponents(VBox logInfo, ScrollPane logScroll) {
+    private String showMapSelectionDialog(Stage owner) {
+        File configDir = new File("SumoConfig");
+        File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
+        List<String> configNames = new ArrayList<>();
+        if (configs != null) {
+            for (File f : configs) {
+                configNames.add(f.getName());
+            }
+        }
+        if (configNames.isEmpty()) {
+            Label errorLabel = new Label("Keine .sumocfg-Dateien gefunden!");
+            VBox errorBox = new VBox(errorLabel);
+            Scene errorScene = new Scene(errorBox, 300, 100);
+            Stage errorStage = new Stage();
+            errorStage.setScene(errorScene);
+            errorStage.setTitle("Fehler");
+            errorStage.initOwner(owner);
+            errorStage.showAndWait();
+            return null;
+        }
+        final String[] result = new String[1];
+        Stage dialogStage = new Stage();
+        Label label = new Label("Wähle eine Karte:");
+        javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
+        choiceBox.getItems().addAll(configNames);
+        choiceBox.getSelectionModel().selectFirst();
+        javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
+        okButton.setOnAction(e -> {
+            result[0] = "SumoConfig/" + choiceBox.getValue();
+            dialogStage.close();
+        });
+        VBox vbox = new VBox(10, label, choiceBox, okButton);
+        vbox.setStyle("-fx-padding: 20;");
+        Scene scene = new Scene(vbox, 300, 150);
+        dialogStage.setScene(scene);
+        dialogStage.setTitle("Karten-Auswahl");
+        dialogStage.initOwner(owner);
+        dialogStage.showAndWait();
+        return result[0];
+    }
+
+    // Allow other GUI components to register UI elements
+    public void initLogComponents(VBox logInfo, ScrollPane logScroll) {
         this.logInfo = logInfo;
         this.logScroll = logScroll;
     }
 
-    /**
-     * Registers the label that shows the current simulation status.
-     * The label will be updated when the status changes. 
-     *
-     * @param statusValueLabel Label that displays texts like "Running" or "Paused".
-     */
-    void initStatusLabel(Label statusValueLabel) {
+    public void initStatusLabel(Label statusValueLabel) {
         this.statusValueLabel = statusValueLabel;
     }
 
-    /**
-     * Sets the simulation controller before the JavaFX application is launched.
-     * This method is called from the Main class and allows passing the controller into the GUI. 
-     *
-     * @param controller SimulationController instance used for the whole application.
-     */
-    public static void setController(SimulationController controller) {
-        staticController = controller;
-        if (controller != null && gui != null) {
-            gui.trafficLightManager = controller.getTrafficLightManager();
-            gui.initTrafficLightLaneMapping();
-        }
+    // Static accessors for compatibility with existing code
+    public static SimulationGUI getGUI() {
+        return instance;
     }
-
-    /**
-     * Sets the global simulation configuration used by the GUI.
-     *
-     * @param config SimConfig instance that stores global simulation parameters.
-     */
-    public static void setConfig(SimConfig config) {
-        staticConfig = config;
-    }
-
-    /**
-     * Returns the current global SimulationController.
-     *
-     * @return SimulationController instance or null if not yet set.
-     */
     public static SimulationController getController() {
-        return staticController;
+        return instance != null ? instance.controller : null;
     }
-
-    /**
-     * Returns the global SimConfig instance.
-     *
-     * @return SimConfig that holds configuration values, or null if not set.
-     */
     public static SimConfig getConfig() {
-        return staticConfig;
+        return instance != null ? instance.config : null;
     }
 
-    /**
-     * Starts the simulation loop in a separate daemon thread.
-     * The loop itself is executed in the Main.runSimulationLoop method.
-     */
-    void startSimulationLoop() {
-        if (staticController == null) {
-            log.error("No controller set - cannot start simulation loop");
-            return;
-        }
-
+    // Start simulation loop in background thread
+    public void startSimulationLoop() {
+        if (controller == null) return;
+        if (simulationThread != null && simulationThread.isAlive()) return;
         simulationThread = new Thread(() -> {
             try {
-                Main.runSimulationLoop(staticController);
+                Main.runSimulationLoop(controller);
             } catch (Exception e) {
-                log.error("Simulation loop error: {}", e.getMessage());
                 e.printStackTrace();
             }
         });
         simulationThread.setDaemon(true);
         simulationThread.start();
-    }
-
-    /**
-     * Returns the current SimulationGUI instance.
-     * This can be used by other classes to access shared GUI methods.
-     *
-     * @return Singleton-like reference to the running GUI, or null if not started yet.
-     */
-    public static SimulationGUI getGUI() {
-        return gui;
     }
 
     /**
@@ -263,9 +260,9 @@ public class SimulationGUI extends Application {
      * @return List of SimVehicle objects representing the current simulation state.
      */
     List<SimVehicle> currentVehiclesSnapshot() {
-        if (staticController == null) return new ArrayList<>();
+        if (controller == null) return new ArrayList<>();
         try {
-            return staticController.getVehicleManager().getVehiclesCached();
+            return controller.getVehicleManager().getVehiclesCached();
         } catch (Exception ignored) {
             return new ArrayList<>();
         }

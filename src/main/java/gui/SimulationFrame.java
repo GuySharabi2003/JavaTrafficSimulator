@@ -115,8 +115,14 @@ public class SimulationFrame {
         root.add(controlScroll, 0, 1, 2, 1);
         GridPane.setHgrow(controlScroll, Priority.ALWAYS);
 
-        // Load network and initial drawing
-        simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+        // Load network and initial drawing based on selected map
+        try {
+            String cfg = sim.config.SelectedMapConfig.getSelectedConfigPath();
+            String baseDir = (cfg != null && cfg.lastIndexOf('/') > 0) ? cfg.substring(0, cfg.lastIndexOf('/')) : "SumoConfig";
+            simulationPanel.loadNetFile(baseDir + "/net.net.xml");
+        } catch (Exception ignored) {
+            simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+        }
         simulationPanel.redraw(null);
 
         // Animation timer to update drawing while simulation is running

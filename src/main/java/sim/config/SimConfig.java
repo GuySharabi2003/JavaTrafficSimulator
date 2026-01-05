@@ -14,6 +14,20 @@ public class SimConfig {
 
     // --- 2. SUMO / Paths & startup ---
     private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
+
+    /**
+     * Konstruktor, der den Pfad zur .sumocfg-Datei übernimmt.
+     */
+    public SimConfig(String sumoConfigFile) {
+        this.sumoConfigFile = sumoConfigFile;
+    }
+
+    /**
+     * Standard-Konstruktor (nutzt Default-Pfad).
+     */
+    public SimConfig() {
+        // Default bleibt erhalten
+    }
     private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
     private String defaultMacSumo     = "/opt/homebrew/bin/sumo";
     private String defaultLinuxSumo   = "sumo";
