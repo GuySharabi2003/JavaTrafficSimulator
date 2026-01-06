@@ -1,5 +1,3 @@
-
-
 package gui;
 
 import java.io.File;
@@ -79,6 +77,9 @@ public class SimulationPanel {
     private String selectedEdgeId = null;
     private List<List<javafx.geometry.Point2D>> selectedEdgePolylines = null;
 
+    // Original-Polylinien in Weltkoordinaten (werden bei jedem Redraw transformiert)
+    private List<List<javafx.geometry.Point2D>> selectedEdgePolylinesWorld = null;
+
     // For backward compatibility, allow single-polyline highlight
     public void setSelectedEdgeSingle(String edgeId, List<javafx.geometry.Point2D> polyline) {
         List<List<javafx.geometry.Point2D>> polylines = new ArrayList<>();
@@ -89,22 +90,30 @@ public class SimulationPanel {
     // New: highlight multiple polylines (all lanes of an edge)
     public void setSelectedEdgeMulti(String edgeId, List<List<javafx.geometry.Point2D>> polylines) {
         this.selectedEdgeId = edgeId;
-        this.selectedEdgePolylines = polylines;
-        // Transformiere alle Polylinien in Canvas-Koordinaten
+        this.selectedEdgePolylinesWorld = polylines;
+        updateEdgeHighlightOverlay();
+    }
+
+    // Hilfsmethode: transformiert und übergibt aktuelle Polylinien an das Overlay
+    private void updateEdgeHighlightOverlay() {
+        if (selectedEdgePolylinesWorld == null) {
+            edgeHighlightLayer.clearSelection();
+            return;
+        }
         List<List<javafx.geometry.Point2D>> canvasPolylines = new ArrayList<>();
-        for (List<javafx.geometry.Point2D> poly : polylines) {
+        for (List<javafx.geometry.Point2D> poly : selectedEdgePolylinesWorld) {
             List<javafx.geometry.Point2D> mapped = new ArrayList<>();
             for (javafx.geometry.Point2D p : poly) {
                 mapped.add(mapToCanvas(p.getX(), p.getY()));
             }
             canvasPolylines.add(mapped);
         }
-        edgeHighlightLayer.setSelectedEdge(edgeId, canvasPolylines);
+        edgeHighlightLayer.setSelectedEdge(selectedEdgeId, canvasPolylines);
     }
 
     public void clearSelectedEdge() {
         this.selectedEdgeId = null;
-        this.selectedEdgePolylines = null;
+        this.selectedEdgePolylinesWorld = null;
         edgeHighlightLayer.clearSelection();
     }
 
@@ -171,26 +180,31 @@ public class SimulationPanel {
      */
     public SimulationPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
+        this.backgroundCanvas = new Canvas(800, 800);
+        this.canvas = new Canvas(800, 800);
+        this.edgeHighlightLayer = new EdgeHighlightLayer(800, 800);
 
-    this.backgroundCanvas = new Canvas(800, 800);
-    this.canvas = new Canvas(800, 800);
-    this.edgeHighlightLayer = new EdgeHighlightLayer(800, 800);
+        // Container
+        this.canvasContainer = new StackPane();
+        canvasContainer.getStyleClass().add("canvas");
+        canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        StackPane.setAlignment(backgroundCanvas, Pos.TOP_LEFT);
+        StackPane.setAlignment(canvas, Pos.TOP_LEFT);
+        StackPane.setAlignment(edgeHighlightLayer, Pos.TOP_LEFT);
 
-    // Container
-    this.canvasContainer = new StackPane();
-    canvasContainer.getStyleClass().add("canvas");
-    canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-    StackPane.setAlignment(backgroundCanvas, Pos.TOP_LEFT);
-    StackPane.setAlignment(canvas, Pos.TOP_LEFT);
-    StackPane.setAlignment(edgeHighlightLayer, Pos.TOP_LEFT);
+        canvasContainer.getChildren().add(backgroundCanvas);
+        canvasContainer.getChildren().add(canvas);
+        canvasContainer.getChildren().add(edgeHighlightLayer);
 
-    canvasContainer.getChildren().add(backgroundCanvas);
-    canvasContainer.getChildren().add(canvas);
-    canvasContainer.getChildren().add(edgeHighlightLayer);
+        backgroundCanvas.setManaged(false);
+        canvas.setManaged(false);
+        edgeHighlightLayer.setManaged(false);
 
-    backgroundCanvas.setManaged(false);
-    canvas.setManaged(false);
-    edgeHighlightLayer.setManaged(false);
+        // Listener für Overlay-Größe und Redraw (ganz am Ende des Konstruktors)
+        canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
+        canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
+        canvasContainer.widthProperty().addListener((obs, oldW, newW) -> updateEdgeHighlightOverlay());
+        canvasContainer.heightProperty().addListener((obs, oldH, newH) -> updateEdgeHighlightOverlay());
 
         // Resize handling
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> {
@@ -207,6 +221,11 @@ public class SimulationPanel {
             redraw(null);
         });
 
+            // Listener für Overlay-Größe und Redraw (müssen nach Initialisierung aller Felder gesetzt werden)
+            canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
+            canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
+            canvasContainer.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.redraw());
+            canvasContainer.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.redraw());
         // HUD label for vehicle count
         hudLabel = new Label("🚗 Vehicles found on Map");
         hudLabel.getStyleClass().add("hud_label");
@@ -258,6 +277,7 @@ public class SimulationPanel {
             panY = panStartY + dy;
             drawNetworkOnce();
             redraw(null);
+            updateEdgeHighlightOverlay();
         });
     }
 
@@ -338,6 +358,13 @@ public class SimulationPanel {
                 }
                 netPolylines.add(poly);
                 laneShapes.add(new LaneShape(laneId, poly));
+            }
+            System.out.println("[DEBUG] Bounding Box nach Netz-Parsing: netMinX=" + netMinX + ", netMaxX=" + netMaxX + ", netMinY=" + netMinY + ", netMaxY=" + netMaxY);
+            if (netMinX == Double.POSITIVE_INFINITY || netMaxX == Double.NEGATIVE_INFINITY || netMinY == Double.POSITIVE_INFINITY || netMaxY == Double.NEGATIVE_INFINITY) {
+                System.out.println("[ERROR] Netz-Parsing: Bounding Box ist ungültig! Es wurden keine gültigen Koordinaten gefunden.");
+            }
+            if (netMinX == netMaxX || netMinY == netMaxY) {
+                System.out.println("[WARN] Netz-Parsing: Bounding Box hat keine Ausdehnung! (min==max)");
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -517,32 +544,37 @@ public class SimulationPanel {
      * @return Point in canvas space.
      */
     private Point2D mapToCanvas(double x, double y) {
-        double w = canvas.getWidth();
-        double h = canvas.getHeight();
+    double w = canvas.getWidth();
+    double h = canvas.getHeight();
 
-        double padding = 40.0;
+    // Dynamisches Padding: max. 10% der kleineren Kante
+    double minCanvas = Math.min(w, h);
+    double padding = Math.max(20.0, minCanvas * 0.10);
 
-        double usableW = Math.max(1, w - 2 * padding);
-        double usableH = Math.max(1, h - 2 * padding);
+    double usableW = Math.max(1, w - 2 * padding);
+    double usableH = Math.max(1, h - 2 * padding);
 
-        double worldWidth  = netMaxX - netMinX;
-        double worldHeight = netMaxY - netMinY;
+    double worldWidth  = netMaxX - netMinX;
+    double worldHeight = netMaxY - netMinY;
 
-        double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
+    // Verhindere Division durch 0
+    if (worldWidth <= 0) worldWidth = 1.0;
+    if (worldHeight <= 0) worldHeight = 1.0;
 
-        double scale = baseScale * zoomFactor;
+    double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
+    double scale = baseScale * zoomFactor;
 
-        double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
-        double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
+    double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
+    double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
-        double cx = offsetX + (x - netMinX) * scale;
-        double cy = h - (offsetY + (y - netMinY) * scale);
+    double cx = offsetX + (x - netMinX) * scale;
+    double cy = h - (offsetY + (y - netMinY) * scale);
 
-        // Panning
-        cx += panX;
-        cy += panY;
+    // Panning
+    cx += panX;
+    cy += panY;
 
-        return new Point2D(cx, cy);
+    return new Point2D(cx, cy);
     }
 
     /**
@@ -669,5 +701,6 @@ public class SimulationPanel {
 
         drawNetworkOnce();
         redraw(null);
+        updateEdgeHighlightOverlay();
     }
 }

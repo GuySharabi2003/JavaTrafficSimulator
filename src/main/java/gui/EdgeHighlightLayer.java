@@ -39,7 +39,7 @@ public class EdgeHighlightLayer extends Pane {
         redraw();
     }
 
-    private void redraw() {
+    public void redraw() {
         GraphicsContext gc = overlayCanvas.getGraphicsContext2D();
         double w = overlayCanvas.getWidth();
         double h = overlayCanvas.getHeight();
