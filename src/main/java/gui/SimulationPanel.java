@@ -1,3 +1,5 @@
+
+
 package gui;
 
 import java.io.File;
@@ -34,11 +36,91 @@ import sim.model.SimVehicle;
  * It handles zooming, panning, mouse clicks and traffic light visualization.
  */
 public class SimulationPanel {
+    // ...existing code...
+
+    /**
+     * Markiert eine Edge anhand ihrer ID (z.B. für Start/Destination/Streetname-Auswahl).
+     * Sucht die Polyline und ruft setSelectedEdge auf.
+     * @param edgeId Die zu markierende Edge-ID
+     * @return true, wenn die Edge gefunden und markiert wurde, sonst false
+     */
+    public boolean highlightEdgeById(String edgeId) {
+        System.out.println("[DEBUG] highlightEdgeById called with edgeId=" + edgeId);
+        if (edgeId == null) {
+            System.out.println("[DEBUG] edgeId is null, clearing selection");
+            clearSelectedEdge();
+            return false;
+        }
+            List<javafx.geometry.Point2D> combinedPolyline = new ArrayList<>();        
+        int laneCount = 0;
+        for (LaneShape lane : laneShapes) {
+            if (lane.laneId.startsWith(edgeId)) {
+                System.out.println("[DEBUG] Found lane for edgeId prefix: " + edgeId + ", laneId: " + lane.laneId + ", Polyline size: " + lane.poly.size());
+                combinedPolyline.addAll(lane.poly);
+                laneCount++;
+            }
+        }
+        if (laneCount > 0) {
+                setSelectedEdgeSingle(edgeId, combinedPolyline);
+            return true;
+        }
+        System.out.println("[DEBUG] No lane found for edgeId prefix: " + edgeId);
+        clearSelectedEdge();
+        return false;
+    }
+
+    /**
+     * Entfernt die aktuelle Edge-Markierung (z.B. wenn Auswahl aufgehoben wird).
+     */
+    public void clearEdgeHighlight() {
+        clearSelectedEdge();
+    }
+    // Auswahl für Edge-Highlighting
+    private String selectedEdgeId = null;
+    private List<List<javafx.geometry.Point2D>> selectedEdgePolylines = null;
+
+    // For backward compatibility, allow single-polyline highlight
+    public void setSelectedEdgeSingle(String edgeId, List<javafx.geometry.Point2D> polyline) {
+        List<List<javafx.geometry.Point2D>> polylines = new ArrayList<>();
+        polylines.add(polyline);
+        setSelectedEdgeMulti(edgeId, polylines);
+    }
+
+    // New: highlight multiple polylines (all lanes of an edge)
+    public void setSelectedEdgeMulti(String edgeId, List<List<javafx.geometry.Point2D>> polylines) {
+        this.selectedEdgeId = edgeId;
+        this.selectedEdgePolylines = polylines;
+        // Transformiere alle Polylinien in Canvas-Koordinaten
+        List<List<javafx.geometry.Point2D>> canvasPolylines = new ArrayList<>();
+        for (List<javafx.geometry.Point2D> poly : polylines) {
+            List<javafx.geometry.Point2D> mapped = new ArrayList<>();
+            for (javafx.geometry.Point2D p : poly) {
+                mapped.add(mapToCanvas(p.getX(), p.getY()));
+            }
+            canvasPolylines.add(mapped);
+        }
+        edgeHighlightLayer.setSelectedEdge(edgeId, canvasPolylines);
+    }
+
+    public void clearSelectedEdge() {
+        this.selectedEdgeId = null;
+        this.selectedEdgePolylines = null;
+        edgeHighlightLayer.clearSelection();
+    }
+
+    public String getSelectedEdgeId() {
+        return selectedEdgeId;
+    }
+
+    public List<List<javafx.geometry.Point2D>> getSelectedEdgePolylines() {
+        return selectedEdgePolylines;
+    }
     private static final Logger log = LoggerFactory.getLogger(SimulationPanel.class);
 
     private final SimulationViewModel viewModel;
     private final Canvas canvas;            // Vehicles + lane signals
     private final Canvas backgroundCanvas;  // Static network
+    private final EdgeHighlightLayer edgeHighlightLayer;
     private final StackPane canvasContainer;
     private final Label hudLabel;
 
@@ -90,21 +172,25 @@ public class SimulationPanel {
     public SimulationPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
 
-        this.backgroundCanvas = new Canvas(800, 800);
-        this.canvas = new Canvas(800, 800);
+    this.backgroundCanvas = new Canvas(800, 800);
+    this.canvas = new Canvas(800, 800);
+    this.edgeHighlightLayer = new EdgeHighlightLayer(800, 800);
 
-        // Container
-        this.canvasContainer = new StackPane();
-        canvasContainer.getStyleClass().add("canvas");
-        canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        StackPane.setAlignment(backgroundCanvas, Pos.TOP_LEFT);
-        StackPane.setAlignment(canvas, Pos.TOP_LEFT);
+    // Container
+    this.canvasContainer = new StackPane();
+    canvasContainer.getStyleClass().add("canvas");
+    canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+    StackPane.setAlignment(backgroundCanvas, Pos.TOP_LEFT);
+    StackPane.setAlignment(canvas, Pos.TOP_LEFT);
+    StackPane.setAlignment(edgeHighlightLayer, Pos.TOP_LEFT);
 
-        canvasContainer.getChildren().add(backgroundCanvas);
-        canvasContainer.getChildren().add(canvas);
+    canvasContainer.getChildren().add(backgroundCanvas);
+    canvasContainer.getChildren().add(canvas);
+    canvasContainer.getChildren().add(edgeHighlightLayer);
 
-        backgroundCanvas.setManaged(false);
-        canvas.setManaged(false);
+    backgroundCanvas.setManaged(false);
+    canvas.setManaged(false);
+    edgeHighlightLayer.setManaged(false);
 
         // Resize handling
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> {

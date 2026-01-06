@@ -216,19 +216,23 @@ public class SimulationFrame {
                 viewModel.log("No street name entered.");
                 return;
             }
-            
+            // Highlight die Edge mit diesem Namen
+            boolean found = simulationPanel.highlightEdgeById(streetName);
+            if (!found) {
+                viewModel.log("No edge found for street name: " + streetName);
+            }
             var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
             if (vehicles.isEmpty()) {
                 viewModel.log("No vehicles found on lane: " + streetName);
                 return;
             }
-
             List<String> ids = new ArrayList<>();
             for (var v : vehicles) {
                 ids.add(v.getId());
             }
             viewModel.log("Vehicles on lane '" + streetName + "': " + String.join(", ", ids));
         });
+        // (Event-Handler stehen weiter unten direkt nach der Deklaration der ComboBoxen)
 
         VBox findStreetBox = new VBox(4, findStreetField, findVehiclesOnStreetBtn);
 
@@ -265,21 +269,41 @@ public class SimulationFrame {
         amountField.setPrefWidth(120);
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
+
     ComboBox<sim.manager.EdgeManager.EdgeEntry> startEdgeCombo = new ComboBox<>();
     java.util.List<sim.manager.EdgeManager.EdgeEntry> startEdges = edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig());
     startEdges.sort(java.util.Comparator.comparing(e -> e.toString().toLowerCase()));
     startEdgeCombo.getItems().addAll(startEdges);
-        startEdgeCombo.setPromptText("🛤 Start Edge:");
-        startEdgeCombo.getStyleClass().add("param_field");
-        startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+    startEdgeCombo.setPromptText("🛤 Start Edge:");
+    startEdgeCombo.getStyleClass().add("param_field");
+    startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+    // Highlight bei Auswahl Start Edge
+    startEdgeCombo.setOnAction(e -> {
+        var entry = startEdgeCombo.getValue();
+        if (entry != null) {
+            simulationPanel.highlightEdgeById(entry.id);
+        } else {
+            simulationPanel.clearEdgeHighlight();
+        }
+    });
+
 
     ComboBox<sim.manager.EdgeManager.EdgeEntry> destinationEdgeCombo = new ComboBox<>();
     java.util.List<sim.manager.EdgeManager.EdgeEntry> destEdges = edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig());
     destEdges.sort(java.util.Comparator.comparing(e -> e.toString().toLowerCase()));
     destinationEdgeCombo.getItems().addAll(destEdges);
-        destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
-        destinationEdgeCombo.getStyleClass().add("param_field");
-        destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+    destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
+    destinationEdgeCombo.getStyleClass().add("param_field");
+    destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+    // Highlight bei Auswahl Destination Edge
+    destinationEdgeCombo.setOnAction(e -> {
+        var entry = destinationEdgeCombo.getValue();
+        if (entry != null) {
+            simulationPanel.highlightEdgeById(entry.id);
+        } else {
+            simulationPanel.clearEdgeHighlight();
+        }
+    });
 
         // Spawn vehicles when button is pressed
         addVehicleBtn.setOnAction(e -> {
