@@ -53,10 +53,12 @@ public class SimVehicle {
                       double length,
                       double width,
                       double angle,
-                      String nextTlsInfo) {
+                      String nextTlsInfo,
+                      double distance
+                    ) {
        this(id, x, y, speed, roadId, laneId, laneIndex, routeId, typeId,
            color, length, width, angle, nextTlsInfo,
-           null, null, null, null, null, null, null,
+           null, null, null, null, distance, null, null,
            null, null, null, null, null, null, null, null);
     }
 

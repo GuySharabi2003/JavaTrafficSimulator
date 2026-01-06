@@ -47,8 +47,9 @@ public class Main {
             String sumoBinary = resolveSumoBinary(config);
             log.info("Using SUMO binary: {}", sumoBinary);
 
-            RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
-            log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
+            // Disabled initial random vehicle spawning
+            // RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
+            // log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
 
             StringVector cmd = buildSumoCommand(config, sumoBinary);
 
@@ -120,7 +121,8 @@ public class Main {
 
                     logTrafficLights(tlManager, config, t, simTime);
                     logVehicles(vehicleManager, config, t);
-                    handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                    // Disabled live vehicle spawning
+                    // handleLiveSpawning(controller, edgeManager, config, t, simTime);
 
                     if (config.getMaxSimulationTime() > 0
                             && simTime >= config.getMaxSimulationTime()) {

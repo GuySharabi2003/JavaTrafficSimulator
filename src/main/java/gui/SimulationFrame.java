@@ -46,18 +46,16 @@ public class SimulationFrame {
      * It builds the main layout, loads the network, and starts a redraw loop.
      *
      * @param controller Core simulation controller used by the view model and panels.
+     * @param viewModel  View model that handles simulation and data for the views.
      */
-    public SimulationFrame(SimulationController controller) {
-        this.viewModel = new DefaultSimulationViewModel(controller);
+    public SimulationFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
+        this.viewModel = viewModel;
         this.simulationPanel = new SimulationPanel(viewModel);
         this.controlPanel = new ControlPanel(viewModel);
 
         // Root grid
         this.root = new GridPane();
         root.getStyleClass().add("root");
-        root.setHgap(5);
-        root.setVgap(5);
-        root.setPadding(new Insets(5));
 
         // Columns: left flexible, right fixed sidebar
         ColumnConstraints canvasCol = new ColumnConstraints();
@@ -151,9 +149,12 @@ public class SimulationFrame {
         closeBox.setAlignment(Pos.TOP_RIGHT);
 
         // Optional dashboard switch (not wired yet)
-        Button switchButton = new Button("🗺 Switch to Dashboard");
+        Button switchButton = new Button("📊 Switch to Dashboard");
         switchButton.getStyleClass().add("switch_button");
         switchButton.setMaxWidth(Double.MAX_VALUE);
+        switchButton.setOnAction(e -> {
+            SimulationGUI.getGUI().switchToDashboardScene();
+        });
 
         // Search fields (placeholders for future features)
         TextField findStreetField = new TextField();
@@ -333,6 +334,7 @@ public class SimulationFrame {
 
         sidebar.getChildren().addAll(
                 closeBox,
+                switchButton,
                 findStreetBox,
                 findVehicleBox,
                 vehicleParameters,
@@ -362,4 +364,7 @@ public class SimulationFrame {
     public SimulationPanel getSimulationPanel() {
         return simulationPanel;
     }
+
+
+
 }

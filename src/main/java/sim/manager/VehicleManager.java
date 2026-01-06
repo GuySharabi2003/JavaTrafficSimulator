@@ -1,18 +1,16 @@
 package sim.manager;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Collections;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
-import org.eclipse.sumo.libtraci.TraCIPosition;
-import org.eclipse.sumo.libtraci.Vehicle;
 import org.eclipse.sumo.libtraci.TraCINextTLSData;
 import org.eclipse.sumo.libtraci.TraCINextTLSVector;
-import org.eclipse.sumo.libtraci.TraCIColor;
+import org.eclipse.sumo.libtraci.TraCIPosition;
+import org.eclipse.sumo.libtraci.Vehicle;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sim.model.SimVehicle;
 
@@ -150,22 +148,23 @@ public class VehicleManager {
             try {
                 TraCIPosition pos = Vehicle.getPosition(id);
 
-        SimVehicle v = new SimVehicle(
-            id,
-            pos.getX(),
-            pos.getY(),
-            Vehicle.getSpeed(id),
-            Vehicle.getRoadID(id),
-            Vehicle.getLaneID(id),
-            Vehicle.getLaneIndex(id),
-            Vehicle.getRouteID(id),
-            Vehicle.getTypeID(id),
-            Vehicle.getColor(id),
-            Vehicle.getLength(id),
-            Vehicle.getWidth(id),
-            Vehicle.getAngle(id),
-            getNextTLSInfo(id)
-        );
+                SimVehicle v = new SimVehicle(
+                    id,
+                    pos.getX(),
+                    pos.getY(),
+                    Vehicle.getSpeed(id),
+                    Vehicle.getRoadID(id),
+                    Vehicle.getLaneID(id),
+                    Vehicle.getLaneIndex(id),
+                    Vehicle.getRouteID(id),
+                    Vehicle.getTypeID(id),
+                    Vehicle.getColor(id),
+                    Vehicle.getLength(id),
+                    Vehicle.getWidth(id),
+                    Vehicle.getAngle(id),
+                    getNextTLSInfo(id),
+                    Vehicle.getDistance(id)
+                );
 
                 result.add(v);
             } catch (Exception ignore) {
