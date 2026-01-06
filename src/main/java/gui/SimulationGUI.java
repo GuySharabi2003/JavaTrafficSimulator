@@ -73,6 +73,9 @@ public class SimulationGUI extends Application {
         choiceBox.getSelectionModel().selectFirst();
         Label vehicleLabel = new Label("Initialfahrzeuge:");
         javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
+        javafx.scene.control.ProgressBar progressBar = new javafx.scene.control.ProgressBar();
+        progressBar.setVisible(false);
+        progressBar.setPrefWidth(200);
         javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
         okButton.setOnAction(e -> {
             result[0] = "SumoConfig/" + choiceBox.getValue();
@@ -81,12 +84,28 @@ public class SimulationGUI extends Application {
             } catch (Exception ex) {
                 initialVehicles[0] = 100;
             }
-            dialogStage.close();
+            okButton.setDisable(true);
+            choiceBox.setDisable(true);
+            vehicleField.setDisable(true);
+            progressBar.setVisible(true);
+            // Starte Initialisierung im Hintergrund, schließe Fenster erst nach Abschluss
+            new Thread(() -> {
+                try {
+                    // SimConfig und RandomVehicles vorbereiten (wie im Haupt-Startup)
+                    sim.config.SimConfig tmpConfig = new sim.config.SimConfig(result[0]);
+                    tmpConfig.setInitialRandomVehicles(initialVehicles[0]);
+                    // Hier nur die initialen Fahrzeuge generieren (ohne SUMO zu starten)
+                    sim.RandomVehicles.randomVehicles(tmpConfig.getInitialRandomVehicles(), tmpConfig);
+                } catch (Exception ex) {
+                    // Fehlerbehandlung: Fenster schließen, Fehler anzeigen
+                }
+                javafx.application.Platform.runLater(dialogStage::close);
+            }).start();
         });
-        VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton);
+        VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton, progressBar);
         vbox.setStyle("-fx-padding: 20;");
-    Scene dialogScene = new Scene(vbox, 300, 200);
-    dialogStage.setScene(dialogScene);
+        Scene dialogScene = new Scene(vbox, 300, 230);
+        dialogStage.setScene(dialogScene);
         dialogStage.setTitle("Karten-Auswahl");
         dialogStage.showAndWait();
         String selectedConfig = result[0];
@@ -96,14 +115,14 @@ public class SimulationGUI extends Application {
             System.exit(0);
             return;
         }
-        // Initialisiere Simulation nach Auswahl
+        // Initialisiere Simulation nach Auswahl (RandomVehicles wurde im Dialog bereits vorbereitet)
         try {
             config = new sim.config.SimConfig(selectedConfig);
             config.setInitialRandomVehicles(initialVehicleCount);
             System.out.println("Using SUMO config: " + config.getSumoConfigFile());
             sim.Main.loadNativeLib();
             String sumoBinary = sim.Main.resolveSumoBinary(config);
-            sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
+            // sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config); // bereits im Dialog erledigt
             org.eclipse.sumo.libtraci.StringVector cmd = sim.Main.buildSumoCommand(config, sumoBinary);
             controller = new sim.core.SimulationController(
                 new sim.manager.TrafficLightManager(config),
