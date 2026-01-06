@@ -266,13 +266,17 @@ public class SimulationFrame {
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
     ComboBox<sim.manager.EdgeManager.EdgeEntry> startEdgeCombo = new ComboBox<>();
-    startEdgeCombo.getItems().addAll(edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig()));
+    java.util.List<sim.manager.EdgeManager.EdgeEntry> startEdges = edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig());
+    startEdges.sort(java.util.Comparator.comparing(e -> e.toString().toLowerCase()));
+    startEdgeCombo.getItems().addAll(startEdges);
         startEdgeCombo.setPromptText("🛤 Start Edge:");
         startEdgeCombo.getStyleClass().add("param_field");
         startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
 
     ComboBox<sim.manager.EdgeManager.EdgeEntry> destinationEdgeCombo = new ComboBox<>();
-    destinationEdgeCombo.getItems().addAll(edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig()));
+    java.util.List<sim.manager.EdgeManager.EdgeEntry> destEdges = edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig());
+    destEdges.sort(java.util.Comparator.comparing(e -> e.toString().toLowerCase()));
+    destinationEdgeCombo.getItems().addAll(destEdges);
         destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
         destinationEdgeCombo.getStyleClass().add("param_field");
         destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
