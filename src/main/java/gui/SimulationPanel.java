@@ -34,7 +34,6 @@ import sim.model.SimVehicle;
  * It handles zooming, panning, mouse clicks and traffic light visualization.
  */
 public class SimulationPanel {
-    // ...existing code...
 
     /**
      * Markiert eine Edge anhand ihrer ID (z.B. für Start/Destination/Streetname-Auswahl).
@@ -82,14 +81,11 @@ public class SimulationPanel {
     public void clearEdgeHighlight() {
         clearSelectedEdge();
     }
-    // Auswahl für Edge-Highlighting
     private String selectedEdgeId = null;
     private List<List<javafx.geometry.Point2D>> selectedEdgePolylines = null;
 
-    // Original-Polylinien in Weltkoordinaten (werden bei jedem Redraw transformiert)
     private List<List<javafx.geometry.Point2D>> selectedEdgePolylinesWorld = null;
 
-    // For backward compatibility, allow single-polyline highlight
     public void setSelectedEdgeSingle(String edgeId, List<javafx.geometry.Point2D> polyline) {
         List<List<javafx.geometry.Point2D>> polylines = new ArrayList<>();
         polylines.add(polyline);
@@ -103,7 +99,6 @@ public class SimulationPanel {
         updateEdgeHighlightOverlay();
     }
 
-    // Hilfsmethode: transformiert und übergibt aktuelle Polylinien an das Overlay
     private void updateEdgeHighlightOverlay() {
         if (selectedEdgePolylinesWorld == null) {
             edgeHighlightLayer.clearSelection();
@@ -181,7 +176,6 @@ public class SimulationPanel {
     private final List<String> drawSignalLaneIds = new ArrayList<>();
     private final List<Rectangle2D> drawSignalBounds = new ArrayList<>();
 
-    // Mappe von Straßenname auf alle zugehörigen LaneShapes
     private final java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes = new java.util.HashMap<>();
 
     /**
@@ -212,13 +206,11 @@ public class SimulationPanel {
         canvas.setManaged(false);
         edgeHighlightLayer.setManaged(false);
 
-        // Listener für Overlay-Größe und Redraw (ganz am Ende des Konstruktors)
         canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
         canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> updateEdgeHighlightOverlay());
         canvasContainer.heightProperty().addListener((obs, oldH, newH) -> updateEdgeHighlightOverlay());
 
-        // Resize handling
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> {
             backgroundCanvas.setWidth(newW.doubleValue());
             canvas.setWidth(newW.doubleValue());
@@ -233,12 +225,10 @@ public class SimulationPanel {
             redraw(null);
         });
 
-            // Listener für Overlay-Größe und Redraw (müssen nach Initialisierung aller Felder gesetzt werden)
             canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
             canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
             canvasContainer.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.redraw());
             canvasContainer.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.redraw());
-        // HUD label for vehicle count
         hudLabel = new Label("🚗 Vehicles found on Map");
         hudLabel.getStyleClass().add("hud_label");
         StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
@@ -413,9 +403,7 @@ public class SimulationPanel {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (String name : streetNameToLanes.keySet()) {
             if (name == null || name.isEmpty()) continue;
-            // Filter: keine internen Edges, keine reinen IDs
             if (name.startsWith(":")) continue;
-            // Optional: keine rein numerischen Namen
             if (name.matches("-?\\d+(#\\d+)?")) continue;
             names.add(name);
         }
@@ -598,7 +586,6 @@ public class SimulationPanel {
     double w = canvas.getWidth();
     double h = canvas.getHeight();
 
-    // Dynamisches Padding: max. 10% der kleineren Kante
     double minCanvas = Math.min(w, h);
     double padding = Math.max(20.0, minCanvas * 0.10);
 
@@ -608,7 +595,6 @@ public class SimulationPanel {
     double worldWidth  = netMaxX - netMinX;
     double worldHeight = netMaxY - netMinY;
 
-    // Verhindere Division durch 0
     if (worldWidth <= 0) worldWidth = 1.0;
     if (worldHeight <= 0) worldHeight = 1.0;
 
@@ -754,8 +740,6 @@ public class SimulationPanel {
         redraw(null);
         updateEdgeHighlightOverlay();
     }
-
-    // Hilfsmethode: Alle LaneShapes für einen Straßennamen holen
     public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
         java.util.List<java.util.List<javafx.geometry.Point2D>> result = new java.util.ArrayList<>();
         java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);

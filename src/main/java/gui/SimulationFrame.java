@@ -133,7 +133,6 @@ public class SimulationFrame {
                 try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
             }
             simulationPanel.loadNetFile(netPath);
-            // Nach dem Laden: Straßenliste setzen
             startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
             // Log which net was loaded for transparency
@@ -225,7 +224,6 @@ public class SimulationFrame {
                 viewModel.log("No street name entered.");
                 return;
             }
-            // Highlight die Edge mit diesem Namen
             boolean found = simulationPanel.highlightEdgeById(streetName);
             if (!found) {
                 viewModel.log("No edge found for street name: " + streetName);
@@ -241,7 +239,6 @@ public class SimulationFrame {
             }
             viewModel.log("Vehicles on lane '" + streetName + "': " + String.join(", ", ids));
         });
-        // (Event-Handler stehen weiter unten direkt nach der Deklaration der ComboBoxen)
 
         VBox findStreetBox = new VBox(4, findStreetField, findVehiclesOnStreetBtn);
 

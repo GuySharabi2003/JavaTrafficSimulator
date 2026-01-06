@@ -43,8 +43,6 @@ public class SimulationGUI extends Application {
     @Override
     public void start(Stage stage) {
         instance = this;
-        // Kartenauswahl-Dialog
-        // Zeige Karten-Auswahl-Dialog mit Initialfahrzeug-Eingabefeld
         final String[] result = new String[1];
         final int[] initialVehicles = new int[1];
         Stage dialogStage = new Stage();
