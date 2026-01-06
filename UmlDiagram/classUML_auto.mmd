@@ -86,7 +86,6 @@ classDiagram
 
     class Main {
         -log$: Logger
-        ~controller$: SimulationController
         ~config$: SimConfig
         ~vehicleManager$: VehicleManager
         ~tlManager$: TrafficLightManager
@@ -104,29 +103,52 @@ classDiagram
         ~os$: String
         ~libPath$: String
         ~cmd$: StringVector
+        ~cfgPath$: String
+        ~idx$: int
+        ~baseDir$: String
+        ~routesGen$: String
         ~cmd$: return
         +main$(args: String[]) void
         +runSimulationLoop$(controller: SimulationController) void
+        +loadNativeLib$() void
+        +resolveSumoBinary$(config: SimConfig) String
     }
 
     class RandomVehicles {
         -log$: Logger
         -vehicleCount$: int
         -routeIds$: List<String>
+        -baseRoutesCompatible$: boolean
+        -generatedRouteIds$: List<String>
+        -generatedRoutesXml$: String
         ~factory$: var
         ~builder$: var
+        ~baseDir$: String
         ~doc$: var
         ~routes$: NodeList
+        ~r$: Element
+        ~id$: String
+        ~edgesAttr$: String
+        ~allKnown$: boolean
         ~factory$: var
         ~builder$: var
+        ~baseDir$: String
         ~doc$: var
         ~vTypes$: NodeList
+        ~baseDir$: String
+        ~path$: var
+        ~content$: String
+        ~exists$: boolean
+        ~sumoConfigPath$: String
+        ~idx$: int
+        ~desired$: int
         ~departTime$: int[]
         ~vehicles$: StringBuilder
         ~rnd$: Random
         ~routeId$: String
         ~typeId$: String
         ~colorAttr$: String
+        ~routesXmlOut$: String
         ~vehicleManager$: VehicleManager
         ~routeManager$: RouteManager
         ~vehId$: String
@@ -136,7 +158,33 @@ classDiagram
         ~ok$: boolean
         ~r$: double
         ~colorParts$: String[]
-        +wrapFinalFile$(rVehicles: String) void
+        ~cfgPath$: String
+        ~idx$: int
+        ~baseDir$: String
+        ~dbf$: var
+        ~db$: var
+        ~cfgDoc$: var
+        ~inputNodes$: var
+        ~input$: var
+        ~netFileNodes$: var
+        ~netFileName$: String
+        ~netPath$: String
+        ~netDoc$: var
+        ~edgeList$: NodeList
+        ~connList$: NodeList
+        ~c$: Element
+        ~fromE$: String
+        ~toE$: String
+        ~allow$: String
+        ~disallow$: String
+        ~ok$: boolean
+        ~minLen$: int
+        ~maxLen$: int
+        ~routesXmlBuilder$: StringBuilder
+        ~attempts$: int
+        ~maxAttempts$: int
+        ~created$: int
+        +wrapFinalFile$(rRoutes: String, rVehicles: String, cfg: SimConfig) void
         +randomVehicles$(config: SimConfig) void
         +randomVehicles$(vehicleCount: int, config: SimConfig) void
         +pickRandomType$(config: SimConfig) String
@@ -153,7 +201,19 @@ classDiagram
         +setRoute(vehId: String, edges: StringVector) void
     }
 
+    class SelectedMapConfig {
+        -selectedConfigPath$: String
+        +setSelectedConfigPath$(path: String) void
+        +getSelectedConfigPath$() String
+    }
+
     class SimConfig {
+        +isCacheVehicleStaticProps() boolean
+        +setCacheVehicleStaticProps(cacheVehicleStaticProps: boolean) void
+        +getNextTlsInfoUpdatePeriod() int
+        +setNextTlsInfoUpdatePeriod(nextTlsInfoUpdatePeriod: int) void
+        +getVehicleColorUpdatePeriod() int
+        +setVehicleColorUpdatePeriod(vehicleColorUpdatePeriod: int) void
         +getStepLengthSeconds() double
         +setStepLengthSeconds(stepLengthSeconds: double) void
         +getInitialRandomVehicles() int
@@ -340,8 +400,9 @@ classDiagram
         ~laneList$: NodeList
         ~vehicleCount$: int
         ~signalSize$: double
+        ~scale$: double
         ~gc$: GraphicsContext
-        ~ds$: DrawableSignal
+        ~r$: Rectangle2D
         ~gui$: SimulationGUI
         +getCanvasContainer() StackPane
         +getCanvas() Canvas
@@ -380,6 +441,10 @@ classDiagram
     class VehicleManager {
         -log$: Logger
         ~result$: List<SimVehicle>
+        ~result$: return
+        ~cacheStatics$: boolean
+        ~tlsPeriod$: int
+        ~id$: String
         ~result$: return
         ~null$: return
         ~result$: List<SimVehicle>

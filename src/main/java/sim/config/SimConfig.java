@@ -33,6 +33,14 @@ public class SimConfig {
     private String defaultLinuxSumo   = "sumo";
     private boolean useGui = true; // sumo-gui vs. sumo
 
+    // --- Optimization flags (backend performance) ---
+    // Cache mostly static vehicle properties (length/width/color) per vehicle to avoid repeated TraCI calls
+    private boolean cacheVehicleStaticProps = true;
+    // Update period for nextTLS info in ticks (>=1). Higher values reduce TraCI calls.
+    private int nextTlsInfoUpdatePeriod = 2;
+    // Update period for vehicle color (TraCIColor) in ticks (>=1). Allows occasional refresh when colors change.
+    private int vehicleColorUpdatePeriod = 5;
+
     // --- 3. Live vehicle spawning ---
     private int liveSpawnPerTick = 0;
     private double liveSpawnStartTime = 0.0;   // [s]
@@ -71,6 +79,20 @@ public class SimConfig {
     private boolean logVehicleDetails = false;
 
     // getters + setters
+    public boolean isCacheVehicleStaticProps() { return cacheVehicleStaticProps; }
+    public void setCacheVehicleStaticProps(boolean cacheVehicleStaticProps) {
+        this.cacheVehicleStaticProps = cacheVehicleStaticProps;
+    }
+
+    public int getNextTlsInfoUpdatePeriod() { return nextTlsInfoUpdatePeriod; }
+    public void setNextTlsInfoUpdatePeriod(int nextTlsInfoUpdatePeriod) {
+        this.nextTlsInfoUpdatePeriod = Math.max(1, nextTlsInfoUpdatePeriod);
+    }
+
+    public int getVehicleColorUpdatePeriod() { return vehicleColorUpdatePeriod; }
+    public void setVehicleColorUpdatePeriod(int vehicleColorUpdatePeriod) {
+        this.vehicleColorUpdatePeriod = Math.max(1, vehicleColorUpdatePeriod);
+    }
 
     /**
      * Returns the simulation step length in seconds.

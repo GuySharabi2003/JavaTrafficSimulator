@@ -39,21 +39,68 @@ public class SimulationGUI extends Application {
     private final Map<String, java.util.List<String>> tlsIdToLanes = new java.util.HashMap<>();
     private final Map<String, java.awt.Color> laneIdToColor = new java.util.HashMap<>();
     private sim.manager.TrafficLightManager trafficLightManager;
+    private final java.util.Map<String, javafx.scene.paint.Color> laneIdToFxColor = new java.util.HashMap<>();
     @Override
     public void start(Stage stage) {
         instance = this;
         // Kartenauswahl-Dialog
-        String selectedConfig = showMapSelectionDialog(stage);
+        // Zeige Karten-Auswahl-Dialog mit Initialfahrzeug-Eingabefeld
+        final String[] result = new String[1];
+        final int[] initialVehicles = new int[1];
+        Stage dialogStage = new Stage();
+        File configDir = new File("SumoConfig");
+        File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
+        List<String> configNames = new ArrayList<>();
+        if (configs != null) {
+            for (File f : configs) {
+                configNames.add(f.getName());
+            }
+        }
+        if (configNames.isEmpty()) {
+            Label errorLabel = new Label("Keine .sumocfg-Dateien gefunden!");
+            VBox errorBox = new VBox(errorLabel);
+            Scene errorScene = new Scene(errorBox, 300, 100);
+            dialogStage.setScene(errorScene);
+            dialogStage.setTitle("Fehler");
+            dialogStage.showAndWait();
+            Platform.exit();
+            System.exit(0);
+            return;
+        }
+        Label label = new Label("Wähle eine Karte:");
+        javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
+        choiceBox.getItems().addAll(configNames);
+        choiceBox.getSelectionModel().selectFirst();
+        Label vehicleLabel = new Label("Initialfahrzeuge:");
+        javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
+        javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
+        okButton.setOnAction(e -> {
+            result[0] = "SumoConfig/" + choiceBox.getValue();
+            try {
+                initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
+            } catch (Exception ex) {
+                initialVehicles[0] = 100;
+            }
+            dialogStage.close();
+        });
+        VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton);
+        vbox.setStyle("-fx-padding: 20;");
+    Scene dialogScene = new Scene(vbox, 300, 200);
+    dialogStage.setScene(dialogScene);
+        dialogStage.setTitle("Karten-Auswahl");
+        dialogStage.showAndWait();
+        String selectedConfig = result[0];
+        int initialVehicleCount = initialVehicles[0];
         if (selectedConfig == null) {
             Platform.exit();
             System.exit(0);
             return;
         }
-        sim.config.SelectedMapConfig.setSelectedConfigPath(selectedConfig);
-
         // Initialisiere Simulation nach Auswahl
         try {
             config = new sim.config.SimConfig(selectedConfig);
+            config.setInitialRandomVehicles(initialVehicleCount);
+            System.out.println("Using SUMO config: " + config.getSumoConfigFile());
             sim.Main.loadNativeLib();
             String sumoBinary = sim.Main.resolveSumoBinary(config);
             sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
@@ -113,46 +160,6 @@ public class SimulationGUI extends Application {
         frame.getSimulationPanel().redraw(null);
     }
 
-    private String showMapSelectionDialog(Stage owner) {
-        File configDir = new File("SumoConfig");
-        File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
-        List<String> configNames = new ArrayList<>();
-        if (configs != null) {
-            for (File f : configs) {
-                configNames.add(f.getName());
-            }
-        }
-        if (configNames.isEmpty()) {
-            Label errorLabel = new Label("Keine .sumocfg-Dateien gefunden!");
-            VBox errorBox = new VBox(errorLabel);
-            Scene errorScene = new Scene(errorBox, 300, 100);
-            Stage errorStage = new Stage();
-            errorStage.setScene(errorScene);
-            errorStage.setTitle("Fehler");
-            errorStage.initOwner(owner);
-            errorStage.showAndWait();
-            return null;
-        }
-        final String[] result = new String[1];
-        Stage dialogStage = new Stage();
-        Label label = new Label("Wähle eine Karte:");
-        javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
-        choiceBox.getItems().addAll(configNames);
-        choiceBox.getSelectionModel().selectFirst();
-        javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
-        okButton.setOnAction(e -> {
-            result[0] = "SumoConfig/" + choiceBox.getValue();
-            dialogStage.close();
-        });
-        VBox vbox = new VBox(10, label, choiceBox, okButton);
-        vbox.setStyle("-fx-padding: 20;");
-        Scene scene = new Scene(vbox, 300, 150);
-        dialogStage.setScene(scene);
-        dialogStage.setTitle("Karten-Auswahl");
-        dialogStage.initOwner(owner);
-        dialogStage.showAndWait();
-        return result[0];
-    }
 
     // Allow other GUI components to register UI elements
     public void initLogComponents(VBox logInfo, ScrollPane logScroll) {
@@ -294,6 +301,7 @@ public class SimulationGUI extends Application {
             return;
         }
         laneIdToColor.clear();
+        laneIdToFxColor.clear();
 
         java.util.List<String> tlsIds = trafficLightManager.getAllTrafficLights();
         for (String tlsId : tlsIds) {
@@ -329,6 +337,7 @@ public class SimulationGUI extends Application {
                         break;
                 }
                 laneIdToColor.put(laneId, color);
+                laneIdToFxColor.put(laneId, javafx.scene.paint.Color.rgb(color.getRed(), color.getGreen(), color.getBlue()));
             }
         }
     }
@@ -340,6 +349,10 @@ public class SimulationGUI extends Application {
      */
     Map<String, java.awt.Color> getLaneIdToColor() {
         return laneIdToColor;
+    }
+
+    public java.util.Map<String, javafx.scene.paint.Color> getLaneIdToFxColor() {
+        return laneIdToFxColor;
     }
 
     /**

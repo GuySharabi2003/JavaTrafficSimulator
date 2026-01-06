@@ -117,24 +117,65 @@ public class SimulationFrame {
 
         // Load network and initial drawing based on selected map
         try {
-            String cfg = sim.config.SelectedMapConfig.getSelectedConfigPath();
-            String baseDir = (cfg != null && cfg.lastIndexOf('/') > 0) ? cfg.substring(0, cfg.lastIndexOf('/')) : "SumoConfig";
-            simulationPanel.loadNetFile(baseDir + "/net.net.xml");
+            var simCfg = SimulationGUI.getConfig();
+            String netPath = resolveNetPathFromConfig(simCfg);
+            if (netPath == null) {
+                // fallback to legacy location
+                String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
+                String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
+                        ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
+                        : "SumoConfig";
+                netPath = baseDir + "/net.net.xml";
+                try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
+            }
+            simulationPanel.loadNetFile(netPath);
+            // Log which net was loaded for transparency
+            try { viewModel.log("Loaded net file: " + netPath); } catch (Exception ignored) {}
         } catch (Exception ignored) {
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
         }
         simulationPanel.redraw(null);
 
-        // Animation timer to update drawing while simulation is running
+        // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {
+            private long lastTick = -1;
             @Override
             public void handle(long now) {
-                if (viewModel.isRunning()) {
+                var controller = SimulationGUI.getController();
+                if (controller == null) return;
+                long tick = controller.getCurrentTick();
+                if (tick != lastTick) {
+                    lastTick = tick;
                     SimulationGUI.getGUI().updateLaneSignalColors();
                     simulationPanel.redraw(null);
                 }
             }
         }.start();
+    }
+
+    private String resolveNetPathFromConfig(SimConfig config) {
+        try {
+            if (config == null) return null;
+            String cfgPath = config.getSumoConfigFile();
+            if (cfgPath == null || cfgPath.isEmpty()) return null;
+            int idx = cfgPath.lastIndexOf('/');
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+
+            javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+            javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
+            org.w3c.dom.Document doc = db.parse(new java.io.File(cfgPath));
+            org.w3c.dom.NodeList inputs = doc.getElementsByTagName("input");
+            if (inputs.getLength() == 0) return null;
+            org.w3c.dom.Element input = (org.w3c.dom.Element) inputs.item(0);
+            org.w3c.dom.NodeList nets = input.getElementsByTagName("net-file");
+            if (nets.getLength() == 0) return null;
+            String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
+            if (netName == null || netName.isEmpty()) return null;
+            return baseDir + "/" + netName;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
@@ -224,14 +265,14 @@ public class SimulationFrame {
         amountField.setPrefWidth(120);
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
-        ComboBox<String> startEdgeCombo = new ComboBox<>();
-        startEdgeCombo.getItems().addAll(edgeManager.getAllNormalEdgesCached());
+    ComboBox<sim.manager.EdgeManager.EdgeEntry> startEdgeCombo = new ComboBox<>();
+    startEdgeCombo.getItems().addAll(edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig()));
         startEdgeCombo.setPromptText("🛤 Start Edge:");
         startEdgeCombo.getStyleClass().add("param_field");
         startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
 
-        ComboBox<String> destinationEdgeCombo = new ComboBox<>();
-        destinationEdgeCombo.getItems().addAll(edgeManager.getAllNormalEdgesCached());
+    ComboBox<sim.manager.EdgeManager.EdgeEntry> destinationEdgeCombo = new ComboBox<>();
+    destinationEdgeCombo.getItems().addAll(edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig()));
         destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
         destinationEdgeCombo.getStyleClass().add("param_field");
         destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
@@ -244,11 +285,13 @@ public class SimulationFrame {
                 viewModel.log("❌ Controller or config not available for live spawning.");
                 return;
             }
-            String fromEdge = startEdgeCombo.getValue();
+            sim.manager.EdgeManager.EdgeEntry fromEntry = startEdgeCombo.getValue();
+            String fromEdge = (fromEntry != null) ? fromEntry.id : null;
             if (fromEdge == null || fromEdge.isEmpty()) {
                 fromEdge = edgeManager.getRandomNormalEdge();
             }
-            String toEdge = destinationEdgeCombo.getValue();
+            sim.manager.EdgeManager.EdgeEntry toEntry = destinationEdgeCombo.getValue();
+            String toEdge = (toEntry != null) ? toEntry.id : null;
             if (toEdge == null || toEdge.isEmpty()) {
                 toEdge = edgeManager.getRandomNormalEdge();
             }
@@ -276,7 +319,7 @@ public class SimulationFrame {
             viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
 
-        VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
+    VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
 
 
         // Delete vehicle by ID

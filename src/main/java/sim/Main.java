@@ -288,6 +288,20 @@ public class Main {
         cmd.add("\"" + sumoBinary + "\"");
         cmd.add("-c");
         cmd.add(config.getSumoConfigFile());
+
+        // Ensure the generated routes file for the selected sumocfg is loaded
+        try {
+            String cfgPath = config.getSumoConfigFile();
+            int idx = (cfgPath != null) ? cfgPath.lastIndexOf('/') : -1;
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : "SumoConfig";
+            String routesGen = baseDir + "/routes.rou.gen.xml";
+            cmd.add("--route-files");
+            cmd.add(routesGen);
+            log.debug("Adding route file override: {}", routesGen);
+        } catch (Exception e) {
+            log.warn("Could not add route-files override: {}", e.getMessage());
+        }
+
         cmd.add("--step-length");
         cmd.add(Double.toString(config.getStepLengthSeconds()));
         log.debug("Built SUMO command: {}", cmd);

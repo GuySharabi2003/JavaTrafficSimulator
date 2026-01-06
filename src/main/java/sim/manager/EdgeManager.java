@@ -28,6 +28,27 @@ public class EdgeManager {
     private List<String> cachedNormalEdges = null;
 
     /**
+     * Cache mapping from edge id to display name (taken from net.xml "name" attribute).
+     */
+    private java.util.Map<String, String> edgeIdToName = new java.util.HashMap<>();
+
+    /**
+     * Lightweight DTO for edge selection in GUI: shows name but keeps id.
+     */
+    public static class EdgeEntry {
+        public final String id;
+        public final String name;
+        public EdgeEntry(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+        @Override
+        public String toString() {
+            return (name != null && !name.isEmpty()) ? name : id;
+        }
+    }
+
+    /**
      * Returns all edge ids from the current SUMO network, excluding internal edges.
      * <p>
      * Internal edges in SUMO normally start with ":" and represent internal
@@ -73,6 +94,7 @@ public class EdgeManager {
      */
     public synchronized void clearCache() {
         cachedNormalEdges = null;
+        edgeIdToName.clear();
     }
 
     /**
@@ -206,6 +228,51 @@ public class EdgeManager {
                 log.debug("  {}", edges.get(i));
             }
         }
+    }
+
+    /**
+     * Ensures that the mapping from edge id to human-friendly name is loaded by parsing the active net.xml.
+     * The net.xml path is resolved via the currently selected sumocfg.
+     */
+    private void ensureEdgeNamesLoaded(sim.config.SimConfig cfg) {
+        if (!edgeIdToName.isEmpty()) return;
+        try {
+            String cfgPath = (cfg != null) ? cfg.getSumoConfigFile() : null;
+            if (cfgPath == null || cfgPath.isEmpty()) return;
+            int idx = cfgPath.lastIndexOf('/');
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+            javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+            javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
+            org.w3c.dom.Document cfgDoc = db.parse(new java.io.File(cfgPath));
+            org.w3c.dom.NodeList inputNodes = cfgDoc.getElementsByTagName("input");
+            if (inputNodes.getLength() == 0) return;
+            org.w3c.dom.Element input = (org.w3c.dom.Element) inputNodes.item(0);
+            org.w3c.dom.NodeList netFileNodes = input.getElementsByTagName("net-file");
+            if (netFileNodes.getLength() == 0) return;
+            String netFileName = ((org.w3c.dom.Element) netFileNodes.item(0)).getAttribute("value");
+            if (netFileName == null || netFileName.isEmpty()) return;
+            String netPath = baseDir + "/" + netFileName;
+
+            // Nutze zentrale Utility-Methode
+            edgeIdToName.putAll(sim.config.XmlConfigParser.parseEdgeNames(netPath));
+        } catch (Exception ignore) {
+            // If parsing fails, we keep the name map empty and fall back to ids
+        }
+    }
+
+    /**
+     * Returns a list of edges with display names (name from net.xml or id).
+     * This is intended for GUI selection lists.
+     */
+    public java.util.List<EdgeEntry> getNormalEdgesWithNames(sim.config.SimConfig cfg) {
+        ensureEdgeNamesLoaded(cfg);
+        List<String> ids = getAllNormalEdgesCached();
+        java.util.List<EdgeEntry> out = new java.util.ArrayList<>();
+        for (String id : ids) {
+            String name = edgeIdToName.getOrDefault(id, "");
+            out.add(new EdgeEntry(id, name));
+        }
+        return out;
     }
 
 }

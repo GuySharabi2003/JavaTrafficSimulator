@@ -13,6 +13,7 @@ import java.util.List;
 
 public class MapSelectionDialog extends Application {
     private static String selectedConfig = null;
+    private static int initialVehicleCount = 100;
 
     public static String getSelectedConfig() {
         return selectedConfig;
@@ -42,15 +43,23 @@ public class MapSelectionDialog extends Application {
         ChoiceBox<String> choiceBox = new ChoiceBox<>();
         choiceBox.getItems().addAll(configNames);
         choiceBox.getSelectionModel().selectFirst();
+        Label vehicleLabel = new Label("Initialfahrzeuge:");
+        javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField(String.valueOf(initialVehicleCount));
         Button okButton = new Button("OK");
         okButton.setOnAction(e -> {
             selectedConfig = "SumoConfig/" + choiceBox.getValue();
+            try {
+                initialVehicleCount = Integer.parseInt(vehicleField.getText().trim());
+            } catch (Exception ex) {
+                initialVehicleCount = 100;
+            }
             SelectedMapConfig.setSelectedConfigPath(selectedConfig);
+            SelectedMapConfig.setInitialVehicleCount(initialVehicleCount);
             primaryStage.close();
         });
-        VBox vbox = new VBox(10, label, choiceBox, okButton);
+        VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton);
         vbox.setStyle("-fx-padding: 20;");
-        Scene scene = new Scene(vbox, 300, 150);
+        Scene scene = new Scene(vbox, 300, 200);
         primaryStage.setScene(scene);
         primaryStage.setTitle("Karten-Auswahl");
         primaryStage.show();
@@ -59,5 +68,6 @@ public class MapSelectionDialog extends Application {
 
     public static void showAndSelectConfig() {
         Application.launch(MapSelectionDialog.class);
+
     }
 }

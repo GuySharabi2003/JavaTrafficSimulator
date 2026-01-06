@@ -11,6 +11,7 @@
            width="1.8"
            maxSpeed="14"
            guiShape="passenger"
+           vClass="passenger"
            color="1,1,0"/>
 
     <!-- Bus: BLAU -->
@@ -22,6 +23,7 @@
            width="2.5"
            maxSpeed="12"
            guiShape="bus"
+           vClass="bus"
            color="0,0,1"/>
 
     <!-- LKW: GRÜN -->
@@ -33,6 +35,7 @@
            width="2.5"
            maxSpeed="11"
            guiShape="truck"
+           vClass="truck"
            color="0,1,0"/>
 
     <!-- Taxi: ORANGE -->
@@ -44,6 +47,7 @@
            width="1.8"
            maxSpeed="15"
            guiShape="passenger"
+           vClass="passenger"
            color="1,0.6,0"/>
 
     <!-- Einsatzfahrzeug: ROT -->
@@ -55,6 +59,7 @@
            width="1.8"
            maxSpeed="20"
            guiShape="emergency"
+           vClass="emergency"
            color="1,0,0"/>
 
 </additional>

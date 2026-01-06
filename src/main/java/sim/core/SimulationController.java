@@ -30,6 +30,7 @@ public class SimulationController {
     private final EdgeManager edgeManager;
     private final RouteManager routeManager;
     private final InterfaceTrafficLightController tlController;
+    private final SimConfig config;
 
     private boolean running = false;
     private volatile boolean paused = false;
@@ -43,11 +44,14 @@ public class SimulationController {
      */
     public SimulationController() {
         this.vehicleManager = new VehicleManager();
-        this.trafficLightManager = new TrafficLightManager(new SimConfig());
+        // Use default config when constructed without explicit SimConfig
+        SimConfig cfg = new SimConfig();
+        this.trafficLightManager = new TrafficLightManager(cfg);
         this.statisticsManager = new StatisticsManager(this.vehicleManager);
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
         this.tlController = null;
+        this.config = cfg;
     }
 
     /**
@@ -68,7 +72,7 @@ public class SimulationController {
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
 
-        // Choose traffic light strategy based on config
+    // Choose traffic light strategy based on config
         String strategy = config.getTlStrategy();
         System.out.println("TL strategy = " + config.getTlStrategy());
 
@@ -85,6 +89,7 @@ public class SimulationController {
             this.tlController =
                     new TrafficLightController(tlManager, vehicleManager, config);
         }
+        this.config = config;
     }
 
     /**
@@ -187,7 +192,7 @@ public class SimulationController {
             currentTick++; // advance tick
             trafficLightManager.setCurrentTick(currentTick);
 
-            vehicleManager.updateCache();
+            vehicleManager.updateCache(currentTick, this.config);
         } catch (Exception e) {
             log.error("SUMO GUI was closed, stopping simulation: {}", e.getMessage());
             running = false;
