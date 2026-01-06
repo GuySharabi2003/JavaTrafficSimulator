@@ -41,6 +41,10 @@ public class SimulationFrame {
     // Root layout for the whole GUI (grid-based)
     private final GridPane root;
 
+    // --- Street ComboBoxes (initially empty, filled after net load) ---
+    private final ComboBox<String> startEdgeCombo = new ComboBox<>();
+    private final ComboBox<String> destinationEdgeCombo = new ComboBox<>();
+
     /**
      * Creates a new simulation frame for the given controller.
      * It builds the main layout, loads the network, and starts a redraw loop.
@@ -129,10 +133,15 @@ public class SimulationFrame {
                 try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
             }
             simulationPanel.loadNetFile(netPath);
+            // Nach dem Laden: Straßenliste setzen
+            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
             // Log which net was loaded for transparency
             try { viewModel.log("Loaded net file: " + netPath); } catch (Exception ignored) {}
         } catch (Exception ignored) {
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
             try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
         }
         simulationPanel.redraw(null);
@@ -270,40 +279,30 @@ public class SimulationFrame {
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
 
-    ComboBox<sim.manager.EdgeManager.EdgeEntry> startEdgeCombo = new ComboBox<>();
-    java.util.List<sim.manager.EdgeManager.EdgeEntry> startEdges = edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig());
-    startEdges.sort(java.util.Comparator.comparing(e -> e.toString().toLowerCase()));
-    startEdgeCombo.getItems().addAll(startEdges);
-    startEdgeCombo.setPromptText("🛤 Start Edge:");
-    startEdgeCombo.getStyleClass().add("param_field");
-    startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
-    // Highlight bei Auswahl Start Edge
-    startEdgeCombo.setOnAction(e -> {
-        var entry = startEdgeCombo.getValue();
-        if (entry != null) {
-            simulationPanel.highlightEdgeById(entry.id);
-        } else {
-            simulationPanel.clearEdgeHighlight();
-        }
-    });
+        // --- Street ComboBoxes (initialisierung, Listener wie gehabt) ---
+        startEdgeCombo.setPromptText("🛤 Start Street:");
+        startEdgeCombo.getStyleClass().add("param_field");
+        startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+        startEdgeCombo.setOnAction(e -> {
+            String streetName = startEdgeCombo.getValue();
+            if (streetName != null) {
+                simulationPanel.highlightEdgeById(streetName);
+            } else {
+                simulationPanel.clearEdgeHighlight();
+            }
+        });
 
-
-    ComboBox<sim.manager.EdgeManager.EdgeEntry> destinationEdgeCombo = new ComboBox<>();
-    java.util.List<sim.manager.EdgeManager.EdgeEntry> destEdges = edgeManager.getNormalEdgesWithNames(SimulationGUI.getConfig());
-    destEdges.sort(java.util.Comparator.comparing(e -> e.toString().toLowerCase()));
-    destinationEdgeCombo.getItems().addAll(destEdges);
-    destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
-    destinationEdgeCombo.getStyleClass().add("param_field");
-    destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
-    // Highlight bei Auswahl Destination Edge
-    destinationEdgeCombo.setOnAction(e -> {
-        var entry = destinationEdgeCombo.getValue();
-        if (entry != null) {
-            simulationPanel.highlightEdgeById(entry.id);
-        } else {
-            simulationPanel.clearEdgeHighlight();
-        }
-    });
+        destinationEdgeCombo.setPromptText("🏁 Destination Street:");
+        destinationEdgeCombo.getStyleClass().add("param_field");
+        destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+        destinationEdgeCombo.setOnAction(e -> {
+            String streetName = destinationEdgeCombo.getValue();
+            if (streetName != null) {
+                simulationPanel.highlightEdgeById(streetName);
+            } else {
+                simulationPanel.clearEdgeHighlight();
+            }
+        });
 
         // Spawn vehicles when button is pressed
         addVehicleBtn.setOnAction(e -> {
@@ -313,13 +312,19 @@ public class SimulationFrame {
                 viewModel.log("❌ Controller or config not available for live spawning.");
                 return;
             }
-            sim.manager.EdgeManager.EdgeEntry fromEntry = startEdgeCombo.getValue();
-            String fromEdge = (fromEntry != null) ? fromEntry.id : null;
+            String fromStreet = startEdgeCombo.getValue();
+            String fromEdge = null;
+            if (fromStreet != null && !fromStreet.isEmpty()) {
+                fromEdge = simulationPanel.getFirstEdgeIdForStreet(fromStreet);
+            }
             if (fromEdge == null || fromEdge.isEmpty()) {
                 fromEdge = edgeManager.getRandomNormalEdge();
             }
-            sim.manager.EdgeManager.EdgeEntry toEntry = destinationEdgeCombo.getValue();
-            String toEdge = (toEntry != null) ? toEntry.id : null;
+            String toStreet = destinationEdgeCombo.getValue();
+            String toEdge = null;
+            if (toStreet != null && !toStreet.isEmpty()) {
+                toEdge = simulationPanel.getFirstEdgeIdForStreet(toStreet);
+            }
             if (toEdge == null || toEdge.isEmpty()) {
                 toEdge = edgeManager.getRandomNormalEdge();
             }
@@ -347,7 +352,7 @@ public class SimulationFrame {
             viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
 
-    VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
+        VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
 
 
         // Delete vehicle by ID

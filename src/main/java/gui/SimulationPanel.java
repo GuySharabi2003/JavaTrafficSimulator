@@ -43,26 +43,35 @@ public class SimulationPanel {
      * @return true, wenn die Edge gefunden und markiert wurde, sonst false
      */
     public boolean highlightEdgeById(String edgeId) {
-        System.out.println("[DEBUG] highlightEdgeById called with edgeId=" + edgeId);
+        System.out.println("[DEBUG] highlightEdgeById called with edgeOrStreetName=" + edgeId);
         if (edgeId == null) {
-            System.out.println("[DEBUG] edgeId is null, clearing selection");
+            System.out.println("[DEBUG] edgeOrStreetName is null, clearing selection");
             clearSelectedEdge();
             return false;
         }
-            List<javafx.geometry.Point2D> combinedPolyline = new ArrayList<>();        
+        // Try street name mapping first
+        java.util.List<LaneShape> lanes = streetNameToLanes.get(edgeId);
+        if (lanes != null && !lanes.isEmpty()) {
+            java.util.List<java.util.List<javafx.geometry.Point2D>> polylines = new java.util.ArrayList<>();
+            for (LaneShape lane : lanes) {
+                polylines.add(lane.poly);
+            }
+            setSelectedEdgeMulti(edgeId, polylines);
+            return true;
+        }
+        // Fallback: treat as edgeId prefix
+        List<javafx.geometry.Point2D> combinedPolyline = new ArrayList<>();
         int laneCount = 0;
         for (LaneShape lane : laneShapes) {
             if (lane.laneId.startsWith(edgeId)) {
-                System.out.println("[DEBUG] Found lane for edgeId prefix: " + edgeId + ", laneId: " + lane.laneId + ", Polyline size: " + lane.poly.size());
                 combinedPolyline.addAll(lane.poly);
                 laneCount++;
             }
         }
         if (laneCount > 0) {
-                setSelectedEdgeSingle(edgeId, combinedPolyline);
+            setSelectedEdgeSingle(edgeId, combinedPolyline);
             return true;
         }
-        System.out.println("[DEBUG] No lane found for edgeId prefix: " + edgeId);
         clearSelectedEdge();
         return false;
     }
@@ -171,6 +180,9 @@ public class SimulationPanel {
     private final List<Rectangle2D> drawVehicleBounds = new ArrayList<>();
     private final List<String> drawSignalLaneIds = new ArrayList<>();
     private final List<Rectangle2D> drawSignalBounds = new ArrayList<>();
+
+    // Mappe von Straßenname auf alle zugehörigen LaneShapes
+    private final java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes = new java.util.HashMap<>();
 
     /**
      * Creates a new simulation panel bound to the given view model.
@@ -330,10 +342,23 @@ public class SimulationPanel {
             netPolylines.clear();
             laneShapes.clear();
             laneEndPosCanvas.clear();
+            streetNameToLanes.clear();
             netMinX = Double.POSITIVE_INFINITY;
             netMinY = Double.POSITIVE_INFINITY;
             netMaxX = Double.NEGATIVE_INFINITY;
             netMaxY = Double.NEGATIVE_INFINITY;
+
+            // Build a map from edge id to street name
+            java.util.Map<String, String> edgeIdToStreetName = new java.util.HashMap<>();
+            NodeList edgeList = doc.getElementsByTagName("edge");
+            for (int i = 0; i < edgeList.getLength(); i++) {
+                Element edge = (Element) edgeList.item(i);
+                String edgeId = edge.getAttribute("id");
+                if (edgeId == null || edgeId.isEmpty() || edgeId.startsWith(":")) continue;
+                String streetName = edge.getAttribute("name");
+                if (streetName == null || streetName.isEmpty()) streetName = edgeId;
+                edgeIdToStreetName.put(edgeId, streetName);
+            }
 
             NodeList laneList = doc.getElementsByTagName("lane");
             for (int i = 0; i < laneList.getLength(); i++) {
@@ -343,7 +368,7 @@ public class SimulationPanel {
                 if (laneShape == null || laneShape.isEmpty()) {
                     continue;
                 }
-                String[] points = laneShape.split("\\s+");
+                String[] points = laneShape.split(" ");
                 List<Point2D> poly = new ArrayList<>();
                 for (String p : points) {
                     String[] xy = p.split(",");
@@ -358,6 +383,15 @@ public class SimulationPanel {
                 }
                 netPolylines.add(poly);
                 laneShapes.add(new LaneShape(laneId, poly));
+
+                // Map lane to street name (by edge id prefix)
+                String edgeId = laneId;
+                int underscoreIdx = laneId.indexOf('_');
+                if (underscoreIdx > 0) {
+                    edgeId = laneId.substring(0, underscoreIdx);
+                }
+                String streetName = edgeIdToStreetName.getOrDefault(edgeId, edgeId);
+                streetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>()).add(new LaneShape(laneId, poly));
             }
             System.out.println("[DEBUG] Bounding Box nach Netz-Parsing: netMinX=" + netMinX + ", netMaxX=" + netMaxX + ", netMinY=" + netMinY + ", netMaxY=" + netMaxY);
             if (netMinX == Double.POSITIVE_INFINITY || netMaxX == Double.NEGATIVE_INFINITY || netMinY == Double.POSITIVE_INFINITY || netMaxY == Double.NEGATIVE_INFINITY) {
@@ -371,6 +405,23 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Returns a sorted list of all unique street names in the network.
+     * Only names that are not empty, not purely numeric, and not internal (no ':') are included.
+     */
+    public java.util.List<String> getAllStreetNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String name : streetNameToLanes.keySet()) {
+            if (name == null || name.isEmpty()) continue;
+            // Filter: keine internen Edges, keine reinen IDs
+            if (name.startsWith(":")) continue;
+            // Optional: keine rein numerischen Namen
+            if (name.matches("-?\\d+(#\\d+)?")) continue;
+            names.add(name);
+        }
+        names.sort(String::compareToIgnoreCase);
+        return names;
+    }
     /**
      * Redraws all dynamic simulation elements on the foreground canvas.
      * This includes vehicles and lane signals with the current zoom factor applied. 
@@ -702,5 +753,30 @@ public class SimulationPanel {
         drawNetworkOnce();
         redraw(null);
         updateEdgeHighlightOverlay();
+    }
+
+    // Hilfsmethode: Alle LaneShapes für einen Straßennamen holen
+    public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
+        java.util.List<java.util.List<javafx.geometry.Point2D>> result = new java.util.ArrayList<>();
+        java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);
+        if (lanes != null) {
+            for (LaneShape lane : lanes) {
+                result.add(lane.poly);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Returns the first edgeId for a given street name, or null if not found.
+     */
+    public String getFirstEdgeIdForStreet(String streetName) {
+        java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);
+        if (lanes != null && !lanes.isEmpty()) {
+            String laneId = lanes.get(0).laneId;
+            int idx = laneId.indexOf('_');
+            return (idx > 0) ? laneId.substring(0, idx) : laneId;
+        }
+        return null;
     }
 }
