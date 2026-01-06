@@ -27,6 +27,7 @@ public class StatisticsManager {
     // Track vehicle departure times to calculate travel time
     private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
     private final Stack<Double> completedRouteTravelTimes = new Stack<>(); // Stack of travel times for completed routes
+    private final List<Double> allTravelTimes = new ArrayList<>(); // List of all travel times for distribution analysis
 
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
     private double totalSimNoiseEmissions = 0.0; // total Noise emissions
@@ -97,6 +98,7 @@ public class StatisticsManager {
             double departureTime = vehicleDepartureTimes.remove(vehicleId); // remove from departure times map and get departure time
             double travelTime = currentTime - departureTime; // calculate travel time
             completedRouteTravelTimes.push(travelTime); // add travel time to completed list
+            allTravelTimes.add(travelTime); // add to all travel times list
         }
     }
     
@@ -714,7 +716,13 @@ public class StatisticsManager {
         return totalWaitingTime / vehicleCount;
     }
 
-    
+    /**
+    * Returns all travel times recorded for distribution analysis
+    */
+    public List<Double> getAllTravelTimes() {
+        return new ArrayList<>(allTravelTimes);
+    }
+
 
     // Statistics Wrapper
 

@@ -73,6 +73,9 @@ public class SimulationPanel {
     private final List<DrawableVehicle> drawVehicles = new ArrayList<>();
     private final List<DrawableSignal> drawSignals = new ArrayList<>();
 
+    // Selected (last clicked on) vehicle ID
+    private static String selectedVehicleID = null;
+
     private static class DrawableVehicle {
         SimVehicle veh;
         double x, y, w, h;
@@ -82,6 +85,7 @@ public class SimulationPanel {
         String laneId;
         double x, y, w, h;
     }
+
 
     /**
      * Creates a new simulation panel bound to the given view model.
@@ -464,6 +468,8 @@ public class SimulationPanel {
                 my >= dv.y && my <= dv.y + dv.h) {
                 SimulationGUI.getGUI()
                         .addLog("Vehicle clicked: " + dv.veh.getId());
+                selectedVehicleID = dv.veh.getId(); // update selected vehicle ID
+                SimulationFrame.updateSelectedVehicleInfo(dv.veh.getId(), dv.veh.getTypeID());
                 return;
             }
         }
@@ -518,4 +524,14 @@ public class SimulationPanel {
         drawNetworkOnce();
         redraw(null);
     }
+
+    /**
+     * Returns the ID of the last vehicle that was clicked on in the simulation panel.
+     *
+     * @return ID of the selected vehicle, or null if none is selected.
+     */
+    static public String getSelectedVehicleID() {
+        return selectedVehicleID;}
+
+
 }

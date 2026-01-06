@@ -297,6 +297,16 @@ public class DashboardMidPanel {
         }
     }
 
+
+    /*
+    * Returns the Travel Time Data Series
+    * @return travelTimeSeries
+    */
+    public XYChart.Series<String, Number> getTravelTimeSeries() {
+        return travelTimeSeries;
+    }
+
+
     /**
      * Returns the root HBox containing the mid panel components.
      * 

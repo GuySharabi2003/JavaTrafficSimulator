@@ -1,5 +1,7 @@
 package gui;
 
+import java.util.Collections;
+
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -295,8 +297,24 @@ public class DashboardFrame {
                             controller.getVehicleManager().getVehiclesByType("taxi").size(),
                             controller.getVehicleManager().getVehiclesByType("emergency").size()
                         );
-                        // Update Top Panel Statistics
-                        topPanel.updateStatistics(statisticsManager.getAverageSpeed(), statisticsManager.getAverageVehiclesPerEdge(), statisticsManager.getCongestionHotspots(0), statisticsManager.getTopNVehiclesWithHighestSpeedMap(5));
+
+                        // Update Top Panel Statistics (including travel times)
+                        java.util.List<Double> allTravelTimes = statisticsManager.getAllTravelTimes();
+                        double maxTravelTime = allTravelTimes.isEmpty() ? 0.0 : Collections.max(allTravelTimes);
+                        double minTravelTime = allTravelTimes.isEmpty() ? 0.0 : Collections.min(allTravelTimes);
+                        double avgTravelTime = allTravelTimes.isEmpty()
+                                ? 0.0
+                                : allTravelTimes.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+
+                        topPanel.updateStatistics(
+                            statisticsManager.getAverageSpeed(),
+                            statisticsManager.getAverageVehiclesPerEdge(),
+                            statisticsManager.getCongestionHotspots(0),
+                            statisticsManager.getTopNVehiclesWithHighestSpeedMap(5),
+                            avgTravelTime,
+                            maxTravelTime,
+                            minTravelTime
+                        );
 
                         // Update Travel Time Distribution Bar Chart
                         statisticsManager.updateVehicleTravelTimes();

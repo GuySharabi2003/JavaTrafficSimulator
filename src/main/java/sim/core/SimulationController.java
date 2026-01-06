@@ -2,7 +2,6 @@ package sim.core;
 
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,18 +55,19 @@ public class SimulationController {
      *
      * @param tlManager       Manager for traffic lights.
      * @param vehicleManager  Manager for vehicles.
+     * @param routeManager    Manager for routes.
      * @param config          Global simulation configuration.
      */
     public SimulationController(TrafficLightManager tlManager,
                                 VehicleManager vehicleManager,
+                                RouteManager routeManager,
                                 SimConfig config) {
 
         this.vehicleManager = vehicleManager;
         this.trafficLightManager = tlManager;
         this.statisticsManager = new StatisticsManager(vehicleManager);
         this.edgeManager = new EdgeManager();
-        this.routeManager = new RouteManager();
-
+        this.routeManager = routeManager;
         // Choose traffic light strategy based on config
         String strategy = config.getTlStrategy();
         System.out.println("TL strategy = " + config.getTlStrategy());

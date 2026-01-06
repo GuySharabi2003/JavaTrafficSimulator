@@ -9,6 +9,7 @@ import gui.SimulationGUI;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.EdgeManager;
+import sim.manager.RouteManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
@@ -47,15 +48,15 @@ public class Main {
             String sumoBinary = resolveSumoBinary(config);
             log.info("Using SUMO binary: {}", sumoBinary);
 
-            // Disabled initial random vehicle spawning
-            // RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
-            // log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
+            RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
+            log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
 
             StringVector cmd = buildSumoCommand(config, sumoBinary);
 
             controller = new SimulationController(
                     new TrafficLightManager(config),
                     new VehicleManager(),
+                    new RouteManager(),
                     config
             );
 
@@ -121,8 +122,7 @@ public class Main {
 
                     logTrafficLights(tlManager, config, t, simTime);
                     logVehicles(vehicleManager, config, t);
-                    // Disabled live vehicle spawning
-                    // handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                    handleLiveSpawning(controller, edgeManager, config, t, simTime);
 
                     if (config.getMaxSimulationTime() > 0
                             && simTime >= config.getMaxSimulationTime()) {

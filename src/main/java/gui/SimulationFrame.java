@@ -25,6 +25,7 @@ import sim.core.SimulationController;
 import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
+import sim.model.SimVehicle;
 
 /**
  * Main frame layout for the simulation view.
@@ -37,6 +38,10 @@ public class SimulationFrame {
     private final ControlPanel controlPanel;
     private final EdgeManager edgeManager = SimulationGUI.getController().getEdgeManager();
     private final VehicleManager vehicleManager = SimulationGUI.getController().getVehicleManager();
+
+    // selected vehicles information
+    private static Label selectedVehicleIDLabel;
+    private static Label selectedVehicleTypeLabel;
 
     // Root layout for the whole GUI (grid-based)
     private final GridPane root;
@@ -273,25 +278,68 @@ public class SimulationFrame {
 
         VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
 
+        // Selected vehicle controls
 
-        // Delete vehicle by ID
-        TextField vehicleToDelete = new TextField();
-        vehicleToDelete.setPromptText("🚗 Vehicle ID to delete");
-        vehicleToDelete.getStyleClass().add("param_field");
+        Label selectedVehicleLabel = new Label("Selected Vehicle");
+        selectedVehicleLabel.getStyleClass().add("section_label");
+        selectedVehicleLabel.setMaxWidth(Double.MAX_VALUE);
+
+        selectedVehicleIDLabel =new Label("ID: ----");
+        selectedVehicleIDLabel.getStyleClass().add("standard-label");
+        selectedVehicleIDLabel.setMaxWidth(Double.MAX_VALUE);
+
+        selectedVehicleTypeLabel = new Label("Type: ----");
+        selectedVehicleTypeLabel.getStyleClass().add("standard-label");
+        selectedVehicleTypeLabel.setMaxWidth(Double.MAX_VALUE);
+
 
         Button deleteVehicleButton = new Button("🗑 Delete Vehicle");
         deleteVehicleButton.getStyleClass().add("standard_button");
         deleteVehicleButton.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(deleteVehicleButton, Priority.ALWAYS);
         deleteVehicleButton.setOnAction(e -> {
-            String vehicleId = vehicleToDelete.getText().trim();
-            if (vehicleId.isEmpty()) {
-                viewModel.log("Please enter a valid Vehicle ID to delete.");
-                return;
-            }
-            vehicleManager.removeVehicle(vehicleId);
+            vehicleManager.removeVehicle(SimulationPanel.getSelectedVehicleID());
+            viewModel.log("🗑 Deleted vehicle: " + SimulationPanel.getSelectedVehicleID());
         });
 
-        VBox vehicleDeleteBox = new VBox(4, vehicleToDelete, deleteVehicleButton);
+        // Reroute vehicle controls
+       TextField rerouteToEdgeField = new TextField();
+        rerouteToEdgeField.setPromptText("To Edge");    
+        rerouteToEdgeField.getStyleClass().add("amount_field");
+        rerouteToEdgeField.setPrefWidth(120);
+
+        Button rerouteVehicleButton = new Button("🔀 Reroute Vehicle");
+        rerouteVehicleButton.getStyleClass().add("standard_button");
+        rerouteVehicleButton.setMaxWidth(Double.MAX_VALUE);
+        rerouteVehicleButton.setOnAction(e -> {
+            try {
+                SimVehicle vehicle = vehicleManager.getVehicleById(SimulationPanel.getSelectedVehicleID());
+
+                if (vehicle == null) {
+                    viewModel.log("❌ Reroute failed. No vehicle selected or vehicle not found.");
+                }
+                else if (rerouteToEdgeField.getText().trim().isEmpty()) {
+                    viewModel.log("❌ Reroute failed. Please enter a valid Edge ID");
+                }
+                
+                else {
+                    SimulationGUI.getController().getRouteManager().assignRouteToVehicle(
+                            vehicle.getId(),
+                            vehicle.getRoadId(), 
+                            rerouteToEdgeField.getText().trim(),
+                            vehicle.getTypeID()
+                    );
+                    viewModel.log("Vehicle rerouted: " + vehicle.getId() + " to " + rerouteToEdgeField.getText().trim());
+            }
+            } catch (Exception ex) {
+                viewModel.log("❌ Failed to reroute, error:" + ex.getMessage());
+            }
+        });
+
+
+        HBox rerouteBox = new HBox(4, rerouteVehicleButton, rerouteToEdgeField);
+
+        VBox vehicleSelectBox = new VBox(4, selectedVehicleLabel, selectedVehicleIDLabel, selectedVehicleTypeLabel, rerouteBox, deleteVehicleButton);
 
         Label filterVehiclesLabel = new Label("🔍 Delete Vehicles on Edge");
         filterVehiclesLabel.getStyleClass().add("section_label");
@@ -338,13 +386,20 @@ public class SimulationFrame {
                 findStreetBox,
                 findVehicleBox,
                 vehicleParameters,
-                vehicleDeleteBox,
+                vehicleSelectBox,
                 filterFields,
                 logsLabel,
                 logScroll
         );
         return sidebar;
     }
+
+    public static void updateSelectedVehicleInfo(String id, String type) {
+        selectedVehicleIDLabel.setText("ID: " + id);
+        selectedVehicleTypeLabel.setText("Type: " + type);
+    }
+
+
 
     /**
      * Returns the root GridPane of this frame.
