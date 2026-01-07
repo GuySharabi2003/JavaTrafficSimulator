@@ -25,6 +25,13 @@ public class ControlPanel {
     private final Button startButton;
     private final Button stepButton;
     private final Button stopButton;
+    private final Button speed100m;
+    private final Button speed50m;
+    private final Button speed100p;
+    private final Button speed50p;
+    private final TextField speedField;
+    private final Button applySpeedBtn;
+    private final Button settingsButton;
 
     /**
      * Creates a new control panel that manages the given view model.
@@ -41,6 +48,13 @@ public class ControlPanel {
         this.stepButton = new Button("Step");
         this.stopButton = new Button("Stop");
         this.startButton = new Button("Start");
+        this.speed100m = new Button("⏩⏩");
+        this.speed50m = new Button("⏩");
+        this.speed100p = new Button("⏪⏪");
+        this.speed50p = new Button("⏪");
+        this.speedField = new TextField();
+        this.applySpeedBtn = new Button("Apply");
+        this.settingsButton = new Button("Settings");
 
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
@@ -111,35 +125,29 @@ public class ControlPanel {
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
         // Speed control buttons
-        Button speed100m = new Button("⏩⏩");
         speed100m.getStyleClass().add("speed_button");
         speed100m.setMinWidth(90);
         speed100m.setOnAction(e -> viewModel.setSimulationSpeed(false, 100));
 
-        Button speed50m = new Button("⏩");
         speed50m.getStyleClass().add("speed_button");
         speed50m.setMinWidth(90);
         speed50m.setOnAction(e -> viewModel.setSimulationSpeed(false, 50));
 
-        Button speed100p = new Button("⏪⏪");
         speed100p.getStyleClass().add("speed_button");
         speed100p.setMinWidth(90);
         speed100p.setOnAction(e -> viewModel.setSimulationSpeed(true, 100));
 
-        Button speed50p = new Button("⏪");
         speed50p.getStyleClass().add("speed_button");
         speed50p.setMinWidth(90);
         speed50p.setOnAction(e -> viewModel.setSimulationSpeed(true, 50));
 
 
         // Text field for custom speed input
-        TextField speedField = new TextField();
         speedField.setPromptText("Tickspeed (ms)");
         speedField.getStyleClass().add("speed_field");
         speedField.setMinWidth(140);
         speedField.setPrefWidth(180);
 
-        Button applySpeedBtn = new Button("Apply");
         applySpeedBtn.getStyleClass().add("speed_button");
         applySpeedBtn.setMinWidth(90);
         applySpeedBtn.setOnAction(e -> {
@@ -162,7 +170,6 @@ public class ControlPanel {
         HBox.setHgrow(spacer2, Priority.ALWAYS);
 
         // Settings button
-        Button settingsButton = new Button("Settings");
         settingsButton.getStyleClass().add("settings_button");
         settingsButton.setMinWidth(120);
         settingsButton.setOnAction(e -> {
@@ -204,6 +211,13 @@ public class ControlPanel {
                 pauseButton.setDisable(true);
                 stepButton.setDisable(true);
                 stopButton.setDisable(true);
+                speed100m.setDisable(true);
+                speed50m.setDisable(true);
+                speed100p.setDisable(true);
+                speed50p.setDisable(true);
+                speedField.setDisable(true);
+                applySpeedBtn.setDisable(true);
+                settingsButton.setDisable(true);
                 statusValueLabel.setText("Stopped");
                 statusValueLabel.getStyleClass().add("status_stopped");
             } else if (stepping) {
