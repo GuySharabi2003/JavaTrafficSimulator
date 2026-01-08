@@ -55,7 +55,8 @@ public class SimulationFrame {
     public SimulationFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
         this.viewModel = viewModel;
         this.simulationPanel = new SimulationPanel(viewModel);
-        this.controlPanel = new ControlPanel(viewModel);
+        // Use the provided control panel instance to ensure shared state and wiring
+        this.controlPanel = controlPanel != null ? controlPanel : new ControlPanel(viewModel);
 
         // Root grid
         this.root = new GridPane();
@@ -106,7 +107,7 @@ public class SimulationFrame {
         GridPane.setVgrow(sidebarScroll, Priority.ALWAYS);
 
         // Bottom control panel in a ScrollPane
-        Region controlRoot = controlPanel.getRoot();
+    Region controlRoot = this.controlPanel.getRoot();
         ScrollPane controlScroll = new ScrollPane(controlRoot);
         controlScroll.setFitToHeight(true);
         controlScroll.setFitToWidth(true);

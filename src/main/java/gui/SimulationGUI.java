@@ -137,6 +137,10 @@ public class SimulationGUI extends Application {
                     System.exit(0);
                     return;
                 }
+                // Initialize vehicle cache once to avoid GUI timers accessing an empty cache before the first step
+                try {
+                    controller.getVehicleManager().updateCache(0L, config);
+                } catch (Exception ignored) {}
             } catch (Throwable t) {
                 t.printStackTrace();
                 Platform.exit();
@@ -180,7 +184,19 @@ public class SimulationGUI extends Application {
         stage.setMinWidth(bounds.getWidth() * 0.6);
         stage.setMinHeight(bounds.getHeight() * 0.6);
 
-        stage.setOnCloseRequest(event -> System.exit(0));
+        stage.setOnCloseRequest(event -> {
+            // Graceful shutdown to avoid TraCI 'Connection already closed' errors in background threads
+            try {
+                if (controller != null) {
+                    controller.stop();
+                }
+                if (simulationThread != null && simulationThread.isAlive()) {
+                    try { simulationThread.join(500); } catch (InterruptedException ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            Platform.exit();
+            System.exit(0);
+        });
         stage.show();
 
         // Initial redraw

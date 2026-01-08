@@ -185,6 +185,7 @@ classDiagram
         ~config$: SimConfig
         ~vehicleManager$: VehicleManager
         ~tlManager$: TrafficLightManager
+        ~edgeManager$: EdgeManager
         ~t$: long
         ~tlsIds$: List<String>
         ~currentPhase$: String
@@ -276,6 +277,7 @@ classDiagram
         ~content$: String
         ~exists$: boolean
         ~desired$: int
+        ~need$: int
         ~departTime$: int[]
         ~vehicles$: StringBuilder
         ~rnd$: Random
@@ -643,6 +645,7 @@ classDiagram
 
     class VehicleManager {
         -log$: Logger
+        ~snapshot$: List<SimVehicle>
         ~result$: List<SimVehicle>
         ~result$: return
         ~cacheStatics$: boolean

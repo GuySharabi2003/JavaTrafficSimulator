@@ -29,7 +29,7 @@ public class SimulationController {
     private final StatisticsManager statisticsManager;
     private final EdgeManager edgeManager;
     private final RouteManager routeManager;
-    private final InterfaceTrafficLightController tlController;
+    private InterfaceTrafficLightController tlController;
     private final SimConfig config;
 
     private boolean running = false;
@@ -72,24 +72,29 @@ public class SimulationController {
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
 
-    // Choose traffic light strategy based on config
-        String strategy = config.getTlStrategy();
-        System.out.println("TL strategy = " + config.getTlStrategy());
+        // Store config first, then initialize traffic light strategy based on it
+        this.config = config;
+        this.reconfigureTlController();
+    }
 
+    /**
+     * Reconfigures the traffic light controller strategy according to the current
+     * SimConfig value (tlStrategy). Can be called at runtime after changing settings.
+     * Thread-safe and lightweight; new strategy takes effect on next step().
+     */
+    public synchronized void reconfigureTlController() {
+        String strategy = config.getTlStrategy();
+        log.info("(Re)configuring traffic light strategy: {}", strategy);
         if ("off".equalsIgnoreCase(strategy)) {
             // Manual mode: no automatic traffic light controller
             this.tlController = null;
         } else if ("roundRobin".equalsIgnoreCase(strategy)) {
-            this.tlController =
-                    new RoundRobinTrafficLightController(tlManager, vehicleManager, config);
+            this.tlController = new RoundRobinTrafficLightController(trafficLightManager, vehicleManager, config);
         } else if ("random".equalsIgnoreCase(strategy)) {
-            this.tlController =
-                    new RandomTrafficLightController(tlManager, vehicleManager, config);
+            this.tlController = new RandomTrafficLightController(trafficLightManager, vehicleManager, config);
         } else { // "adaptive" or unknown -> default: adaptive controller
-            this.tlController =
-                    new TrafficLightController(tlManager, vehicleManager, config);
+            this.tlController = new TrafficLightController(trafficLightManager, vehicleManager, config);
         }
-        this.config = config;
     }
 
     /**
@@ -193,8 +198,8 @@ public class SimulationController {
             trafficLightManager.setCurrentTick(currentTick);
 
             vehicleManager.updateCache(currentTick, this.config);
-        } catch (Exception e) {
-            log.error("SUMO GUI was closed, stopping simulation: {}", e.getMessage());
+        } catch (Throwable e) {
+            log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
             running = false;
             try {
                 Simulation.close();

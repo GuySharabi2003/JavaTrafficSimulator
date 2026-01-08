@@ -62,7 +62,7 @@ public class Main {
 
         VehicleManager vehicleManager = controller.getVehicleManager();
         TrafficLightManager tlManager = controller.getTrafficLightManager();
-    // EdgeManager and live spawning logic are used by the GUI components via the controller
+        EdgeManager edgeManager = controller.getEdgeManager();
 
         long t = 0;
 
@@ -80,8 +80,10 @@ public class Main {
 
                     logTrafficLights(tlManager, config, t, simTime);
                     logVehicles(vehicleManager, config, t);
-                    // Disabled live vehicle spawning
-                    // handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                    // Optional live vehicle spawning controlled by config
+                    if (config.getLiveSpawnPerTick() > 0) {
+                        handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                    }
 
                     if (config.getMaxSimulationTime() > 0
                             && simTime >= config.getMaxSimulationTime()) {
@@ -96,6 +98,9 @@ public class Main {
 
             } catch (Exception e) {
                 log.error("Simulation loop aborted due to TraCI error: " + e.getMessage(), e);
+                break;
+            } catch (Throwable err) {
+                log.error("Simulation loop aborted due to unexpected error: " + err.getMessage(), err);
                 break;
             }
         }

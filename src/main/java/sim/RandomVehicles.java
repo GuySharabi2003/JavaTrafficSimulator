@@ -225,7 +225,9 @@ public class RandomVehicles {
                 // read base routes (with <route id="rX"...>) from routes.rou.xml and append vehicles
                 var basePath = java.nio.file.Paths.get(baseDir + "/routes.rou.xml");
                 String base = java.nio.file.Files.readString(basePath);
-                content = base.replace("</routes>", rVehicles + "\n</routes>\n");
+                // If we have generated routes, merge them into the base before appending vehicles
+                String extraRoutes = (rRoutes != null && !rRoutes.isEmpty()) ? (rRoutes + "\n") : "";
+                content = base.replace("</routes>", extraRoutes + rVehicles + "\n</routes>\n");
             } else {
                 // standalone minimal routes file (include generated <route> definitions if provided)
                 StringBuilder sb = new StringBuilder();
@@ -283,7 +285,7 @@ public class RandomVehicles {
         loadRouteIds(config);
         if (routeIds.isEmpty()) {
             // Try to generate routes directly from the selected net.xml (from the chosen .sumocfg)
-            int desired = Math.max(20, Math.min(100, RandomVehicles.vehicleCount));
+            int desired = Math.max(1, RandomVehicles.vehicleCount); // align routes count with requested initial vehicles
             log.warn("No usable base routes found; generating {} routes from net graph.", desired);
             try {
                 generateRoutesFromNet(config, desired);
@@ -298,6 +300,21 @@ public class RandomVehicles {
             // Use generated route ids for vehicle assignment and write standalone file
             routeIds.addAll(generatedRouteIds);
             baseRoutesCompatible = false;
+        } else {
+            // Base routes exist; ensure we have at least as many routes as vehicles
+            int need = Math.max(0, RandomVehicles.vehicleCount - routeIds.size());
+            if (need > 0) {
+                log.info("Base has {} routes; generating additional {} to match {} vehicles.", routeIds.size(), need, RandomVehicles.vehicleCount);
+                try {
+                    generateRoutesFromNet(config, need);
+                    if (!generatedRouteIds.isEmpty()) {
+                        // augment available route ids
+                        routeIds.addAll(generatedRouteIds);
+                    }
+                } catch (Exception e) {
+                    log.error("Additional route generation failed", e);
+                }
+            }
         }
 
         // Lade die Fahrzeugtypen-Attribute (inkl. color aus vehicleTypes.add.xml)
@@ -380,7 +397,7 @@ public class RandomVehicles {
         }
 
         // For generated routes include them in the file, for compatible base routes only vehicles are appended
-        String routesXmlOut = baseRoutesCompatible ? null : generatedRoutesXml;
+        String routesXmlOut = generatedRoutesXml; // pass generated routes if present; wrapFinalFile will merge appropriately
         wrapFinalFile(routesXmlOut, vehicles.toString(), config);
     }
 
