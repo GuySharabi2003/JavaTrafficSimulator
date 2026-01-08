@@ -335,19 +335,29 @@ public class SimulationGUI extends Application {
      * Updates the color of each lane depending on the current phase of the traffic lights.
      * Colors are stored in an internal map that can be used by the drawing code.
      */
+    // Cache last TLS RYG state to enable incremental lane color updates
+    private final java.util.Map<String, String> lastTlsState = new java.util.HashMap<>();
+
     void updateLaneSignalColors() {
         if (trafficLightManager == null) {
             return;
         }
-        laneIdToColor.clear();
-        laneIdToFxColor.clear();
 
         java.util.List<String> tlsIds = trafficLightManager.getAllTrafficLights();
+        boolean initialFill = lastTlsState.isEmpty();
+
         for (String tlsId : tlsIds) {
             String state = trafficLightManager.getCurrentPhase(tlsId); // RYG string
             if (state == null) {
                 continue;
             }
+
+            String prev = lastTlsState.get(tlsId);
+            if (!initialFill && state.equals(prev)) {
+                // No change for this TLS, skip updating its lanes
+                continue;
+            }
+
             java.util.List<String> lanes = tlsIdToLanes.get(tlsId);
             if (lanes == null) {
                 continue;
@@ -378,6 +388,9 @@ public class SimulationGUI extends Application {
                 laneIdToColor.put(laneId, color);
                 laneIdToFxColor.put(laneId, javafx.scene.paint.Color.rgb(color.getRed(), color.getGreen(), color.getBlue()));
             }
+
+            // Remember last state for incremental updates
+            lastTlsState.put(tlsId, state);
         }
     }
 
