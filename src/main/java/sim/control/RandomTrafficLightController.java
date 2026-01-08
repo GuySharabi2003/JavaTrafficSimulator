@@ -102,7 +102,10 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
                         next = (int) (Math.random() * phaseCount);
                     }
 
-                    log.debug("TLS {} RANDOM switch from {} to {} (duration={})", tlsId, current, next, duration);
+                    // Avoid excessive logging on large networks; only log if enabled in config
+                    if (config.isLogTrafficLightDecisions()) {
+                        log.debug("TLS {} RANDOM switch from {} to {} (duration={})", tlsId, current, next, duration);
+                    }
 
                     trafficLightManager.setPhase(tlsId, next);
                     currentPhaseIndex.put(tlsId, next);

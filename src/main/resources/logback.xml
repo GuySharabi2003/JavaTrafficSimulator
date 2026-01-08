@@ -27,6 +27,6 @@
     <appender-ref ref="CONSOLE"/>
   </root>
 
-  <!-- Paket-spezifisch: sim.* auf DEBUG -->
-  <logger name="sim" level="DEBUG"/>
+  <!-- Reduce default verbosity for sim.* to INFO to avoid heavy per-tick logging on large maps -->
+  <logger name="sim" level="INFO"/>
 </configuration>
