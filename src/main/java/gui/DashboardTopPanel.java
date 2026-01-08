@@ -9,6 +9,13 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.stage.FileChooser;
+import csv.CsvExport;
+import pdf.MarkdownToPdfFop;
+import java.nio.file.Path;
+import java.util.ArrayList;
 
 /**
  * This Class represents the top panel of the simulation's dashboard GUI 
@@ -130,7 +137,94 @@ public class DashboardTopPanel {
 
         // Add all boxes to the root HBox
         root.getChildren().addAll(averageSpeedBox, vehicleDensityBox, congestionHotSpotsBox, fastestVehiclesBox, travelTimeDistributionBox);
-    
+
+        // Add context menus to export data from each box
+        addExportContextMenu(averageSpeedBox, "Average Speed", () -> List.of(new String[][]{{"Average Speed", averageSpeedLabel.getText()}}));
+        addExportContextMenu(vehicleDensityBox, "Vehicle Density", () -> List.of(new String[][]{{"Vehicle Density", vehicleDensityLabel.getText()}}));
+        addExportContextMenu(congestionHotSpotsBox, "Congestion Hot Spots", () -> parseMultiLine(congestionHotSpotsLabel.getText()));
+        addExportContextMenu(fastestVehiclesBox, "Fastest Vehicles", () -> parseMultiLine(fastestVehiclesLabel.getText()));
+        addExportContextMenu(travelTimeDistributionBox, "Travel Time Distribution", () -> {
+            ArrayList<String[]> rows = new ArrayList<>();
+            rows.add(new String[]{"Average Travel Time", averageTravelTimeLabel.getText()});
+            rows.add(new String[]{"Max Travel Time", maxTravelTimeLabel.getText()});
+            rows.add(new String[]{"Min Travel Time", minTravelTimeLabel.getText()});
+            return rows;
+        });
+        // end of build()
+    }
+
+    private interface RowsProvider { java.util.List<String[]> get(); }
+
+    private java.util.List<String[]> parseMultiLine(String text) {
+        java.util.List<String[]> rows = new ArrayList<>();
+        if (text == null || text.isBlank()) return rows;
+        String[] lines = text.split("\\r?\\n");
+        for (String line : lines) {
+            String[] parts = line.split(":\\s*", 2);
+            if (parts.length == 2) rows.add(new String[]{parts[0].trim(), parts[1].trim()});
+            else rows.add(new String[]{line.trim(), ""});
+        }
+        return rows;
+    }
+
+    private void addExportContextMenu(javafx.scene.Node node, String title, RowsProvider rowsProvider) {
+        ContextMenu menu = new ContextMenu();
+        MenuItem csvItem = new MenuItem("Export as CSV");
+        MenuItem pdfItem = new MenuItem("Export as PDF");
+
+        csvItem.setOnAction(e -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save CSV - " + title);
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+            java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
+            if (file != null) {
+                try {
+                    java.util.List<String[]> rows = rowsProvider.get();
+                    if (rows == null || rows.isEmpty()) return;
+
+                    int cols = rows.get(0).length;
+                    String[] header;
+                    if (cols == 2) {
+                        header = new String[]{"Field", "Value"};
+                    } else {
+                        header = new String[cols];
+                        for (int i = 0; i < cols; i++) header[i] = "Col" + (i + 1);
+                    }
+
+                    java.util.List<String[]> full = new ArrayList<>();
+                    full.add(header);
+                    full.addAll(rows);
+
+                    String[][] arr = new String[full.size()][];
+                    full.toArray(arr);
+                    new CsvExport().exportToCsv(arr, file.getAbsolutePath());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+
+        pdfItem.setOnAction(e -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save PDF - " + title);
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+            java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
+            if (file != null) {
+                try {
+                    StringBuilder md = new StringBuilder();
+                    md.append("# ").append(title).append("\n\n");
+                    for (String[] r : rowsProvider.get()) {
+                        md.append("- **").append(r[0]).append("**: ").append(r.length>1? r[1] : "").append("\n");
+                    }
+                    new MarkdownToPdfFop().generatePdf(md.toString(), Path.of(file.getAbsolutePath()));
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        });
+
+        menu.getItems().addAll(csvItem, pdfItem);
+        node.setOnContextMenuRequested(e -> menu.show(node, e.getScreenX(), e.getScreenY()));
     }
 
 

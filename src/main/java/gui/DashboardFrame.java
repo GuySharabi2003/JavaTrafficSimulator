@@ -4,6 +4,14 @@ import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.stage.FileChooser;
+import csv.CsvExport;
+import pdf.MarkdownToPdfFop;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
@@ -203,14 +211,61 @@ public class DashboardFrame {
         exportPDFButton.getStyleClass().addAll("export_button", "pdf");
         exportPDFButton.setMaxWidth(Double.MAX_VALUE);
         exportPDFButton.setOnAction(e -> {
-            
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save Dashboard Report as PDF");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+            java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
+            if (file != null) {
+                try {
+                    StringBuilder md = new StringBuilder();
+                    md.append("# Dashboard Report\n\n");
+                    md.append("- **Average Speed**: ").append(String.format("%.2f km/h", statisticsManager.getAverageSpeed()*3.6)).append("\n");
+                    md.append("- **Vehicle Density**: ").append(String.format("%.2f vehicles/edge", statisticsManager.getAverageVehiclesPerEdge())).append("\n");
+                    md.append("\n## Top Congestion Hotspots\n");
+                    statisticsManager.getCongestionHotspots(0).forEach((k,v) -> md.append("- ").append(k).append(": ").append(v).append("\n"));
+                    md.append("\n## Top Fastest Vehicles\n");
+                    statisticsManager.getTopNVehiclesWithHighestSpeedMap(5).forEach((k,v) -> md.append("- ").append(k).append(": ").append(String.format("%.2f km/h", v*3.6)).append("\n"));
+
+                    MarkdownToPdfFop.createPdf(md.toString(), Path.of(file.getAbsolutePath()).toString());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
         });
 
         Button exportCSVButton = new Button("📊 Export Data as CSV"); 
         exportCSVButton.getStyleClass().addAll("export_button", "csv");
         exportCSVButton.setMaxWidth(Double.MAX_VALUE);
         exportCSVButton.setOnAction(e -> {
-            
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save Dashboard Data as CSV");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+            java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
+            if (file != null) {
+                try {
+                    List<String[]> rows = new ArrayList<>();
+                    String congestionHotspots =
+                        statisticsManager.getCongestionHotspots(0).keySet()
+                            .stream()
+                            .map(String::valueOf)
+                            .collect(Collectors.joining("| "));
+
+                    String fastestVehicles =
+                        statisticsManager.getTopNVehiclesWithHighestSpeedMap(5).entrySet()
+                            .stream()
+                            .map(String::valueOf)
+                            .collect(Collectors.joining("| "));
+
+                    rows.add(new String[]{"Average Speed (km/h)", "Vehicle Density", "Top Congestion Hotspots", "Top Fastest Vehicles"});
+                    rows.add(new String[]{String.format("%.2f", statisticsManager.getAverageSpeed()*3.6), String.format("%.2f", statisticsManager.getAverageVehiclesPerEdge()), congestionHotspots, fastestVehicles});
+
+                    String[][] arr = new String[rows.size()][];
+                    rows.toArray(arr);
+                    new CsvExport().exportToCsv(arr, file.getAbsolutePath());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
         });
 
         VBox exportBox = new VBox(10,exportPDFButton, exportCSVButton);
