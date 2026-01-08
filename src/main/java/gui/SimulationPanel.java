@@ -164,6 +164,8 @@ public class SimulationPanel {
     }
 
     private final List<LaneShape> laneShapes = new ArrayList<>();
+    // World-space bounds for each lane polyline (same order as laneShapes)
+    private final java.util.List<javafx.geometry.Rectangle2D> laneBoundsWorld = new java.util.ArrayList<>();
     // Cached lane end positions (in canvas space) for faster signal drawing
     private final java.util.Map<String, Point2D> laneEndPosCanvas = new java.util.HashMap<>();
 
@@ -331,6 +333,7 @@ public class SimulationPanel {
         try {
             netPolylines.clear();
             laneShapes.clear();
+            laneBoundsWorld.clear();
             laneEndPosCanvas.clear();
             streetNameToLanes.clear();
             netMinX = Double.POSITIVE_INFINITY;
@@ -360,6 +363,10 @@ public class SimulationPanel {
                 }
                 String[] points = laneShape.split(" ");
                 List<Point2D> poly = new ArrayList<>();
+                double lminX = Double.POSITIVE_INFINITY;
+                double lminY = Double.POSITIVE_INFINITY;
+                double lmaxX = Double.NEGATIVE_INFINITY;
+                double lmaxY = Double.NEGATIVE_INFINITY;
                 for (String p : points) {
                     String[] xy = p.split(",");
                     double x = Double.parseDouble(xy[0]);
@@ -370,9 +377,21 @@ public class SimulationPanel {
                     if (y < netMinY) netMinY = y;
                     if (x > netMaxX) netMaxX = x;
                     if (y > netMaxY) netMaxY = y;
+
+                    if (x < lminX) lminX = x;
+                    if (y < lminY) lminY = y;
+                    if (x > lmaxX) lmaxX = x;
+                    if (y > lmaxY) lmaxY = y;
                 }
                 netPolylines.add(poly);
                 laneShapes.add(new LaneShape(laneId, poly));
+                // store world-space bounds for culling
+                if (lminX != Double.POSITIVE_INFINITY && lminY != Double.POSITIVE_INFINITY
+                        && lmaxX != Double.NEGATIVE_INFINITY && lmaxY != Double.NEGATIVE_INFINITY) {
+                    laneBoundsWorld.add(new Rectangle2D(lminX, lminY, Math.max(0, lmaxX - lminX), Math.max(0, lmaxY - lminY)));
+                } else {
+                    laneBoundsWorld.add(new Rectangle2D(0, 0, 0, 0));
+                }
 
                 // Map lane to street name (by edge id prefix)
                 String edgeId = laneId;
@@ -449,9 +468,15 @@ public class SimulationPanel {
         SimulationGUI.getGUI().getLaneIdToFxColor();
         double signalSize = 6.0;
 
-        // Draw signals
-    if (laneIdToFx != null) {
-            for (LaneShape laneShape : laneShapes) {
+        // Draw signals (cull offscreen lanes)
+        if (laneIdToFx != null) {
+            Rectangle2D worldView = computeWorldViewportRect();
+            for (int idx = 0; idx < laneShapes.size(); idx++) {
+                LaneShape laneShape = laneShapes.get(idx);
+                Rectangle2D lb = (idx < laneBoundsWorld.size()) ? laneBoundsWorld.get(idx) : null;
+                if (lb != null && !intersects(lb, worldView)) {
+                    continue;
+                }
         Color fxCol = laneIdToFx.get(laneShape.laneId);
         if (fxCol == null) continue;
         Point2D mapped = laneEndPosCanvas.get(laneShape.laneId);
@@ -468,11 +493,18 @@ public class SimulationPanel {
             }
         }
 
-        // Draw vehicles
+        // Draw vehicles (cull by viewport to reduce draw calls on large maps)
         if (vehicles != null) {
             double scale = computeScale();
+            Rectangle2D worldView = computeWorldViewportRect();
             for (SimVehicle vehicle : vehicles) {
                 try {
+                    double vx = vehicle.getX();
+                    double vy = vehicle.getY();
+                    if (vx < worldView.getMinX() || vx > worldView.getMaxX()
+                            || vy < worldView.getMinY() || vy > worldView.getMaxY()) {
+                        continue;
+                    }
                     TraCIColor c = vehicle.getColor();
                     double r = c.getR(), g = c.getG(), b = c.getB();
                     if (r > 1 || g > 1 || b > 1) { r /= 255; g /= 255; b /= 255; }
@@ -540,7 +572,15 @@ public class SimulationPanel {
                 gc.setStroke(Color.web("#34332fff"));
                 gc.setLineWidth(2.7);
 
-                for (List<Point2D> poly : netPolylines) {
+                // Compute world-space viewport rectangle and cull lanes outside view
+                Rectangle2D worldView = computeWorldViewportRect();
+                for (int idx = 0; idx < laneShapes.size(); idx++) {
+                    List<Point2D> poly = laneShapes.get(idx).poly;
+                    Rectangle2D lb = (idx < laneBoundsWorld.size()) ? laneBoundsWorld.get(idx) : null;
+                    if (lb != null && !intersects(lb, worldView)) {
+                        continue; // skip lanes completely outside viewport
+                    }
+
                     int n = poly.size();
                     double[] xs = new double[n];
                     double[] ys = new double[n];
@@ -560,6 +600,32 @@ public class SimulationPanel {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Computes the current world-space viewport rectangle corresponding to the full canvas.
+     */
+    private Rectangle2D computeWorldViewportRect() {
+        double w = canvas.getWidth();
+        double h = canvas.getHeight();
+        Point2D tl = canvasToWorld(0.0, 0.0, zoomFactor);
+        Point2D br = canvasToWorld(w, h, zoomFactor);
+        double minX = Math.min(tl.getX(), br.getX());
+        double maxX = Math.max(tl.getX(), br.getX());
+        double minY = Math.min(tl.getY(), br.getY());
+        double maxY = Math.max(tl.getY(), br.getY());
+        return new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
+    }
+
+    /**
+     * Rectangle intersection test in world space.
+     */
+    private boolean intersects(Rectangle2D a, Rectangle2D b) {
+        if (a == null || b == null) return false;
+        return !(a.getMaxX() < b.getMinX()
+              || a.getMinX() > b.getMaxX()
+              || a.getMaxY() < b.getMinY()
+              || a.getMinY() > b.getMaxY());
     }
 
     private void recomputeLaneEndPositions() {
@@ -628,13 +694,16 @@ public class SimulationPanel {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
 
-        double padding = 40.0;
+        double minCanvas = Math.min(w, h);
+        double padding = Math.max(20.0, minCanvas * 0.10);
 
         double usableW = Math.max(1, w - 2 * padding);
         double usableH = Math.max(1, h - 2 * padding);
 
         double worldWidth  = netMaxX - netMinX;
         double worldHeight = netMaxY - netMinY;
+        if (worldWidth <= 0) worldWidth = 1.0;
+        if (worldHeight <= 0) worldHeight = 1.0;
 
         double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
         double scale = baseScale * zoom;
