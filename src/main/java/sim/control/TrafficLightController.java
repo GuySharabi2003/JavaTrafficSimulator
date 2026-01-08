@@ -112,10 +112,11 @@ public class TrafficLightController implements InterfaceTrafficLightController {
 
                 int currentQueue = phaseQueues.getOrDefault(current, 0);
 
-        if (config.isLogTrafficLightDecisions()) {
-            log.info("TLS {} duration={} current={} bestPhase={} queues={}",
-                tlsId, duration, current, bestPhase, phaseQueues);
-        }
+    // Reduce per-tick logging noise on large networks; only log if explicitly enabled
+    if (config.isLogTrafficLightDecisions()) {
+        log.debug("TLS {} duration={} current={} bestPhase={} queues={}",
+            tlsId, duration, current, bestPhase, phaseQueues);
+    }
 
                 // 0. Emergency handling: switch to phase with emergency vehicle if allowed
                 if (config.isEmergencyPriorityEnabled()
@@ -126,8 +127,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     currentPhaseIndex.put(tlsId, emergencyPhase);
                     phaseDurationTicks.put(tlsId, 0);
             if (config.isLogTrafficLightDecisions()) {
-            log.info("TLS {} EMERGENCY switch from phase {} to {} | queues={}",
-                tlsId, current, emergencyPhase, phaseQueues);
+                log.debug("TLS {} EMERGENCY switch from phase {} to {} | queues={}",
+                        tlsId, current, emergencyPhase, phaseQueues);
             }
                     continue;
                 }
@@ -144,8 +145,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     currentPhaseIndex.put(tlsId, forcedPhase);
                     phaseDurationTicks.put(tlsId, 0);
             if (config.isLogTrafficLightDecisions()) {
-            log.info("TLS {} MAX-RED switch from phase {} to {} | queues={}",
-                tlsId, current, forcedPhase, phaseQueues);
+                log.debug("TLS {} MAX-RED switch from phase {} to {} | queues={}",
+                        tlsId, current, forcedPhase, phaseQueues);
             }
                     continue;
                 }
@@ -164,7 +165,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                         phaseDurationTicks.put(tlsId, 0);
 
                         if (config.isLogTrafficLightDecisions()) {
-                            log.info("TLS {} switched from phase {} to {} | queues={}",
+                            log.debug("TLS {} switched from phase {} to {} | queues={}",
                                     tlsId, current, bestPhase, phaseQueues);
                         }
                     }
