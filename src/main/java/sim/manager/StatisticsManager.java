@@ -54,7 +54,7 @@ public class StatisticsManager {
      * @return number of vehicles in the current simulation step
      */
     public int getVehicleCount() {
-        return vehicleManager.getVehicles().size();
+        return vehicleManager.getVehiclesCached().size();
     }
 
     
@@ -64,7 +64,7 @@ public class StatisticsManager {
      */
     public void updateVehicleTravelTimes() {
         double currentTime = getCurrentTime();
-        List<SimVehicle> currentVehicles = vehicleManager.getVehicles();
+        List<SimVehicle> currentVehicles = vehicleManager.getVehiclesCached();
         
         // Track new vehicles by recording their start time
         for (SimVehicle vehicle : currentVehicles) {
@@ -148,7 +148,7 @@ public class StatisticsManager {
         if (vehicleManager == null) {
             throw new IllegalStateException("VehicleManager must be initialized!");
         }
-        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
         if (vehicles.isEmpty()) {
             return 0.0;
         }
@@ -218,7 +218,7 @@ public class StatisticsManager {
             throw new IllegalArgumentException("minSpeed must be <= maxSpeed");
         }
         List<SimVehicle> betweenVehicles = new ArrayList<>();
-        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
         for (SimVehicle v : vehicles) {
             if (v.getSpeed() >= minSpeed && v.getSpeed() <= maxSpeed) {
                 betweenVehicles.add(v);
@@ -270,7 +270,7 @@ public class StatisticsManager {
             throw new IllegalStateException("VehicleManager must be initialized!");
         }
 
-        List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehicles());
+        List<SimVehicle> vehicles = new ArrayList<>(vehicleManager.getVehiclesCached());
         vehicles.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
         return vehicles.subList(0, Math.min(n, vehicles.size()));
     }
@@ -303,7 +303,7 @@ public class StatisticsManager {
         if (vehicleManager == null) {
             throw new IllegalStateException("VehicleManager must be initialized!");
         }
-        List<SimVehicle> vehicles = vehicleManager.getVehicles();
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
         double totalDistance = 0.0;
         for (SimVehicle v : vehicles) {
             Double distance = v.getDistance();
