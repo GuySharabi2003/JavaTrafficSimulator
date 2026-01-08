@@ -17,6 +17,7 @@ import org.w3c.dom.NodeList;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -33,11 +34,106 @@ import sim.model.SimVehicle;
  * It handles zooming, panning, mouse clicks and traffic light visualization.
  */
 public class SimulationPanel {
+
+    /**
+     * Markiert eine Edge anhand ihrer ID (z.B. für Start/Destination/Streetname-Auswahl).
+     * Sucht die Polyline und ruft setSelectedEdge auf.
+     * @param edgeId Die zu markierende Edge-ID
+     * @return true, wenn die Edge gefunden und markiert wurde, sonst false
+     */
+    public boolean highlightEdgeById(String edgeId) {
+        System.out.println("[DEBUG] highlightEdgeById called with edgeOrStreetName=" + edgeId);
+        if (edgeId == null) {
+            System.out.println("[DEBUG] edgeOrStreetName is null, clearing selection");
+            clearSelectedEdge();
+            return false;
+        }
+        // Try street name mapping first
+        java.util.List<LaneShape> lanes = streetNameToLanes.get(edgeId);
+        if (lanes != null && !lanes.isEmpty()) {
+            java.util.List<java.util.List<javafx.geometry.Point2D>> polylines = new java.util.ArrayList<>();
+            for (LaneShape lane : lanes) {
+                polylines.add(lane.poly);
+            }
+            setSelectedEdgeMulti(edgeId, polylines);
+            return true;
+        }
+        // Fallback: treat as edgeId prefix
+        List<javafx.geometry.Point2D> combinedPolyline = new ArrayList<>();
+        int laneCount = 0;
+        for (LaneShape lane : laneShapes) {
+            if (lane.laneId.startsWith(edgeId)) {
+                combinedPolyline.addAll(lane.poly);
+                laneCount++;
+            }
+        }
+        if (laneCount > 0) {
+            setSelectedEdgeSingle(edgeId, combinedPolyline);
+            return true;
+        }
+        clearSelectedEdge();
+        return false;
+    }
+
+    /**
+     * Entfernt die aktuelle Edge-Markierung (z.B. wenn Auswahl aufgehoben wird).
+     */
+    public void clearEdgeHighlight() {
+        clearSelectedEdge();
+    }
+    private String selectedEdgeId = null;
+    private List<List<javafx.geometry.Point2D>> selectedEdgePolylines = null;
+
+    private List<List<javafx.geometry.Point2D>> selectedEdgePolylinesWorld = null;
+
+    public void setSelectedEdgeSingle(String edgeId, List<javafx.geometry.Point2D> polyline) {
+        List<List<javafx.geometry.Point2D>> polylines = new ArrayList<>();
+        polylines.add(polyline);
+        setSelectedEdgeMulti(edgeId, polylines);
+    }
+
+    // New: highlight multiple polylines (all lanes of an edge)
+    public void setSelectedEdgeMulti(String edgeId, List<List<javafx.geometry.Point2D>> polylines) {
+        this.selectedEdgeId = edgeId;
+        this.selectedEdgePolylinesWorld = polylines;
+        updateEdgeHighlightOverlay();
+    }
+
+    private void updateEdgeHighlightOverlay() {
+        if (selectedEdgePolylinesWorld == null) {
+            edgeHighlightLayer.clearSelection();
+            return;
+        }
+        List<List<javafx.geometry.Point2D>> canvasPolylines = new ArrayList<>();
+        for (List<javafx.geometry.Point2D> poly : selectedEdgePolylinesWorld) {
+            List<javafx.geometry.Point2D> mapped = new ArrayList<>();
+            for (javafx.geometry.Point2D p : poly) {
+                mapped.add(mapToCanvas(p.getX(), p.getY()));
+            }
+            canvasPolylines.add(mapped);
+        }
+        edgeHighlightLayer.setSelectedEdge(selectedEdgeId, canvasPolylines);
+    }
+
+    public void clearSelectedEdge() {
+        this.selectedEdgeId = null;
+        this.selectedEdgePolylinesWorld = null;
+        edgeHighlightLayer.clearSelection();
+    }
+
+    public String getSelectedEdgeId() {
+        return selectedEdgeId;
+    }
+
+    public List<List<javafx.geometry.Point2D>> getSelectedEdgePolylines() {
+        return selectedEdgePolylines;
+    }
     private static final Logger log = LoggerFactory.getLogger(SimulationPanel.class);
 
     private final SimulationViewModel viewModel;
     private final Canvas canvas;            // Vehicles + lane signals
     private final Canvas backgroundCanvas;  // Static network
+    private final EdgeHighlightLayer edgeHighlightLayer;
     private final StackPane canvasContainer;
     private final Label hudLabel;
 
@@ -68,20 +164,19 @@ public class SimulationPanel {
     }
 
     private final List<LaneShape> laneShapes = new ArrayList<>();
+    // Cached lane end positions (in canvas space) for faster signal drawing
+    private final java.util.Map<String, Point2D> laneEndPosCanvas = new java.util.HashMap<>();
 
-    // Clickable objects
-    private final List<DrawableVehicle> drawVehicles = new ArrayList<>();
-    private final List<DrawableSignal> drawSignals = new ArrayList<>();
+    // Click hit data (kept per redraw)
+    // Replaced inner-class-based clickable objects with simple refs and bounds
 
-    private static class DrawableVehicle {
-        SimVehicle veh;
-        double x, y, w, h;
-    }
+    // Click hit data (kept per redraw)
+    private final List<SimVehicle> drawVehicleRefs = new ArrayList<>();
+    private final List<Rectangle2D> drawVehicleBounds = new ArrayList<>();
+    private final List<String> drawSignalLaneIds = new ArrayList<>();
+    private final List<Rectangle2D> drawSignalBounds = new ArrayList<>();
 
-    private static class DrawableSignal {
-        String laneId;
-        double x, y, w, h;
-    }
+    private final java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes = new java.util.HashMap<>();
 
     /**
      * Creates a new simulation panel bound to the given view model.
@@ -91,9 +186,9 @@ public class SimulationPanel {
      */
     public SimulationPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
-
         this.backgroundCanvas = new Canvas(800, 800);
         this.canvas = new Canvas(800, 800);
+        this.edgeHighlightLayer = new EdgeHighlightLayer(800, 800);
 
         // Container
         this.canvasContainer = new StackPane();
@@ -101,14 +196,21 @@ public class SimulationPanel {
         canvasContainer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         StackPane.setAlignment(backgroundCanvas, Pos.TOP_LEFT);
         StackPane.setAlignment(canvas, Pos.TOP_LEFT);
+        StackPane.setAlignment(edgeHighlightLayer, Pos.TOP_LEFT);
 
         canvasContainer.getChildren().add(backgroundCanvas);
         canvasContainer.getChildren().add(canvas);
+        canvasContainer.getChildren().add(edgeHighlightLayer);
 
         backgroundCanvas.setManaged(false);
         canvas.setManaged(false);
+        edgeHighlightLayer.setManaged(false);
 
-        // Resize handling
+        canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
+        canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
+        canvasContainer.widthProperty().addListener((obs, oldW, newW) -> updateEdgeHighlightOverlay());
+        canvasContainer.heightProperty().addListener((obs, oldH, newH) -> updateEdgeHighlightOverlay());
+
         canvasContainer.widthProperty().addListener((obs, oldW, newW) -> {
             backgroundCanvas.setWidth(newW.doubleValue());
             canvas.setWidth(newW.doubleValue());
@@ -123,7 +225,10 @@ public class SimulationPanel {
             redraw(null);
         });
 
-        // HUD label for vehicle count
+            canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
+            canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
+            canvasContainer.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.redraw());
+            canvasContainer.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.redraw());
         hudLabel = new Label("🚗 Vehicles found on Map");
         hudLabel.getStyleClass().add("hud_label");
         StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
@@ -174,6 +279,7 @@ public class SimulationPanel {
             panY = panStartY + dy;
             drawNetworkOnce();
             redraw(null);
+            updateEdgeHighlightOverlay();
         });
     }
 
@@ -225,10 +331,24 @@ public class SimulationPanel {
         try {
             netPolylines.clear();
             laneShapes.clear();
+            laneEndPosCanvas.clear();
+            streetNameToLanes.clear();
             netMinX = Double.POSITIVE_INFINITY;
             netMinY = Double.POSITIVE_INFINITY;
             netMaxX = Double.NEGATIVE_INFINITY;
             netMaxY = Double.NEGATIVE_INFINITY;
+
+            // Build a map from edge id to street name
+            java.util.Map<String, String> edgeIdToStreetName = new java.util.HashMap<>();
+            NodeList edgeList = doc.getElementsByTagName("edge");
+            for (int i = 0; i < edgeList.getLength(); i++) {
+                Element edge = (Element) edgeList.item(i);
+                String edgeId = edge.getAttribute("id");
+                if (edgeId == null || edgeId.isEmpty() || edgeId.startsWith(":")) continue;
+                String streetName = edge.getAttribute("name");
+                if (streetName == null || streetName.isEmpty()) streetName = edgeId;
+                edgeIdToStreetName.put(edgeId, streetName);
+            }
 
             NodeList laneList = doc.getElementsByTagName("lane");
             for (int i = 0; i < laneList.getLength(); i++) {
@@ -238,7 +358,7 @@ public class SimulationPanel {
                 if (laneShape == null || laneShape.isEmpty()) {
                     continue;
                 }
-                String[] points = laneShape.split("\\s+");
+                String[] points = laneShape.split(" ");
                 List<Point2D> poly = new ArrayList<>();
                 for (String p : points) {
                     String[] xy = p.split(",");
@@ -253,12 +373,43 @@ public class SimulationPanel {
                 }
                 netPolylines.add(poly);
                 laneShapes.add(new LaneShape(laneId, poly));
+
+                // Map lane to street name (by edge id prefix)
+                String edgeId = laneId;
+                int underscoreIdx = laneId.indexOf('_');
+                if (underscoreIdx > 0) {
+                    edgeId = laneId.substring(0, underscoreIdx);
+                }
+                String streetName = edgeIdToStreetName.getOrDefault(edgeId, edgeId);
+                streetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>()).add(new LaneShape(laneId, poly));
+            }
+            System.out.println("[DEBUG] Bounding Box nach Netz-Parsing: netMinX=" + netMinX + ", netMaxX=" + netMaxX + ", netMinY=" + netMinY + ", netMaxY=" + netMaxY);
+            if (netMinX == Double.POSITIVE_INFINITY || netMaxX == Double.NEGATIVE_INFINITY || netMinY == Double.POSITIVE_INFINITY || netMaxY == Double.NEGATIVE_INFINITY) {
+                System.out.println("[ERROR] Netz-Parsing: Bounding Box ist ungültig! Es wurden keine gültigen Koordinaten gefunden.");
+            }
+            if (netMinX == netMaxX || netMinY == netMaxY) {
+                System.out.println("[WARN] Netz-Parsing: Bounding Box hat keine Ausdehnung! (min==max)");
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    /**
+     * Returns a sorted list of all unique street names in the network.
+     * Only names that are not empty, not purely numeric, and not internal (no ':') are included.
+     */
+    public java.util.List<String> getAllStreetNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String name : streetNameToLanes.keySet()) {
+            if (name == null || name.isEmpty()) continue;
+            if (name.startsWith(":")) continue;
+            if (name.matches("-?\\d+(#\\d+)?")) continue;
+            names.add(name);
+        }
+        names.sort(String::compareToIgnoreCase);
+        return names;
+    }
     /**
      * Redraws all dynamic simulation elements on the foreground canvas.
      * This includes vehicles and lane signals with the current zoom factor applied. 
@@ -286,32 +437,25 @@ public class SimulationPanel {
      * @param gc       GraphicsContext for the foreground canvas.
      */
     private void drawSimulation(List<SimVehicle> vehicles, GraphicsContext gc) {
-        drawVehicles.clear();
-        drawSignals.clear();
+    drawVehicleRefs.clear();
+    drawVehicleBounds.clear();
+    drawSignalLaneIds.clear();
+    drawSignalBounds.clear();
 
         int vehicleCount = vehicles != null ? vehicles.size() : 0;
         hudLabel.setText("🚗 " + vehicleCount + " Vehicles found on Map");
 
-        Map<String, java.awt.Color> laneIdToColor =
-                SimulationGUI.getGUI().getLaneIdToColor();
+    Map<String, javafx.scene.paint.Color> laneIdToFx =
+        SimulationGUI.getGUI().getLaneIdToFxColor();
         double signalSize = 6.0;
 
         // Draw signals
-        if (laneIdToColor != null) {
+    if (laneIdToFx != null) {
             for (LaneShape laneShape : laneShapes) {
-                java.awt.Color awtCol = laneIdToColor.get(laneShape.laneId);
-                if (awtCol == null) continue;
-
-                Color fxCol = Color.color(
-                        awtCol.getRed() / 255.0,
-                        awtCol.getGreen() / 255.0,
-                        awtCol.getBlue() / 255.0
-                );
-                List<Point2D> poly = laneShape.poly;
-                if (poly.isEmpty()) continue;
-
-                Point2D end = poly.get(poly.size() - 1);
-                Point2D mapped = mapToCanvas(end.getX(), end.getY());
+        Color fxCol = laneIdToFx.get(laneShape.laneId);
+        if (fxCol == null) continue;
+        Point2D mapped = laneEndPosCanvas.get(laneShape.laneId);
+        if (mapped == null) continue;
 
                 double x = mapped.getX() - signalSize / 2;
                 double y = mapped.getY() - signalSize / 2;
@@ -319,18 +463,14 @@ public class SimulationPanel {
                 gc.setFill(fxCol);
                 gc.fillRect(x, y, signalSize, signalSize);
 
-                DrawableSignal ds = new DrawableSignal();
-                ds.laneId = laneShape.laneId;
-                ds.x = x;
-                ds.y = y;
-                ds.w = signalSize;
-                ds.h = signalSize;
-                drawSignals.add(ds);
+                drawSignalLaneIds.add(laneShape.laneId);
+                drawSignalBounds.add(new Rectangle2D(x, y, signalSize, signalSize));
             }
         }
 
         // Draw vehicles
         if (vehicles != null) {
+            double scale = computeScale();
             for (SimVehicle vehicle : vehicles) {
                 try {
                     TraCIColor c = vehicle.getColor();
@@ -347,8 +487,6 @@ public class SimulationPanel {
                     if (width  <= 0) width  = 1.8;
 
                     Point2D p0 = mapToCanvas(vehicle.getX(),     vehicle.getY());
-                    Point2D p1 = mapToCanvas(vehicle.getX() + 1, vehicle.getY());
-                    double scale = p1.getX() - p0.getX();
                     double drawLength = length * scale;
                     double drawWidth  = width  * scale;
 
@@ -358,18 +496,30 @@ public class SimulationPanel {
                     gc.fillRect(-drawLength / 2, -drawWidth / 2, drawLength, drawWidth);
                     gc.restore();
 
-                    DrawableVehicle dv = new DrawableVehicle();
-                    dv.veh = vehicle;
-                    dv.x = p0.getX() - drawLength / 2;
-                    dv.y = p0.getY() - drawWidth / 2;
-                    dv.w = drawLength;
-                    dv.h = drawWidth;
-                    drawVehicles.add(dv);
+            drawVehicleRefs.add(vehicle);
+            drawVehicleBounds.add(new Rectangle2D(
+                p0.getX() - drawLength / 2,
+                p0.getY() - drawWidth / 2,
+                drawLength,
+                drawWidth));
                 } catch (Exception ex) {
                     ex.printStackTrace();
                 }
             }
         }
+    }
+
+    private double computeScale() {
+        double w = canvas.getWidth();
+        double h = canvas.getHeight();
+        double padding = 40.0;
+        double usableW = Math.max(1, w - 2 * padding);
+        double usableH = Math.max(1, h - 2 * padding);
+        double worldWidth  = netMaxX - netMinX;
+        double worldHeight = netMaxY - netMinY;
+        if (worldWidth <= 0 || worldHeight <= 0) return 1.0;
+        double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
+        return baseScale * zoomFactor;
     }
 
     /**
@@ -388,7 +538,7 @@ public class SimulationPanel {
                     && netMaxY > netMinY) {
 
                 gc.setStroke(Color.web("#34332fff"));
-                gc.setLineWidth(8.0);
+                gc.setLineWidth(4.0);
 
                 for (List<Point2D> poly : netPolylines) {
                     int n = poly.size();
@@ -403,10 +553,23 @@ public class SimulationPanel {
                     }
                     gc.strokePolyline(xs, ys, n);
                 }
+                // update cached signal positions based on current transform
+                recomputeLaneEndPositions();
             }
 
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private void recomputeLaneEndPositions() {
+        laneEndPosCanvas.clear();
+        for (LaneShape laneShape : laneShapes) {
+            List<Point2D> poly = laneShape.poly;
+            if (poly.isEmpty()) continue;
+            Point2D end = poly.get(poly.size() - 1);
+            Point2D mapped = mapToCanvas(end.getX(), end.getY());
+            laneEndPosCanvas.put(laneShape.laneId, mapped);
         }
     }
 
@@ -420,6 +583,48 @@ public class SimulationPanel {
      * @return Point in canvas space.
      */
     private Point2D mapToCanvas(double x, double y) {
+    double w = canvas.getWidth();
+    double h = canvas.getHeight();
+
+    double minCanvas = Math.min(w, h);
+    double padding = Math.max(20.0, minCanvas * 0.10);
+
+    double usableW = Math.max(1, w - 2 * padding);
+    double usableH = Math.max(1, h - 2 * padding);
+
+    double worldWidth  = netMaxX - netMinX;
+    double worldHeight = netMaxY - netMinY;
+
+    if (worldWidth <= 0) worldWidth = 1.0;
+    if (worldHeight <= 0) worldHeight = 1.0;
+
+    double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
+    double scale = baseScale * zoomFactor;
+
+    double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
+    double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
+
+    double cx = offsetX + (x - netMinX) * scale;
+    double cy = h - (offsetY + (y - netMinY) * scale);
+
+    // Panning
+    cx += panX;
+    cy += panY;
+
+    return new Point2D(cx, cy);
+    }
+
+    /**
+     * Inverse of {@link #mapToCanvas(double, double)} for a given zoom factor.
+     * Maps canvas coordinates back to world coordinates using the provided zoomFactor.
+     * This is used to keep the visual center stable when changing zoom.
+     *
+     * @param cx         canvas x coordinate
+     * @param cy         canvas y coordinate
+     * @param zoom       zoom factor to use for inversion
+     * @return point in world space corresponding to the given canvas coordinate
+     */
+    private Point2D canvasToWorld(double cx, double cy, double zoom) {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
 
@@ -432,22 +637,21 @@ public class SimulationPanel {
         double worldHeight = netMaxY - netMinY;
 
         double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
-
-        double scale = baseScale * zoomFactor;
+        double scale = baseScale * zoom;
 
         double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
         double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
-        double cx = offsetX + (x - netMinX) * scale;
-        double cy = h - (offsetY + (y - netMinY) * scale);
+        // Remove panning
+        double cxNoPan = cx - panX;
+        double cyNoPan = cy - panY;
 
-        // Panning
-        cx += panX;
-        cy += panY;
+        // Invert mapping
+        double x = ((cxNoPan - offsetX) / scale) + netMinX;
+        double y = ((h - cyNoPan - offsetY) / scale) + netMinY;
 
-        return new Point2D(cx, cy);
+        return new Point2D(x, y);
     }
-
 
     /**
      * Handles mouse clicks on the canvas.
@@ -458,37 +662,35 @@ public class SimulationPanel {
      */
     private void handleClick(double mx, double my) {
         // Check vehicles (topmost first)
-        for (int i = drawVehicles.size() - 1; i >= 0; i--) {
-            DrawableVehicle dv = drawVehicles.get(i);
-            if (mx >= dv.x && mx <= dv.x + dv.w &&
-                my >= dv.y && my <= dv.y + dv.h) {
-                SimulationGUI.getGUI()
-                        .addLog("Vehicle clicked: " + dv.veh.getId());
+        for (int i = drawVehicleBounds.size() - 1; i >= 0; i--) {
+            Rectangle2D r = drawVehicleBounds.get(i);
+            if (r.contains(mx, my)) {
+                SimulationGUI.getGUI().addLog("Vehicle clicked: " + drawVehicleRefs.get(i).getId());
                 return;
             }
         }
 
         // Check signals
-        for (int i = drawSignals.size() - 1; i >= 0; i--) {
-            DrawableSignal ds = drawSignals.get(i);
-            if (mx >= ds.x && mx <= ds.x + ds.w &&
-                my >= ds.y && my <= ds.y + ds.h) {
+        for (int i = drawSignalBounds.size() - 1; i >= 0; i--) {
+            Rectangle2D r = drawSignalBounds.get(i);
+            if (r.contains(mx, my)) {
 
                 SimulationGUI gui = SimulationGUI.getGUI();
 
                 try {
-                    var controller = gui.getController();
+                    var controller = SimulationGUI.getController();
                     var tlManager  = controller.getTrafficLightManager();
 
                     long currentTick = controller.getCurrentTick();
 
-                    String tlsId = tlManager.getTlsIdForLane(ds.laneId);
-                    gui.addLog("Signal clicked on lane: " + ds.laneId + " (tls=" + tlsId + ")");
+                    String laneId = drawSignalLaneIds.get(i);
+                    String tlsId = tlManager.getTlsIdForLane(laneId);
+                    gui.addLog("Signal clicked on lane: " + laneId + " (tls=" + tlsId + ")");
 
                     if (tlsId != null) {
                         tlManager.switchToNextPhase(tlsId, currentTick);
                     } else {
-                        System.out.println("No TLS for lane " + ds.laneId);
+                        System.out.println("No TLS for lane " + laneId);
                     }
                 } catch (Exception ex) {
                     ex.printStackTrace();
@@ -509,13 +711,56 @@ public class SimulationPanel {
 
     /**
      * Sets a new zoom factor and redraws the network and vehicles.
-     * The zoom level is clamped to a reasonable range between 0.3 and 3.0. 
+     * The zoom level is clamped to a broader range to allow deeper zoom on large maps.
      *
      * @param zoomFactor New zoom factor to apply.
      */
     public void setZoomFactor(double zoomFactor) {
-        this.zoomFactor = Math.max(0.3, Math.min(3.0, zoomFactor));
+        // Center-screen zoom: adjust pan so the canvas center stays focused
+        double oldZoom = this.zoomFactor;
+        double newZoom = Math.max(0.25, Math.min(12.0, zoomFactor));
+
+        double centerX = canvas.getWidth() / 2.0;
+        double centerY = canvas.getHeight() / 2.0;
+
+        // World point currently at the center (using old zoom)
+        Point2D worldCenter = canvasToWorld(centerX, centerY, oldZoom);
+
+        // Apply new zoom
+        this.zoomFactor = newZoom;
+
+        // Where would that world point render now? Compute delta and adjust pan
+        Point2D mappedNew = mapToCanvas(worldCenter.getX(), worldCenter.getY());
+        double dx = centerX - mappedNew.getX();
+        double dy = centerY - mappedNew.getY();
+        panX += dx;
+        panY += dy;
+
         drawNetworkOnce();
         redraw(null);
+        updateEdgeHighlightOverlay();
+    }
+    public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
+        java.util.List<java.util.List<javafx.geometry.Point2D>> result = new java.util.ArrayList<>();
+        java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);
+        if (lanes != null) {
+            for (LaneShape lane : lanes) {
+                result.add(lane.poly);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Returns the first edgeId for a given street name, or null if not found.
+     */
+    public String getFirstEdgeIdForStreet(String streetName) {
+        java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);
+        if (lanes != null && !lanes.isEmpty()) {
+            String laneId = lanes.get(0).laneId;
+            int idx = laneId.indexOf('_');
+            return (idx > 0) ? laneId.substring(0, idx) : laneId;
+        }
+        return null;
     }
 }

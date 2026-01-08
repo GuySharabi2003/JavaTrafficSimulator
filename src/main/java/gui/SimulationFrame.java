@@ -41,6 +41,10 @@ public class SimulationFrame {
     // Root layout for the whole GUI (grid-based)
     private final GridPane root;
 
+    // --- Street ComboBoxes (initially empty, filled after net load) ---
+    private final ComboBox<String> startEdgeCombo = new ComboBox<>();
+    private final ComboBox<String> destinationEdgeCombo = new ComboBox<>();
+
     /**
      * Creates a new simulation frame for the given controller.
      * It builds the main layout, loads the network, and starts a redraw loop.
@@ -115,20 +119,71 @@ public class SimulationFrame {
         root.add(controlScroll, 0, 1, 2, 1);
         GridPane.setHgrow(controlScroll, Priority.ALWAYS);
 
-        // Load network and initial drawing
-        simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+        // Load network and initial drawing based on selected map
+        try {
+            var simCfg = SimulationGUI.getConfig();
+            String netPath = resolveNetPathFromConfig(simCfg);
+            if (netPath == null) {
+                // fallback to legacy location
+                String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
+                String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
+                        ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
+                        : "SumoConfig";
+                netPath = baseDir + "/net.net.xml";
+                try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
+            }
+            simulationPanel.loadNetFile(netPath);
+            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            // Log which net was loaded for transparency
+            try { viewModel.log("Loaded net file: " + netPath); } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
+        }
         simulationPanel.redraw(null);
 
-        // Animation timer to update drawing while simulation is running
+        // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {
+            private long lastTick = -1;
             @Override
             public void handle(long now) {
-                if (viewModel.isRunning()) {
+                var controller = SimulationGUI.getController();
+                if (controller == null) return;
+                long tick = controller.getCurrentTick();
+                if (tick != lastTick) {
+                    lastTick = tick;
                     SimulationGUI.getGUI().updateLaneSignalColors();
                     simulationPanel.redraw(null);
                 }
             }
         }.start();
+    }
+
+    private String resolveNetPathFromConfig(SimConfig config) {
+        try {
+            if (config == null) return null;
+            String cfgPath = config.getSumoConfigFile();
+            if (cfgPath == null || cfgPath.isEmpty()) return null;
+            int idx = cfgPath.lastIndexOf('/');
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+
+            javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+            javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
+            org.w3c.dom.Document doc = db.parse(new java.io.File(cfgPath));
+            org.w3c.dom.NodeList inputs = doc.getElementsByTagName("input");
+            if (inputs.getLength() == 0) return null;
+            org.w3c.dom.Element input = (org.w3c.dom.Element) inputs.item(0);
+            org.w3c.dom.NodeList nets = input.getElementsByTagName("net-file");
+            if (nets.getLength() == 0) return null;
+            String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
+            if (netName == null || netName.isEmpty()) return null;
+            return baseDir + "/" + netName;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
@@ -169,13 +224,15 @@ public class SimulationFrame {
                 viewModel.log("No street name entered.");
                 return;
             }
-            
+            boolean found = simulationPanel.highlightEdgeById(streetName);
+            if (!found) {
+                viewModel.log("No edge found for street name: " + streetName);
+            }
             var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
             if (vehicles.isEmpty()) {
                 viewModel.log("No vehicles found on lane: " + streetName);
                 return;
             }
-
             List<String> ids = new ArrayList<>();
             for (var v : vehicles) {
                 ids.add(v.getId());
@@ -218,17 +275,31 @@ public class SimulationFrame {
         amountField.setPrefWidth(120);
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
-        ComboBox<String> startEdgeCombo = new ComboBox<>();
-        startEdgeCombo.getItems().addAll(edgeManager.getAllNormalEdgesCached());
-        startEdgeCombo.setPromptText("🛤 Start Edge:");
+
+        // --- Street ComboBoxes (initialisierung, Listener wie gehabt) ---
+        startEdgeCombo.setPromptText("🛤 Start Street:");
         startEdgeCombo.getStyleClass().add("param_field");
         startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+        startEdgeCombo.setOnAction(e -> {
+            String streetName = startEdgeCombo.getValue();
+            if (streetName != null) {
+                simulationPanel.highlightEdgeById(streetName);
+            } else {
+                simulationPanel.clearEdgeHighlight();
+            }
+        });
 
-        ComboBox<String> destinationEdgeCombo = new ComboBox<>();
-        destinationEdgeCombo.getItems().addAll(edgeManager.getAllNormalEdgesCached());
-        destinationEdgeCombo.setPromptText("🏁 Destination Edge:");
+        destinationEdgeCombo.setPromptText("🏁 Destination Street:");
         destinationEdgeCombo.getStyleClass().add("param_field");
         destinationEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+        destinationEdgeCombo.setOnAction(e -> {
+            String streetName = destinationEdgeCombo.getValue();
+            if (streetName != null) {
+                simulationPanel.highlightEdgeById(streetName);
+            } else {
+                simulationPanel.clearEdgeHighlight();
+            }
+        });
 
         // Spawn vehicles when button is pressed
         addVehicleBtn.setOnAction(e -> {
@@ -238,11 +309,19 @@ public class SimulationFrame {
                 viewModel.log("❌ Controller or config not available for live spawning.");
                 return;
             }
-            String fromEdge = startEdgeCombo.getValue();
+            String fromStreet = startEdgeCombo.getValue();
+            String fromEdge = null;
+            if (fromStreet != null && !fromStreet.isEmpty()) {
+                fromEdge = simulationPanel.getFirstEdgeIdForStreet(fromStreet);
+            }
             if (fromEdge == null || fromEdge.isEmpty()) {
                 fromEdge = edgeManager.getRandomNormalEdge();
             }
-            String toEdge = destinationEdgeCombo.getValue();
+            String toStreet = destinationEdgeCombo.getValue();
+            String toEdge = null;
+            if (toStreet != null && !toStreet.isEmpty()) {
+                toEdge = simulationPanel.getFirstEdgeIdForStreet(toStreet);
+            }
             if (toEdge == null || toEdge.isEmpty()) {
                 toEdge = edgeManager.getRandomNormalEdge();
             }

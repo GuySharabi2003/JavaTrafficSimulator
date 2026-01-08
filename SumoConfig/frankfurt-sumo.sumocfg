@@ -1,0 +1,11 @@
+<configuration>
+  <input>
+    <net-file value="Frankfurt.net.xml"/>
+    <route-files value="routes.rou.gen.xml"/>
+    <additional-files value="vehicleTypes.add.xml"/>
+  </input>
+  <time>
+    <begin value="0"/>
+    <end value="36000"/>
+  </time>
+</configuration>

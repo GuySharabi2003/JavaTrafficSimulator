@@ -97,12 +97,33 @@ public class VehicleManager {
      */
     private volatile List<SimVehicle> cachedVehicles = null;
 
+    // Caches to reduce repeated TraCI calls for mostly-static properties
+    private final java.util.Map<String, org.eclipse.sumo.libtraci.TraCIColor> vehicleColorCache = new java.util.HashMap<>();
+    private final java.util.Map<String, Long> vehicleColorLastTick = new java.util.HashMap<>();
+    private final java.util.Map<String, Double> vehicleLengthCache = new java.util.HashMap<>();
+    private final java.util.Map<String, Double> vehicleWidthCache  = new java.util.HashMap<>();
+    private final java.util.Map<String, String> vehicleTypeCache   = new java.util.HashMap<>();
+    private final java.util.Map<String, String> nextTlsInfoCache   = new java.util.HashMap<>();
+    private final java.util.Map<String, Long>   nextTlsInfoLastTick= new java.util.HashMap<>();
+
     /**
      * Updates the internal vehicle cache.
      * This method must be called exactly once per simulation step.
      */
     public synchronized void updateCache() {
+        // Fallback: full snapshot without optimizations (used before controller sets up ticks)
         cachedVehicles = Collections.unmodifiableList(getVehicles());
+    }
+
+    /**
+     * Optimized cache update using tick and configuration.
+     * Reduces repeated TraCI calls for static properties and throttles nextTLS queries.
+     *
+     * @param currentTick current global tick from controller
+     * @param config simulation configuration with optimization parameters
+     */
+    public synchronized void updateCache(long currentTick, sim.config.SimConfig config) {
+        cachedVehicles = java.util.Collections.unmodifiableList(getVehiclesOptimized(currentTick, config));
     }
 
     /**
@@ -150,27 +171,122 @@ public class VehicleManager {
             try {
                 TraCIPosition pos = Vehicle.getPosition(id);
 
-        SimVehicle v = new SimVehicle(
-            id,
-            pos.getX(),
-            pos.getY(),
-            Vehicle.getSpeed(id),
-            Vehicle.getRoadID(id),
-            Vehicle.getLaneID(id),
-            Vehicle.getLaneIndex(id),
-            Vehicle.getRouteID(id),
-            Vehicle.getTypeID(id),
-            Vehicle.getColor(id),
-            Vehicle.getLength(id),
-            Vehicle.getWidth(id),
-            Vehicle.getAngle(id),
-            getNextTLSInfo(id)
-        );
+                SimVehicle v = new SimVehicle(
+                    id,
+                    pos.getX(),
+                    pos.getY(),
+                    Vehicle.getSpeed(id),
+                    Vehicle.getRoadID(id),
+                    Vehicle.getLaneID(id),
+                    Vehicle.getLaneIndex(id),
+                    Vehicle.getRouteID(id),
+                    Vehicle.getTypeID(id),
+                    Vehicle.getColor(id),
+                    Vehicle.getLength(id),
+                    Vehicle.getWidth(id),
+                    Vehicle.getAngle(id),
+                    getNextTLSInfo(id)
+                );
 
                 result.add(v);
             } catch (Exception ignore) {
                 // If a TraCI call fails for a single vehicle,
                 // the remaining vehicles are still processed.
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Optimized snapshot builder that caches mostly-static properties and throttles nextTLS queries.
+     */
+    private java.util.List<SimVehicle> getVehiclesOptimized(long currentTick, sim.config.SimConfig config) {
+        java.util.List<SimVehicle> result = new java.util.ArrayList<>();
+        StringVector ids = Vehicle.getIDList();
+        boolean cacheStatics = config != null && config.isCacheVehicleStaticProps();
+        int tlsPeriod = config != null ? config.getNextTlsInfoUpdatePeriod() : 1;
+
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            try {
+                TraCIPosition pos = Vehicle.getPosition(id);
+
+                double speed = Vehicle.getSpeed(id);
+                String roadId = Vehicle.getRoadID(id);
+                String laneId = Vehicle.getLaneID(id);
+                int laneIdx = Vehicle.getLaneIndex(id);
+                String routeId = Vehicle.getRouteID(id);
+
+                // Type ID is mostly static per vehicle; cache it
+                String typeId = vehicleTypeCache.get(id);
+                if (typeId == null) {
+                    typeId = Vehicle.getTypeID(id);
+                    vehicleTypeCache.put(id, typeId);
+                }
+
+                // Length/Width: cache per vehicle if enabled
+                double length;
+                Double cachedLen = vehicleLengthCache.get(id);
+                if (cacheStatics && cachedLen != null) {
+                    length = cachedLen;
+                } else {
+                    length = Vehicle.getLength(id);
+                    if (cacheStatics) vehicleLengthCache.put(id, length);
+                }
+
+                double width;
+                Double cachedWid = vehicleWidthCache.get(id);
+                if (cacheStatics && cachedWid != null) {
+                    width = cachedWid;
+                } else {
+                    width = Vehicle.getWidth(id);
+                    if (cacheStatics) vehicleWidthCache.put(id, width);
+                }
+
+                double angle = Vehicle.getAngle(id);
+
+                // Color: cache per vehicle if enabled; refresh every N ticks
+                org.eclipse.sumo.libtraci.TraCIColor colorObj = vehicleColorCache.get(id);
+                Long lastColorTick = vehicleColorLastTick.get(id);
+                int colorPeriod = config != null ? config.getVehicleColorUpdatePeriod() : 1;
+                boolean refreshColor = (!cacheStatics) || (colorObj == null) || (lastColorTick == null)
+                        || (currentTick - lastColorTick >= Math.max(1, colorPeriod));
+                if (refreshColor) {
+                    colorObj = Vehicle.getColor(id);
+                    vehicleColorCache.put(id, colorObj);
+                    vehicleColorLastTick.put(id, currentTick);
+                }
+
+                // Next TLS info: update only every N ticks
+                String tlsInfo = nextTlsInfoCache.get(id);
+                Long lastTick = nextTlsInfoLastTick.get(id);
+                boolean refreshTls = (lastTick == null) || (currentTick - lastTick >= Math.max(1, tlsPeriod));
+                if (refreshTls) {
+                    tlsInfo = getNextTLSInfo(id);
+                    nextTlsInfoCache.put(id, tlsInfo);
+                    nextTlsInfoLastTick.put(id, currentTick);
+                }
+
+                SimVehicle v = new SimVehicle(
+                    id,
+                    pos.getX(),
+                    pos.getY(),
+                    speed,
+                    roadId,
+                    laneId,
+                    laneIdx,
+                    routeId,
+                    typeId,
+                    colorObj,
+                    length,
+                    width,
+                    angle,
+                    tlsInfo
+                );
+
+                result.add(v);
+            } catch (Exception ignore) {
+                // Continue with remaining vehicles on errors for a single vehicle
             }
         }
         return result;

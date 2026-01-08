@@ -36,48 +36,8 @@ public class Main {
      */
     public static void main(String[] args) {
         log.info("Starting SUMO simulation");
-        SimulationController controller = null;
-
-        try {
-            SimConfig config = new SimConfig();
-
-            loadNativeLib();
-            log.info("Native TraCI library loaded");
-
-            String sumoBinary = resolveSumoBinary(config);
-            log.info("Using SUMO binary: {}", sumoBinary);
-
-            RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
-            log.info("Prepared {} initial random vehicles", config.getInitialRandomVehicles());
-
-            StringVector cmd = buildSumoCommand(config, sumoBinary);
-
-            controller = new SimulationController(
-                    new TrafficLightManager(config),
-                    new VehicleManager(),
-                    config
-            );
-
-            controller.start(cmd);
-
-            if (!controller.isRunning()) {
-                log.info("SUMO did not start or was closed. Exiting.");
-                return;
-            }
-
-            // Pass the controller and config to the GUI and launch it
-            SimulationGUI.setController(controller);
-            SimulationGUI.setConfig(config);
-            javafx.application.Application.launch(SimulationGUI.class, args);
-
-            // Simulation loop runs in GUI's background thread
-            log.info("GUI closed, stopping simulation.");
-
-        } catch (Throwable t) {
-            log.error("Simulation terminated: " + t.getMessage(), t);
-        } finally {
-            shutdown(controller);
-        }
+        // Starte nur die SimulationGUI als JavaFX Application
+        javafx.application.Application.launch(gui.SimulationGUI.class, args);
     }
 
     // ---------------------------------------------------------
@@ -275,7 +235,7 @@ public class Main {
      *
      * @throws UnsatisfiedLinkError if the library cannot be loaded
      */
-    private static void loadNativeLib() {
+    public static void loadNativeLib() {
         String baseDir = System.getProperty("user.dir");
         String os = System.getProperty("os.name").toLowerCase();
 
@@ -302,7 +262,7 @@ public class Main {
      * @param config simulation configuration with default paths
      * @return path to the SUMO or SUMO-GUI executable
      */
-    private static String resolveSumoBinary(SimConfig config) {
+    public static String resolveSumoBinary(SimConfig config) {
         String os = System.getProperty("os.name").toLowerCase();
         String envBinary = System.getenv("SUMO_BINARY");
 
@@ -323,11 +283,25 @@ public class Main {
      * @param sumoBinary path to the SUMO executable
      * @return a {@link StringVector} containing the full command
      */
-    private static StringVector buildSumoCommand(SimConfig config, String sumoBinary) {
+    public static org.eclipse.sumo.libtraci.StringVector buildSumoCommand(SimConfig config, String sumoBinary) {
         StringVector cmd = new StringVector();
         cmd.add("\"" + sumoBinary + "\"");
         cmd.add("-c");
         cmd.add(config.getSumoConfigFile());
+
+        // Ensure the generated routes file for the selected sumocfg is loaded
+        try {
+            String cfgPath = config.getSumoConfigFile();
+            int idx = (cfgPath != null) ? cfgPath.lastIndexOf('/') : -1;
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : "SumoConfig";
+            String routesGen = baseDir + "/routes.rou.gen.xml";
+            cmd.add("--route-files");
+            cmd.add(routesGen);
+            log.debug("Adding route file override: {}", routesGen);
+        } catch (Exception e) {
+            log.warn("Could not add route-files override: {}", e.getMessage());
+        }
+
         cmd.add("--step-length");
         cmd.add(Double.toString(config.getStepLengthSeconds()));
         log.debug("Built SUMO command: {}", cmd);

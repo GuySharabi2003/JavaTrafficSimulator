@@ -15,13 +15,11 @@
   </properties>
 
   <dependencies>
-    <!-- Libtraci JAR lokal aus libs/ einbinden -->
+    <!-- Libtraci: use standard Maven dependency after installing the JAR into the local repo -->
     <dependency>
       <groupId>de.dlr.sumo</groupId>
       <artifactId>libtraci</artifactId>
       <version>1.25.0</version>
-      <scope>system</scope>
-      <systemPath>${project.basedir}/libs/libtraci-1.25.0.jar</systemPath>
     </dependency>
 
     <!-- JavaFX Dependencies -->
@@ -89,9 +87,9 @@
         <!-- Standard-Konfiguration: Java-Main starten -->
         <configuration>
           <mainClass>sim.Main</mainClass>
-          <additionalClasspathElements>
-            <additionalClasspathElement>${project.basedir}/libs/libtraci-1.25.0.jar</additionalClasspathElement>
-          </additionalClasspathElements>
+          <!-- Stelle sicher, dass Projekt-Abhängigkeiten (SLF4J, libtraci, JavaFX) vorhanden sind -->
+          <includeProjectDependencies>true</includeProjectDependencies>
+          <classpathScope>runtime</classpathScope>
         </configuration>
 
         <executions>
