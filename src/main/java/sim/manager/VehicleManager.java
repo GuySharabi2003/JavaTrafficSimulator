@@ -1,18 +1,16 @@
 package sim.manager;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Collections;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
-import org.eclipse.sumo.libtraci.TraCIPosition;
-import org.eclipse.sumo.libtraci.Vehicle;
 import org.eclipse.sumo.libtraci.TraCINextTLSData;
 import org.eclipse.sumo.libtraci.TraCINextTLSVector;
-import org.eclipse.sumo.libtraci.TraCIColor;
+import org.eclipse.sumo.libtraci.TraCIPosition;
+import org.eclipse.sumo.libtraci.Vehicle;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sim.model.SimVehicle;
 
@@ -185,7 +183,8 @@ public class VehicleManager {
                     Vehicle.getLength(id),
                     Vehicle.getWidth(id),
                     Vehicle.getAngle(id),
-                    getNextTLSInfo(id)
+                    getNextTLSInfo(id),
+                    Vehicle.getDistance(id)
                 );
 
                 result.add(v);
@@ -281,7 +280,8 @@ public class VehicleManager {
                     length,
                     width,
                     angle,
-                    tlsInfo
+                    tlsInfo,
+                    Vehicle.getDistance(id)
                 );
 
                 result.add(v);

@@ -47,6 +47,27 @@ public interface SimulationViewModel {
     boolean isRunning();
 
     /**
+     * Returns true if the simulation is stopped.
+     *
+     * @return stopped flag
+     */
+    boolean isStopped();
+
+    /**
+     * Returns true if the simulation has not been started yet.
+     *
+     * @return not started flag
+     */
+    boolean isNotStarted();
+
+    /**
+     * Returns true if the simulation is in step mode.
+     *
+     * @return step mode flag
+     */
+    boolean isSteppingMode();
+
+    /**
      * Adds a log message to the GUI log area.
      *
      * @param message human readable message to be logged
@@ -76,4 +97,11 @@ public interface SimulationViewModel {
      * @param status new status, e.g. "Running" or "Stopped"
      */
     void updateStatus(String status);
+
+
+    void addStateListener(Runnable listener);
+
+
+    void removeStateListener(Runnable listener);
+
 }

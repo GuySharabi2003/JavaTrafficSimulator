@@ -538,7 +538,7 @@ public class SimulationPanel {
                     && netMaxY > netMinY) {
 
                 gc.setStroke(Color.web("#34332fff"));
-                gc.setLineWidth(4.0);
+                gc.setLineWidth(2.7);
 
                 for (List<Point2D> poly : netPolylines) {
                     int n = poly.size();

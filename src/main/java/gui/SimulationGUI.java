@@ -13,8 +13,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
-import java.io.File;
 import javafx.stage.Stage;
+import java.io.File;
 import sim.Main;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
@@ -26,14 +26,21 @@ import sim.model.SimVehicle;
  * and manages shared GUI components like logs and status. 
  */
 public class SimulationGUI extends Application {
-    private static SimulationGUI instance;
+    private static SimulationGUI gui;
 
+    // Instance-owned controller/config like before (selection box flow)
     private SimulationController controller;
     private SimConfig config;
     private Thread simulationThread;
     private VBox logInfo;
     private ScrollPane logScroll;
     private Label statusValueLabel;
+
+    // Frame management
+    private SimulationFrame simulationFrame;
+    private DashboardFrame dashboardFrame;
+    private Scene currentScene;
+
     // Traffic light / lane visualization data
     private final Map<String, java.awt.geom.Point2D> trafficLightIdToPosition = new java.util.HashMap<>();
     private final Map<String, java.util.List<String>> tlsIdToLanes = new java.util.HashMap<>();
@@ -42,125 +49,128 @@ public class SimulationGUI extends Application {
     private final java.util.Map<String, javafx.scene.paint.Color> laneIdToFxColor = new java.util.HashMap<>();
     @Override
     public void start(Stage stage) {
-        instance = this;
-        final String[] result = new String[1];
-        final int[] initialVehicles = new int[1];
-        Stage dialogStage = new Stage();
-        File configDir = new File("SumoConfig");
-        File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
-        List<String> configNames = new ArrayList<>();
-        if (configs != null) {
-            for (File f : configs) {
-                configNames.add(f.getName());
-            }
-        }
-        if (configNames.isEmpty()) {
-            Label errorLabel = new Label("Keine .sumocfg-Dateien gefunden!");
-            VBox errorBox = new VBox(errorLabel);
-            Scene errorScene = new Scene(errorBox, 300, 100);
-            dialogStage.setScene(errorScene);
-            dialogStage.setTitle("Fehler");
-            dialogStage.showAndWait();
-            Platform.exit();
-            System.exit(0);
-            return;
-        }
-        Label label = new Label("Wähle eine Karte:");
-        javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
-        choiceBox.getItems().addAll(configNames);
-        choiceBox.getSelectionModel().selectFirst();
-        Label vehicleLabel = new Label("Initialfahrzeuge:");
-        javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
-        javafx.scene.control.ProgressBar progressBar = new javafx.scene.control.ProgressBar();
-        progressBar.setVisible(false);
-        progressBar.setPrefWidth(200);
-        javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
-        okButton.setOnAction(e -> {
-            result[0] = "SumoConfig/" + choiceBox.getValue();
-            try {
-                initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
-            } catch (Exception ex) {
-                initialVehicles[0] = 100;
-            }
-            okButton.setDisable(true);
-            choiceBox.setDisable(true);
-            vehicleField.setDisable(true);
-            progressBar.setVisible(true);
-            // Starte Initialisierung im Hintergrund, schließe Fenster erst nach Abschluss
-            new Thread(() -> {
-                try {
-                    // SimConfig und RandomVehicles vorbereiten (wie im Haupt-Startup)
-                    sim.config.SimConfig tmpConfig = new sim.config.SimConfig(result[0]);
-                    tmpConfig.setInitialRandomVehicles(initialVehicles[0]);
-                    // Hier nur die initialen Fahrzeuge generieren (ohne SUMO zu starten)
-                    sim.RandomVehicles.randomVehicles(tmpConfig.getInitialRandomVehicles(), tmpConfig);
-                } catch (Exception ex) {
-                    // Fehlerbehandlung: Fenster schließen, Fehler anzeigen
+        gui = this;
+
+        // Always show selection dialog and start SUMO here (legacy behavior)
+            final String[] result = new String[1];
+            final int[] initialVehicles = new int[1];
+            Stage dialogStage = new Stage();
+            File configDir = new File("SumoConfig");
+            File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
+            List<String> configNames = new ArrayList<>();
+            if (configs != null) {
+                for (File f : configs) {
+                    configNames.add(f.getName());
                 }
-                javafx.application.Platform.runLater(dialogStage::close);
-            }).start();
-        });
-        VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton, progressBar);
-        vbox.setStyle("-fx-padding: 20;");
-        Scene dialogScene = new Scene(vbox, 300, 230);
-        dialogStage.setScene(dialogScene);
-        dialogStage.setTitle("Karten-Auswahl");
-        dialogStage.showAndWait();
-        String selectedConfig = result[0];
-        int initialVehicleCount = initialVehicles[0];
-        if (selectedConfig == null) {
-            Platform.exit();
-            System.exit(0);
-            return;
-        }
-        // Initialisiere Simulation nach Auswahl (RandomVehicles wurde im Dialog bereits vorbereitet)
-        try {
-            config = new sim.config.SimConfig(selectedConfig);
-            config.setInitialRandomVehicles(initialVehicleCount);
-            System.out.println("Using SUMO config: " + config.getSumoConfigFile());
-            sim.Main.loadNativeLib();
-            String sumoBinary = sim.Main.resolveSumoBinary(config);
-            // sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config); // bereits im Dialog erledigt
-            org.eclipse.sumo.libtraci.StringVector cmd = sim.Main.buildSumoCommand(config, sumoBinary);
-            controller = new sim.core.SimulationController(
-                new sim.manager.TrafficLightManager(config),
-                new sim.manager.VehicleManager(),
-                config
-            );
-            controller.start(cmd);
-            if (!controller.isRunning()) {
-                System.out.println("SUMO did not start or was closed. Exiting.");
+            }
+            if (configNames.isEmpty()) {
+                Label errorLabel = new Label("Keine .sumocfg-Dateien gefunden!");
+                VBox errorBox = new VBox(errorLabel);
+                Scene errorScene = new Scene(errorBox, 300, 100);
+                dialogStage.setScene(errorScene);
+                dialogStage.setTitle("Fehler");
+                dialogStage.showAndWait();
                 Platform.exit();
                 System.exit(0);
                 return;
             }
-        } catch (Throwable t) {
-            t.printStackTrace();
-            Platform.exit();
-            System.exit(1);
-            return;
-        }
+            Label label = new Label("Wähle eine Karte:");
+            javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
+            choiceBox.getItems().addAll(configNames);
+            choiceBox.getSelectionModel().selectFirst();
+            Label vehicleLabel = new Label("Initialfahrzeuge:");
+            javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
+            javafx.scene.control.ProgressBar progressBar = new javafx.scene.control.ProgressBar();
+            progressBar.setVisible(false);
+            progressBar.setPrefWidth(200);
+            javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
+            okButton.setOnAction(e -> {
+                result[0] = "SumoConfig/" + choiceBox.getValue();
+                try {
+                    initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
+                } catch (Exception ex) {
+                    initialVehicles[0] = 100;
+                }
+                okButton.setDisable(true);
+                choiceBox.setDisable(true);
+                vehicleField.setDisable(true);
+                progressBar.setVisible(true);
+                new Thread(() -> {
+                    try {
+                        SimConfig tmpConfig = new SimConfig(result[0]);
+                        tmpConfig.setInitialRandomVehicles(initialVehicles[0]);
+                        sim.RandomVehicles.randomVehicles(tmpConfig.getInitialRandomVehicles(), tmpConfig);
+                    } catch (Exception ex) {
+                        // ignore; dialog will close
+                    }
+                    Platform.runLater(dialogStage::close);
+                }).start();
+            });
+            VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton, progressBar);
+            vbox.setStyle("-fx-padding: 20;");
+            Scene dialogScene = new Scene(vbox, 300, 230);
+            dialogStage.setScene(dialogScene);
+            dialogStage.setTitle("Karten-Auswahl");
+            dialogStage.showAndWait();
+
+            String selectedConfig = result[0];
+            int initialVehicleCount = initialVehicles[0];
+            if (selectedConfig == null) {
+                Platform.exit();
+                System.exit(0);
+                return;
+            }
+            try {
+                config = new SimConfig(selectedConfig);
+                config.setInitialRandomVehicles(initialVehicleCount);
+                Main.loadNativeLib();
+                String sumoBinary = Main.resolveSumoBinary(config);
+                org.eclipse.sumo.libtraci.StringVector cmd = Main.buildSumoCommand(config, sumoBinary);
+                controller = new SimulationController(
+                    new sim.manager.TrafficLightManager(config),
+                    new sim.manager.VehicleManager(),
+                    config
+                );
+                controller.start(cmd);
+                if (!controller.isRunning()) {
+                    Platform.exit();
+                    System.exit(0);
+                    return;
+                }
+            } catch (Throwable t) {
+                t.printStackTrace();
+                Platform.exit();
+                System.exit(1);
+                return;
+            }
+        
+        SimulationViewModel viewModel = new DefaultSimulationViewModel(controller);
 
         trafficLightManager = controller.getTrafficLightManager();
         initTrafficLightLaneMapping();
         updateLaneSignalColors();
 
+        // Create Control panel in separate instances but using same view model so the state is shared 
+        ControlPanel simulationControlPanel = new ControlPanel(viewModel);
+        ControlPanel dashboardControlPanel = new ControlPanel(viewModel);
+
         // Create main frame
-        SimulationFrame frame = new SimulationFrame(controller);
+        simulationFrame = new SimulationFrame(controller, viewModel, simulationControlPanel);
+        dashboardFrame = new DashboardFrame(controller, viewModel, dashboardControlPanel);
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 
         double w = bounds.getWidth() - 40;   // margins left/right
         double h = bounds.getHeight() - 80;  // margins top/bottom
 
-        Scene scene = new Scene(frame.getRoot(), w, h);
+        currentScene = new Scene(simulationFrame.getRoot(), w, h);
 
         try {
-            scene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
+            currentScene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
         } catch (Exception ignored) {}
 
-        stage.setTitle("SUMO Traffic Simulation - Map");
-        stage.setScene(scene);
+        stage.setTitle("SUMO Traffic Simulation");
+        stage.setScene(currentScene);
 
         // Position window on screen
         stage.setX(bounds.getMinX());
@@ -174,7 +184,7 @@ public class SimulationGUI extends Application {
         stage.show();
 
         // Initial redraw
-        frame.getSimulationPanel().redraw(null);
+        simulationFrame.getSimulationPanel().redraw(null);
     }
 
 
@@ -189,18 +199,13 @@ public class SimulationGUI extends Application {
     }
 
     // Static accessors for compatibility with existing code
-    public static SimulationGUI getGUI() {
-        return instance;
-    }
-    public static SimulationController getController() {
-        return instance != null ? instance.controller : null;
-    }
-    public static SimConfig getConfig() {
-        return instance != null ? instance.config : null;
-    }
+    public static SimulationGUI getGUI() { return gui; }
+    public static SimulationController getController() { return gui != null ? gui.controller : null; }
+    public static SimConfig getConfig() { return gui != null ? gui.config : null; }
 
     // Start simulation loop in background thread
     public void startSimulationLoop() {
+    SimulationController controller = this.controller;
         if (controller == null) return;
         if (simulationThread != null && simulationThread.isAlive()) return;
         simulationThread = new Thread(() -> {
@@ -284,6 +289,7 @@ public class SimulationGUI extends Application {
      * @return List of SimVehicle objects representing the current simulation state.
      */
     List<SimVehicle> currentVehiclesSnapshot() {
+        SimulationController controller = this.controller;
         if (controller == null) return new ArrayList<>();
         try {
             return controller.getVehicleManager().getVehiclesCached();
@@ -382,13 +388,33 @@ public class SimulationGUI extends Application {
         return trafficLightIdToPosition;
     }
 
+
+    /**
+     * Switches the GUI view from SimulationFrame to DashboardFrame.
+     * Updates the scene's root node to display the dashboard.
+     */
+    public void switchToDashboardScene() {
+        if (currentScene != null && dashboardFrame != null) {
+            currentScene.setRoot(dashboardFrame.getRoot());
+        }
+    }
+
+    /**
+     * Switches the GUI view from DashboardFrame back to SimulationFrame.
+     * Updates the scene's root node to display the simulation map.
+     */
+    public void switchToSimulationScene() {
+        if (currentScene != null && simulationFrame != null) {
+            currentScene.setRoot(simulationFrame.getRoot());
+        }
+    }
+
+
     /**
      * Launches the JavaFX application.
      * Delegates to Application.launch with the given command-line arguments. 
      *
      * @param args Command-line arguments passed to the application.
      */
-    public static void main(String[] args) {
-        launch(args);
-    }
+    public static void main(String[] args) { launch(args); }
 }

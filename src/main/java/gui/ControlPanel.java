@@ -1,5 +1,6 @@
 package gui;
 
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -8,6 +9,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import sim.config.SimConfig;
+
 
 /**
  * This class represents the bottom control bar of the simulation GUI.
@@ -20,6 +22,9 @@ public class ControlPanel {
     private final HBox root;
     private final Label statusValueLabel;
     private final Button pauseButton;
+    private final Button startButton;
+    private final Button stepButton;
+    private final Button stopButton;
 
     /**
      * Creates a new control panel that manages the given view model.
@@ -30,13 +35,22 @@ public class ControlPanel {
     public ControlPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
         this.root = new HBox(20);
+
         this.statusValueLabel = new Label("Stopped");
         this.pauseButton = new Button("Pause");
+        this.stepButton = new Button("Step");
+        this.stopButton = new Button("Stop");
+        this.startButton = new Button("Start");
+
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
             gui.initStatusLabel(statusValueLabel);
         }
         build();
+
+        viewModel.addStateListener(this::updateButtonStates);
+        updateButtonStates(); // Initial update
+
     }
 
     /**
@@ -59,7 +73,6 @@ public class ControlPanel {
         root.setAlignment(Pos.CENTER);
 
         // Creates the main control buttons
-        Button startButton = new Button("Start");
         startButton.getStyleClass().add("start_button");
         startButton.setMinWidth(140);
         startButton.setOnAction(e -> {
@@ -71,26 +84,17 @@ public class ControlPanel {
             startButton.setDisable(true);
         });
 
-        Button stepButton = new Button("Step");
         stepButton.getStyleClass().add("step_button");
         stepButton.setMinWidth(140);
         stepButton.setOnAction(e -> {viewModel.stepSimulation(); pauseButton.setText("Resume");});
 
-
         pauseButton.getStyleClass().add("pause_button");
         pauseButton.setMinWidth(140);
-        pauseButton.setOnAction(e -> {
-            viewModel.pauseSimulation();
-            if (viewModel.isRunning()) {
-                pauseButton.setText("Pause");
-            } else {
-                pauseButton.setText("Resume");
-            }
-        });
-        Button stopButton = new Button("Stop");
+        pauseButton.setOnAction(e -> {viewModel.pauseSimulation();});
+
         stopButton.getStyleClass().add("stop_button");
         stopButton.setMinWidth(140);
-        stopButton.setOnAction(e -> viewModel.stopSimulation());
+        stopButton.setOnAction(e -> { viewModel.stopSimulation(); });
 
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);
@@ -107,25 +111,26 @@ public class ControlPanel {
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
         // Speed control buttons
-        Button speed100m = new Button("-100ms");
+        Button speed100m = new Button("⏩⏩");
         speed100m.getStyleClass().add("speed_button");
         speed100m.setMinWidth(90);
         speed100m.setOnAction(e -> viewModel.setSimulationSpeed(false, 100));
 
-        Button speed50m = new Button("-50ms");
+        Button speed50m = new Button("⏩");
         speed50m.getStyleClass().add("speed_button");
         speed50m.setMinWidth(90);
         speed50m.setOnAction(e -> viewModel.setSimulationSpeed(false, 50));
 
-        Button speed100p = new Button("+100ms");
+        Button speed100p = new Button("⏪⏪");
         speed100p.getStyleClass().add("speed_button");
         speed100p.setMinWidth(90);
         speed100p.setOnAction(e -> viewModel.setSimulationSpeed(true, 100));
 
-        Button speed50p = new Button("+50ms");
+        Button speed50p = new Button("⏪");
         speed50p.getStyleClass().add("speed_button");
         speed50p.setMinWidth(90);
         speed50p.setOnAction(e -> viewModel.setSimulationSpeed(true, 50));
+
 
         // Text field for custom speed input
         TextField speedField = new TextField();
@@ -147,7 +152,7 @@ public class ControlPanel {
             }
         });
 
-        HBox speedBox = new HBox(8, speed50m, speed100m, speedField, applySpeedBtn, speed100p, speed50p);
+        HBox speedBox = new HBox(8, speed100p, speed50p, speedField, applySpeedBtn, speed50m, speed100m);
         speedBox.setAlignment(Pos.CENTER);
 
         // Layout fillers to make elements centered
@@ -176,4 +181,55 @@ public class ControlPanel {
 
         root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, settingsButton, spacer2);
     }
+
+    private void updateButtonStates() {
+        Platform.runLater(() -> {
+            boolean running = viewModel.isRunning();
+            boolean stopped = viewModel.isStopped();
+            boolean notStarted = viewModel.isNotStarted();
+            boolean stepping = viewModel.isSteppingMode();
+
+            // Remove all status style classes
+            statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped", "status_stepping");
+
+            if (notStarted) {
+                startButton.setDisable(false);
+                pauseButton.setDisable(true);
+                stepButton.setDisable(true);
+                stopButton.setDisable(true);
+                statusValueLabel.setText("Not Started");
+                statusValueLabel.getStyleClass().add("status_stopped");
+            } else if (stopped) {
+                startButton.setDisable(true);
+                pauseButton.setDisable(true);
+                stepButton.setDisable(true);
+                stopButton.setDisable(true);
+                statusValueLabel.setText("Stopped");
+                statusValueLabel.getStyleClass().add("status_stopped");
+            } else if (stepping) {
+                startButton.setDisable(true);
+                pauseButton.setDisable(false);
+                pauseButton.setText("Resume");
+                stepButton.setDisable(false);
+                stopButton.setDisable(false);
+                statusValueLabel.setText("Stepping");
+                statusValueLabel.getStyleClass().add("status_stepping");
+            } else if (running) {
+                startButton.setDisable(true);
+                pauseButton.setDisable(false);
+                stepButton.setDisable(false);
+                stopButton.setDisable(false);
+                pauseButton.setText("Pause");
+                statusValueLabel.setText("Running");
+                statusValueLabel.getStyleClass().add("status_running");
+            } else {
+                pauseButton.setText("Resume");
+                stepButton.setDisable(false);
+                stopButton.setDisable(false);
+                statusValueLabel.setText("Paused");
+                statusValueLabel.getStyleClass().add("status_paused");
+            }
+        });
+    }
+
 }

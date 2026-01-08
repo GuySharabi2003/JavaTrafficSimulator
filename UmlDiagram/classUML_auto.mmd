@@ -43,9 +43,6 @@ classDiagram
     }
 
     class ControlPanel {
-        ~startButton$: Button
-        ~stepButton$: Button
-        ~stopButton$: Button
         ~controlBtns$: HBox
         ~statusTextLabel$: Label
         ~statusBox$: HBox
@@ -62,6 +59,103 @@ classDiagram
         +getRoot() HBox
     }
 
+    class CsvExport {
+        +exportToCsv(data: String[][], filename: String) void
+    }
+
+    class DashboardBottomPanel {
+        +updateEmissionsChart(time: double, co2EmissionValue: double, noiseEmissionValue: double) void
+        +getRoot() HBox
+    }
+
+    class DashboardFrame {
+        ~contentRow$: RowConstraints
+        ~controlRow$: RowConstraints
+        ~panelColumn$: ColumnConstraints
+        ~sideColumn$: ColumnConstraints
+        ~sideBar$: VBox
+        ~closeBtn$: Button
+        ~closeBox$: HBox
+        ~switchButton$: Button
+        ~exportTextLabel$: Label
+        ~vehicleTypeFilterLabel$: Label
+        ~vehicleTypeGroup$: ToggleGroup
+        ~allTypes$: RadioButton
+        ~carsOnly$: RadioButton
+        ~busesOnly$: RadioButton
+        ~trucksOnly$: RadioButton
+        ~taxisOnly$: RadioButton
+        ~emergencyOnly$: RadioButton
+        ~vehicleTypeBox$: VBox
+        ~colorFilterLabel$: Label
+        ~colorGroup$: ToggleGroup
+        ~noFilter$: RadioButton
+        ~blue$: RadioButton
+        ~red$: RadioButton
+        ~green$: RadioButton
+        ~colorBox$: VBox
+        ~speedRangeBox$: VBox
+        ~speedRangeTitle$: Label
+        ~minLabel$: Label
+        ~minSlider$: Slider
+        ~maxLabel$: Label
+        ~maxSlider$: Slider
+        ~rangeLabel$: Label
+        ~exportPDFButton$: Button
+        ~chooser$: FileChooser
+        ~exportCSVButton$: Button
+        ~chooser$: FileChooser
+        ~exportBox$: VBox
+        ~panelsContainer$: GridPane
+        ~panelRow1$: RowConstraints
+        ~panelRow2$: RowConstraints
+        ~panelRow3$: RowConstraints
+        ~panelCol$: ColumnConstraints
+        ~AnimationTimer() new
+        +handle(now: long) void
+        +getRoot() GridPane
+    }
+
+    class DashboardMidPanel {
+        +setupLineChart() void
+        +updateLineChartData(time: double, avgSpeed: double) void
+        +setupPieChart() void
+        +updatePieChartData(carCount: int, busCount: int, truckCount: int, taxiCount: int, emergencyCount: int) void
+        +setupBarChart() void
+        +updateBarChartData(travelTime: double) void
+        +getRoot() HBox
+    }
+
+    class DashboardTopPanel {
+        ~averageSpeedTextLabel$: Label
+        ~averageSpeedBox$: VBox
+        ~vehicleDensityTextLabel$: Label
+        ~vehicleDensityBox$: VBox
+        ~congestionHotSpotsTextLabel$: Label
+        ~congestionHotSpotsBox$: VBox
+        ~fastestVehiclesTextLabel$: Label
+        ~fastestVehiclesBox$: VBox
+        ~travelTimeDistributionTextLabel$: Label
+        ~averageTravelTimeLabel$: Label
+        ~maxTravelTimeLabel$: Label
+        ~minTravelTimeLabel$: Label
+        ~travelTimeDistributionBox$: VBox
+        ~lines$: String[]
+        ~rows$: return
+        ~menu$: ContextMenu
+        ~csvItem$: MenuItem
+        ~pdfItem$: MenuItem
+        ~chooser$: FileChooser
+        ~cols$: int
+        ~header$: String[]
+        ~arr$: String[][]
+        ~chooser$: FileChooser
+        ~sb$: StringBuilder
+        ~fastestSb$: StringBuilder
+        +updateStatistics(avgSpeed: double, vehicleDensity: double, congestionHotSpots: Integer>, fastestVehicles: Double>) void
+        +getRoot() HBox
+    }
+
     class EdgeManager {
         -log$: Logger
         ~result$: List<String>
@@ -74,6 +168,8 @@ classDiagram
         ~result$: List<String>
         ~result$: return
         ~edges$: List<String>
+        ~EdgeEntry(id: String, name: String) public
+        +toString() String
         +getAllNormalEdges() List<String>
         +getEdgesStartingWith(prefix: String) List<String>
         +getRandomNormalEdge() String
@@ -89,7 +185,6 @@ classDiagram
         ~config$: SimConfig
         ~vehicleManager$: VehicleManager
         ~tlManager$: TrafficLightManager
-        ~edgeManager$: EdgeManager
         ~t$: long
         ~tlsIds$: List<String>
         ~currentPhase$: String
@@ -114,6 +209,23 @@ classDiagram
         +resolveSumoBinary$(config: SimConfig) String
     }
 
+    class MarkdownToPdfFop {
+        ~level$: int
+        ~size$: String
+        ~spaceBefore$: String
+        ~spaceAfter$: String
+        ~start$: int
+        ~i$: int
+        ~n$: Node
+        ~out$: StringBuilder
+        +generatePdf(markdown: String, outputPdf: Path) void
+        +generatePdf(markdown: String, outputPdfPath: String) void
+        ~renderChildren(parent: Node) void
+        ~render(node: Node) void
+        +createPdf$(markdown: String, outputPdfPath: String) void
+        +main$(args: String[]) void
+    }
+
     class RandomVehicles {
         -log$: Logger
         -vehicleCount$: int
@@ -135,29 +247,60 @@ classDiagram
         ~baseDir$: String
         ~doc$: var
         ~vTypes$: NodeList
+        ~cfgPath$: String
+        ~idx$: int
+        ~baseDir$: String
+        ~dbf$: var
+        ~db$: var
+        ~cfgDoc$: var
+        ~inputNodes$: var
+        ~input$: var
+        ~netFileNodes$: var
+        ~netFileName$: String
+        ~netPath$: String
+        ~netDoc$: var
+        ~edgeList$: NodeList
+        ~edge$: Element
+        ~idAttr$: String
+        ~func$: String
+        ~lanes$: NodeList
+        ~hasExplicit$: boolean
+        ~lane$: Element
+        ~allow$: String
+        ~disallow$: String
+        ~edgesAttr$: String
+        ~edges$: String[]
+        ~true$: return
         ~baseDir$: String
         ~path$: var
         ~content$: String
         ~exists$: boolean
-        ~sumoConfigPath$: String
-        ~idx$: int
         ~desired$: int
         ~departTime$: int[]
         ~vehicles$: StringBuilder
         ~rnd$: Random
-        ~routeId$: String
         ~typeId$: String
+        ~vClass$: String
+        ~routeId$: String
+        ~startIdx$: int
         ~colorAttr$: String
         ~routesXmlOut$: String
+        ~vehId$: String
+        ~currentTime$: double
+        ~depart$: double
+        ~typeId$: String
+        ~initialRouteId$: String
         ~vehicleManager$: VehicleManager
         ~routeManager$: RouteManager
         ~vehId$: String
         ~currentTime$: double
         ~depart$: double
-        ~routeId$: String
+        ~initialRouteId$: String
         ~ok$: boolean
         ~r$: double
         ~colorParts$: String[]
+        ~vClass$: String
+        ~startIdx$: int
         ~cfgPath$: String
         ~idx$: int
         ~baseDir$: String
@@ -203,8 +346,11 @@ classDiagram
 
     class SelectedMapConfig {
         -selectedConfigPath$: String
+        -initialVehicleCount$: int
         +setSelectedConfigPath$(path: String) void
         +getSelectedConfigPath$() String
+        +setInitialVehicleCount$(count: int) void
+        +getInitialVehicleCount$() int
     }
 
     class SimConfig {
@@ -356,6 +502,8 @@ classDiagram
         ~sidebarScroll$: ScrollPane
         ~controlRoot$: Region
         ~controlScroll$: ScrollPane
+        ~simCfg$: var
+        ~netPath$: String
         ~sidebar$: VBox
         ~closeBtn$: Button
         ~closeBox$: HBox
@@ -369,11 +517,11 @@ classDiagram
         ~addVehicleBtn$: Button
         ~amountField$: TextField
         ~addVehicleRow$: HBox
-        ~startEdgeCombo$: ComboBox<String>
-        ~destinationEdgeCombo$: ComboBox<String>
         ~controller$: var
         ~config$: SimConfig
+        ~fromStreet$: String
         ~fromEdge$: String
+        ~toStreet$: String
         ~toEdge$: String
         ~amountText$: String
         ~amount$: int
@@ -396,7 +544,10 @@ classDiagram
     }
 
     class SimulationPanel {
+        ~laneCount$: int
+        ~false$: return
         -log$: Logger
+        ~edgeList$: NodeList
         ~laneList$: NodeList
         ~vehicleCount$: int
         ~signalSize$: double
@@ -404,18 +555,70 @@ classDiagram
         ~gc$: GraphicsContext
         ~r$: Rectangle2D
         ~gui$: SimulationGUI
+        ~result$: return
+        +highlightEdgeById(edgeId: String) boolean
+        +clearEdgeHighlight() void
+        +setSelectedEdgeSingle(edgeId: String, polyline: Point2D>) void
+        +setSelectedEdgeMulti(edgeId: String, polylines: Point2D>>) void
+        +clearSelectedEdge() void
+        +getSelectedEdgeId() String
         +getCanvasContainer() StackPane
         +getCanvas() Canvas
         +loadNetFile(netFilePath: String) void
         +redraw(vehicles: List~SimVehicle~) void
         +getZoomFactor() double
         +setZoomFactor(zoomFactor: double) void
+        +getFirstEdgeIdForStreet(streetName: String) String
     }
 
     class StatisticsManager {
+        ~currentTime$: double
+        ~currentVehicles$: List<SimVehicle>
+        ~departedVehicles$: List<String>
+        ~stillActive$: boolean
+        ~betweenVehicles$: List<SimVehicle>
+        ~vehicles$: List<SimVehicle>
+        ~betweenVehicles$: return
+        ~vehicles$: List<SimVehicle>
+        ~vehicles$: List<SimVehicle>
+        ~totalDistance$: double
+        ~totalDistance$: return
+        ~laneIds$: StringVector
+        ~vehicleCounts$: return
+        ~edgeIds$: StringVector
+        ~vehicleCounts$: return
+        ~edgeIds$: StringVector
+        ~congestionSpots$: return
+        ~edgeIds$: StringVector
+        ~averageSpeeds$: return
         +getCurrentTime() double
         +getVehicleCount() int
+        +updateVehicleTravelTimes() void
+        +getCompletedRouteTravelTimes() Stack<Double>
+        +getLastCompletedRouteTravelTime() double
+        +popLastCompletedRouteTravelTime() double
         +getAverageSpeed() double
+        +recordAverageSpeed() void
+        +getAverageSpeedOverTime(steps: int) double
+        +getVehicleBetweenSpeed(minSpeed: double, maxSpeed: double) List<SimVehicle>
+        +getVehiclesExceedingSpeed(speed: double) List<SimVehicle>
+        +getVehiclesBelowSpeed(speed: double) List<SimVehicle>
+        +getNVehiclesWithHighestSpeed(n: int) List<SimVehicle>
+        +getTotalDistanceTraveled() double
+        +getTotalTravelAllLanes() double
+        +travelTimePerLane(laneId: String) double
+        +getAverageVehiclesPerEdge() double
+        +getTravelTimePerEdge(edgeId: String) double
+        +averageAmountOfCarsPerEdge() double
+        +getTotalCO2Emission() double
+        +getNewTotalSimCO2Emissions() double
+        +getTotalNoiseEmission() double
+        +getNewTotalSimNoiseEmissions() double
+        +getTotalWaitingTime() double
+        +getAverageWaitingTimePerVehicle() double
+        +getStatistic(statisticName: String) double
+        ~switch() return
+        +printAllStatistics() double
     }
 
     class TrafficLightManager {
@@ -471,8 +674,28 @@ classDiagram
         +getAllVehicleIds() List<String>
     }
 
+    class XmlConfigParser {
+        ~doc$: Document
+        ~edgeList$: NodeList
+        ~edgeIdToName$: return
+        ~routeIds$: List<String>
+        ~doc$: Document
+        ~routeList$: NodeList
+        ~routeIds$: return
+        ~doc$: Document
+        ~typeList$: NodeList
+        ~typeIdToVClass$: return
+        +parseRouteIds$(routesXmlPath: String) List<String>
+    }
+
     %% ===== BEZIEHUNGEN =====
     ControlPanel --> SimConfig : uses
+    DashboardFrame --> CsvExport : uses
+    DashboardFrame --> MarkdownToPdfFop : uses
+    DashboardFrame --> SimulationController : uses
+    DashboardFrame --> StatisticsManager : uses
+    DashboardTopPanel --> CsvExport : uses
+    DashboardTopPanel --> MarkdownToPdfFop : uses
     EdgeManager --> StringVector : uses
     Main --> EdgeManager : uses
     Main --> SimConfig : uses
@@ -504,6 +727,7 @@ classDiagram
     SimulationPanel --> SimVehicle : uses
     StatisticsManager --> SimVehicle : uses
     StatisticsManager --> Simulation : uses
+    StatisticsManager --> StringVector : uses
     TrafficLightManager --> SimConfig : uses
     TrafficLightManager --> SimTrafficLight : uses
     TrafficLightManager --> StringVector : uses

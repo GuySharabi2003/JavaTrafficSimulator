@@ -36,7 +36,7 @@ public class Main {
      */
     public static void main(String[] args) {
         log.info("Starting SUMO simulation");
-        // Starte nur die SimulationGUI als JavaFX Application
+        // Legacy behavior: let the GUI ask for sumocfg and start SUMO
         javafx.application.Application.launch(gui.SimulationGUI.class, args);
     }
 
@@ -62,7 +62,7 @@ public class Main {
 
         VehicleManager vehicleManager = controller.getVehicleManager();
         TrafficLightManager tlManager = controller.getTrafficLightManager();
-        EdgeManager edgeManager = controller.getEdgeManager();
+    // EdgeManager and live spawning logic are used by the GUI components via the controller
 
         long t = 0;
 
@@ -80,7 +80,8 @@ public class Main {
 
                     logTrafficLights(tlManager, config, t, simTime);
                     logVehicles(vehicleManager, config, t);
-                    handleLiveSpawning(controller, edgeManager, config, t, simTime);
+                    // Disabled live vehicle spawning
+                    // handleLiveSpawning(controller, edgeManager, config, t, simTime);
 
                     if (config.getMaxSimulationTime() > 0
                             && simTime >= config.getMaxSimulationTime()) {
