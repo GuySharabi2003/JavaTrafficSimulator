@@ -38,6 +38,28 @@ public class SimulationController {
     // Global tick counter for the simulation
     private long currentTick = 0;
 
+    // Live spawn request queue processed on the simulation thread to avoid TraCI concurrency issues
+    private static class SpawnRequest {
+        final String fromEdge;
+        final String toEdge;
+        final String typeId;
+        final int index;
+        SpawnRequest(String fromEdge, String toEdge, String typeId, int index) {
+            this.fromEdge = fromEdge; this.toEdge = toEdge; this.typeId = typeId; this.index = index;
+        }
+    }
+    private final java.util.concurrent.ConcurrentLinkedQueue<SpawnRequest> liveSpawnQueue =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final java.util.concurrent.atomic.AtomicInteger liveSpawnIndex = new java.util.concurrent.atomic.AtomicInteger(0);
+
+    /**
+     * Enqueues a live vehicle spawn request to be processed on the simulation thread.
+     */
+    public void enqueueLiveSpawn(String fromEdge, String toEdge, String typeId) {
+        int idx = liveSpawnIndex.incrementAndGet();
+        liveSpawnQueue.add(new SpawnRequest(fromEdge, toEdge, typeId, idx));
+    }
+
     /**
      * Creates a SimulationController with default managers and a default config.
      * This constructor does not set up a traffic light controller strategy.
@@ -197,7 +219,20 @@ public class SimulationController {
             currentTick++; // advance tick
             trafficLightManager.setCurrentTick(currentTick);
 
+            // Warm up edge cache on the simulation thread to avoid TraCI calls from UI thread
+            try { edgeManager.prefetchAllNormalEdgesOnce(); } catch (Exception ignore) {}
+
             vehicleManager.updateCache(currentTick, this.config);
+
+                // Process any queued live spawn requests on the simulation thread
+                SpawnRequest req;
+                while ((req = liveSpawnQueue.poll()) != null) {
+                    try {
+                        sim.RandomVehicles.spawnLiveVehicleWithRouting(this, req.fromEdge, req.toEdge, req.index, req.typeId);
+                    } catch (Throwable t) {
+                        log.warn("Failed to spawn live vehicle: {}", t.getMessage());
+                    }
+                }
         } catch (Throwable e) {
             log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
             running = false;

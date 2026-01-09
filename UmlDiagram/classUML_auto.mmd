@@ -163,7 +163,6 @@ classDiagram
         ~all$: List<String>
         ~result$: List<String>
         ~result$: return
-        ~false$: return
         ~all$: List<String>
         ~result$: List<String>
         ~result$: return
@@ -287,10 +286,10 @@ classDiagram
         ~startIdx$: int
         ~colorAttr$: String
         ~routesXmlOut$: String
-        ~vehId$: String
         ~currentTime$: double
         ~depart$: double
         ~typeId$: String
+        ~vehId$: String
         ~initialRouteId$: String
         ~vehicleManager$: VehicleManager
         ~routeManager$: RouteManager
@@ -478,6 +477,8 @@ classDiagram
 
     class SimulationController {
         -log$: Logger
+        ~req$: SpawnRequest
+        +enqueueLiveSpawn(fromEdge: String, toEdge: String, typeId: String) void
         +getVehicleManager() VehicleManager
         +getTrafficLightManager() TrafficLightManager
         +getStatisticsManager() StatisticsManager
@@ -553,8 +554,11 @@ classDiagram
         ~laneList$: NodeList
         ~vehicleCount$: int
         ~signalSize$: double
+        ~worldView$: Rectangle2D
         ~scale$: double
+        ~worldView$: Rectangle2D
         ~gc$: GraphicsContext
+        ~worldView$: Rectangle2D
         ~r$: Rectangle2D
         ~gui$: SimulationGUI
         ~result$: return
@@ -591,6 +595,7 @@ classDiagram
         ~vehicleCounts$: return
         ~edgeIds$: StringVector
         ~congestionSpots$: return
+        ~result$: return
         ~edgeIds$: StringVector
         ~averageSpeeds$: return
         +getCurrentTime() double
@@ -610,6 +615,7 @@ classDiagram
         +getTotalTravelAllLanes() double
         +travelTimePerLane(laneId: String) double
         +getAverageVehiclesPerEdge() double
+        +getAverageVehiclesPerEdgeCached() double
         +getTravelTimePerEdge(edgeId: String) double
         +averageAmountOfCarsPerEdge() double
         +getTotalCO2Emission() double

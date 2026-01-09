@@ -414,6 +414,39 @@ public class StatisticsManager {
     }
 
     /**
+     * Faster variant using the cached vehicle snapshot instead of querying all edges.
+     * Computes counts per edge by iterating over {@link VehicleManager#getVehiclesCached()}.
+     * This avoids expensive Edge.getIDList() and Edge.getLastStepVehicleNumber() calls
+     * on large maps and is suitable for per-tick dashboard updates.
+     *
+     * @return map of edge IDs to vehicle counts based on the current cache
+     */
+    public Map<String, Integer> getVehicleCountsPerEdgeFromCache() {
+        Map<String, Integer> counts = new HashMap<>();
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+        for (SimVehicle v : vehicles) {
+            String edgeId = v.getRoadId();
+            if (edgeId == null) continue;
+            counts.put(edgeId, counts.getOrDefault(edgeId, 0) + 1);
+        }
+        return counts;
+    }
+
+    /**
+     * Computes the average number of vehicles per edge using the cached vehicle snapshot.
+     * Only edges that have at least one vehicle in the current tick are considered.
+     *
+     * @return average number of vehicles per edge (cache-based)
+     */
+    public double getAverageVehiclesPerEdgeCached() {
+        Map<String, Integer> counts = getVehicleCountsPerEdgeFromCache();
+        if (counts.isEmpty()) return 0.0;
+        double sum = 0.0;
+        for (int c : counts.values()) sum += c;
+        return sum / counts.size();
+    }
+
+    /**
      * Returns the travel time for a specified edge.
      * 
      * @param edgeId
@@ -469,6 +502,30 @@ public class StatisticsManager {
         }
         
         return congestionSpots;
+    }
+
+    /**
+     * Faster variant computing congestion hotspots from the cached vehicle snapshot.
+     * This avoids iterating over all edges and is better suited for frequent UI updates.
+     *
+     * @param threshold vehicle count threshold
+     * @return map of edgeIds to counts where count > threshold
+     */
+    public Map<String, Integer> getCongestionHotspotsCached(int threshold) {
+        if (threshold < 0){
+            throw new IllegalArgumentException("Threshold must be an integer >= 0");
+        }
+        Map<String, Integer> counts = getVehicleCountsPerEdgeFromCache();
+        Map<String, Integer> result = new LinkedHashMap<>();
+        // Sort by count descending for stable UI lists (optional)
+        java.util.List<Map.Entry<String, Integer>> entries = new java.util.ArrayList<>(counts.entrySet());
+        entries.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+        for (Map.Entry<String, Integer> e : entries) {
+            if (e.getValue() > threshold) {
+                result.put(e.getKey(), e.getValue());
+            }
+        }
+        return result;
     }
 
 

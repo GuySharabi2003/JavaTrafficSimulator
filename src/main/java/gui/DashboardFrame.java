@@ -36,6 +36,9 @@ public class DashboardFrame {
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
     private double elapsedSimulationTime = 0; // Elapsed time in seconds
     private long lastTick = 0; // Counter to track last tick when chart updates occured
+    // Throttle very expensive emissions updates to avoid UI stutter on large maps
+    private final int emissionUpdatePeriod = 5; // update emissions every N ticks
+    private long lastEmissionUpdateTick = -1;
 
 
     /**
@@ -337,7 +340,7 @@ public class DashboardFrame {
 
                         // Update Average Speed Line Chart
                         double elapsedSimulationTime = statisticsManager.getCurrentTime();
-                        double elapsedSimulationTicks = controller.getCurrentTick(); 
+                        // controller.getCurrentTick() used below for throttling; no local needed
 
 
                         midPanel.updateLineChartData(elapsedSimulationTime, statisticsManager.getAverageSpeed() * 3.6);
@@ -350,8 +353,13 @@ public class DashboardFrame {
                             controller.getVehicleManager().getVehiclesByType("taxi").size(),
                             controller.getVehicleManager().getVehiclesByType("emergency").size()
                         );
-                        // Update Top Panel Statistics
-                        topPanel.updateStatistics(statisticsManager.getAverageSpeed(), statisticsManager.getAverageVehiclesPerEdge(), statisticsManager.getCongestionHotspots(0), statisticsManager.getTopNVehiclesWithHighestSpeedMap(5));
+                        // Update Top Panel Statistics (use cache-based computations to avoid heavy Edge API calls)
+                        topPanel.updateStatistics(
+                            statisticsManager.getAverageSpeed(),
+                            statisticsManager.getAverageVehiclesPerEdgeCached(),
+                            statisticsManager.getCongestionHotspotsCached(0),
+                            statisticsManager.getTopNVehiclesWithHighestSpeedMap(5)
+                        );
 
                         // Update Travel Time Distribution Bar Chart
                         statisticsManager.updateVehicleTravelTimes();
@@ -360,8 +368,15 @@ public class DashboardFrame {
                             midPanel.updateBarChartData(lastTravelTime);
                         }
 
-                        // Update Emissions Line Charts
-                        bottomPanel.updateEmissionsChart(elapsedSimulationTime, statisticsManager.getTotalCO2Emission(), statisticsManager.getTotalNoiseEmission());
+                        // Update Emissions Line Charts (throttled)
+                        if (lastEmissionUpdateTick < 0 || (controller.getCurrentTick() - lastEmissionUpdateTick) >= emissionUpdatePeriod) {
+                            bottomPanel.updateEmissionsChart(
+                                elapsedSimulationTime,
+                                statisticsManager.getTotalCO2Emission(),
+                                statisticsManager.getTotalNoiseEmission()
+                            );
+                            lastEmissionUpdateTick = controller.getCurrentTick();
+                        }
                         System.out.println(statisticsManager.getTotalDistanceTraveled());
                     
 

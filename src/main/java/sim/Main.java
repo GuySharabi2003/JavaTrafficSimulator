@@ -211,7 +211,8 @@ public class Main {
         if (simTime < config.getLiveSpawnStartTime()) return;
         if (simTime > config.getLiveSpawnEndTime()) return;
 
-        edgeManager.getAllNormalEdgesCached();
+    // Warm up normal edges on simulation thread to avoid UI-thread TraCI calls
+    edgeManager.prefetchAllNormalEdgesOnce();
 
         for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
             String fromEdge = edgeManager.getRandomNormalEdge();

@@ -317,7 +317,13 @@ public class SimulationFrame {
                 fromEdge = simulationPanel.getFirstEdgeIdForStreet(fromStreet);
             }
             if (fromEdge == null || fromEdge.isEmpty()) {
-                fromEdge = edgeManager.getRandomNormalEdge();
+                var cachedEdges = edgeManager.getAllNormalEdgesCached();
+                if (cachedEdges.isEmpty()) {
+                    viewModel.log("❌ Edge list not initialized yet. Please try again after simulation starts.");
+                    return;
+                }
+                int idx = (int) (Math.random() * cachedEdges.size());
+                fromEdge = cachedEdges.get(idx);
             }
             String toStreet = destinationEdgeCombo.getValue();
             String toEdge = null;
@@ -325,7 +331,13 @@ public class SimulationFrame {
                 toEdge = simulationPanel.getFirstEdgeIdForStreet(toStreet);
             }
             if (toEdge == null || toEdge.isEmpty()) {
-                toEdge = edgeManager.getRandomNormalEdge();
+                var cachedEdges = edgeManager.getAllNormalEdgesCached();
+                if (cachedEdges.isEmpty()) {
+                    viewModel.log("❌ Edge list not initialized yet. Please try again after simulation starts.");
+                    return;
+                }
+                int idx = (int) (Math.random() * cachedEdges.size());
+                toEdge = cachedEdges.get(idx);
             }
             String amountText = amountField.getText().trim();
             int amount = 1;
@@ -337,18 +349,12 @@ public class SimulationFrame {
                 }
             }
 
+            // Enqueue live spawn requests to be processed on the simulation thread (avoids TraCI calls on UI threads)
             for (int i = 0; i < amount; i++) {
                 String typeId = RandomVehicles.pickRandomType(config);
-                RandomVehicles.spawnLiveVehicleWithRouting(
-                        controller,
-                        fromEdge,
-                        toEdge,
-                        i,
-                        typeId
-                );
+                controller.enqueueLiveSpawn(fromEdge, toEdge, typeId);
             }
-
-            viewModel.log("🚗 Spawned " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
+            viewModel.log("🚗 Requested spawn of " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
 
         VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);

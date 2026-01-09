@@ -80,10 +80,18 @@ public class EdgeManager {
      * @return cached list of normal edges (may be empty, never {@code null})
      */
     public synchronized List<String> getAllNormalEdgesCached() {
+        // Do NOT hit TraCI from arbitrary threads; only return cache if already initialized.
+        return (cachedNormalEdges != null) ? cachedNormalEdges : java.util.Collections.emptyList();
+    }
+
+    /**
+     * Initializes the normal edge cache exactly once by calling TraCI.
+     * Intended to be invoked from the simulation thread (e.g., in controller step).
+     */
+    public synchronized void prefetchAllNormalEdgesOnce() {
         if (cachedNormalEdges == null) {
             cachedNormalEdges = getAllNormalEdges();
         }
-        return cachedNormalEdges;
     }
 
     /**
@@ -109,7 +117,7 @@ public class EdgeManager {
      * @return list of matching edge ids (may be empty, never {@code null})
      */
     public List<String> getEdgesStartingWith(String prefix) {
-        List<String> all = getAllNormalEdges();
+        List<String> all = getAllNormalEdgesCached();
         List<String> result = new ArrayList<>();
         for (String id : all) {
             if (id.startsWith(prefix)) {
@@ -172,11 +180,9 @@ public class EdgeManager {
      * @return {@code true} if the edge exists, otherwise {@code false}
      */
     public boolean edgeExists(String edgeId) {
-        StringVector ids = Edge.getIDList();
-        for (int i = 0; i < ids.size(); i++) {
-            if (edgeId.equals(ids.get(i))) {
-                return true;
-            }
+        // Use cached edge list to avoid TraCI calls from non-simulation threads
+        for (String id : getAllNormalEdgesCached()) {
+            if (edgeId.equals(id)) return true;
         }
         return false;
     }

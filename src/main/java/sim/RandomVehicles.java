@@ -20,6 +20,9 @@ import sim.manager.VehicleManager;
 
 public class RandomVehicles {
     private static final Logger log = LoggerFactory.getLogger(RandomVehicles.class);
+    // Global unique sequence for live vehicle IDs to avoid collisions across threads
+    private static final java.util.concurrent.atomic.AtomicLong LIVE_SEQ =
+            new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
 
     // Number of random vehicles to create
     private static int vehicleCount = 0;
@@ -450,11 +453,11 @@ public class RandomVehicles {
                                         VehicleManager vehicleManager,
                                         String routeId,
                                         int index) {
-        String vehId = "liveVeh_" + System.currentTimeMillis() + "_" + index;
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;   // minimal in der Zukunft
 
         String typeId = "car";   // oder randomTypeId();
+        String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
 
         // Wähle eine existierende, kompatible Route (statt hartkodiert "r0")
         String initialRouteId = pickCompatibleRouteId(typeId);
@@ -474,7 +477,7 @@ public class RandomVehicles {
         VehicleManager vehicleManager = controller.getVehicleManager();
         RouteManager routeManager = controller.getRouteManager();
 
-        String vehId = "live_" + typeId + "_" + System.currentTimeMillis() + "_" + index;
+    String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
