@@ -33,6 +33,9 @@ public class DashboardTopPanel {
     private Label vehicleDensityLabel;
     private Label congestionHotSpotsLabel;
     private Label fastestVehiclesLabel;
+    private Label averageTravelTimeLabel;
+    private Label maxTravelTimeLabel;
+    private Label minTravelTimeLabel;
 
 
 
@@ -120,9 +123,9 @@ public class DashboardTopPanel {
         //Travel time distribution label
         Label travelTimeDistributionTextLabel = new Label("Travel Time Distribution:");
         travelTimeDistributionTextLabel.getStyleClass().add("dashboard_top_label");
-        Label averageTravelTimeLabel = new Label("Average Travel time:");
-        Label maxTravelTimeLabel = new Label("Max Travel time:");
-        Label minTravelTimeLabel = new Label("Min Travel time:");
+        averageTravelTimeLabel = new Label("Average Travel time:");
+        maxTravelTimeLabel = new Label("Max Travel time:");
+        minTravelTimeLabel = new Label("Min Travel time:");
         averageTravelTimeLabel.getStyleClass().add("dashboard_top_content");
         maxTravelTimeLabel.getStyleClass().add("dashboard_top_content");
         minTravelTimeLabel.getStyleClass().add("dashboard_top_content");
@@ -228,7 +231,8 @@ public class DashboardTopPanel {
     }
 
 
-    public void updateStatistics(double avgSpeed, double vehicleDensity, Map<String, Integer> congestionHotSpots, Map<String, Double> fastestVehicles) {
+    public void updateStatistics(double avgSpeed, double vehicleDensity, Map<String, Integer> congestionHotSpots,
+         Map<String, Double> fastestVehicles, double avgTravelTime, double maxTravelTime, double minTravelTime) {
         // Update average speed
         averageSpeedLabel.setText(String.format("%.2f km/h", avgSpeed*3.6));
         // Update vehicle density
@@ -266,6 +270,11 @@ public class DashboardTopPanel {
             if (i < 4) fastestSb.append("\n");
         }
         fastestVehiclesLabel.setText(fastestSb.toString());
+        // Update travel time distribution
+        averageTravelTimeLabel.setText(String.format("Average Travel time: %.2f s", avgTravelTime));
+        maxTravelTimeLabel.setText(String.format("Max Travel time: %.2f s", maxTravelTime));
+        minTravelTimeLabel.setText(String.format("Min Travel time: %.2f s", minTravelTime));
+
     }
 
 
