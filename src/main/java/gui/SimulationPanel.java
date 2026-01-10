@@ -35,6 +35,9 @@ import sim.model.SimVehicle;
  */
 public class SimulationPanel {
 
+    private static String selectedVehicleID = null;
+
+
     /**
      * Markiert eine Edge anhand ihrer ID (z.B. für Start/Destination/Streetname-Auswahl).
      * Sucht die Polyline und ruft setSelectedEdge auf.
@@ -735,6 +738,8 @@ public class SimulationPanel {
             Rectangle2D r = drawVehicleBounds.get(i);
             if (r.contains(mx, my)) {
                 SimulationGUI.getGUI().addLog("Vehicle clicked: " + drawVehicleRefs.get(i).getId());
+                selectedVehicleID = drawVehicleRefs.get(i).getId();
+                SimulationFrame.updateSelectedVehicleInfo(selectedVehicleID, drawVehicleRefs.get(i).getType());
                 return;
             }
         }

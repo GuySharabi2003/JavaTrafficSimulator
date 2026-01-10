@@ -45,6 +45,10 @@ public class SimulationFrame {
     private final ComboBox<String> startEdgeCombo = new ComboBox<>();
     private final ComboBox<String> destinationEdgeCombo = new ComboBox<>();
 
+    // selected vehicles information
+    private static Label selectedVehicleIDLabel;
+    private static Label selectedVehicleTypeLabel;
+
     /**
      * Creates a new simulation frame for the given controller.
      * It builds the main layout, loads the network, and starts a redraw loop.
@@ -469,13 +473,29 @@ public class SimulationFrame {
                 findStreetBox,
                 findVehicleBox,
                 vehicleParameters,
-                vehicleDeleteBox,
+                vehicleSelectBox,
                 filterFields,
                 logsLabel,
                 logScroll
         );
         return sidebar;
     }
+
+    /**
+     * Updates the selected vehicle information displayed in the sidebar.
+     *
+     * @param vehicleId   ID of the selected vehicle.
+     * @param vehicleType Type of the selected vehicle.
+     */
+    private static void updateSelectedVehicleInfo(String vehicleId, String vehicleType) {
+        if (selectedVehicleIDLabel != null) {
+            selectedVehicleIDLabel.setText("ID: " + vehicleId);
+        }
+        if (selectedVehicleTypeLabel != null) {
+            selectedVehicleTypeLabel.setText("Type: " + vehicleType);
+        }
+    }
+
 
     /**
      * Returns the root GridPane of this frame.
