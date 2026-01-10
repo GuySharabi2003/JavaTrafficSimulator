@@ -488,7 +488,7 @@ public class SimulationFrame {
      * @param vehicleId   ID of the selected vehicle.
      * @param vehicleType Type of the selected vehicle.
      */
-    private static void updateSelectedVehicleInfo(String vehicleId, String vehicleType) {
+    public static void updateSelectedVehicleInfo(String vehicleId, String vehicleType) {
         if (selectedVehicleIDLabel != null) {
             selectedVehicleIDLabel.setText("ID: " + vehicleId);
         }

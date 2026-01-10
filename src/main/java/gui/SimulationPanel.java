@@ -739,7 +739,7 @@ public class SimulationPanel {
             if (r.contains(mx, my)) {
                 SimulationGUI.getGUI().addLog("Vehicle clicked: " + drawVehicleRefs.get(i).getId());
                 selectedVehicleID = drawVehicleRefs.get(i).getId();
-                SimulationFrame.updateSelectedVehicleInfo();
+                SimulationFrame.updateSelectedVehicleInfo(selectedVehicleID, drawVehicleRefs.get(i).getTypeID());
                 return;
             }
         }
