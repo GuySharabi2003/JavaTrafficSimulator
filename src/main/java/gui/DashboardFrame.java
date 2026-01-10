@@ -353,10 +353,13 @@ public class DashboardFrame {
 
                             // Update Top Panel Statistics
                             topPanel.updateStatistics(
-                                snapshot.averageSpeed,
-                                snapshot.averageVehiclesPerEdge,
-                                snapshot.congestionHotspots,
-                                snapshot.topFastestVehicles
+                                statisticsManager.getAverageSpeed(),
+                                statisticsManager.getAverageVehiclesPerEdge(),
+                                statisticsManager.getCongestionHotspots(0),
+                                statisticsManager.getTopNVehiclesWithHighestSpeedMap(5),
+                                statisticsManager.getAvgTravelTime(),
+                                statisticsManager.getMaxTravelTime(),
+                                statisticsManager.getMinTravelTime()
                             );
 
                             // Update Travel Time Distribution Bar Chart

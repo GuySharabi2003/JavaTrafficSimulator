@@ -27,9 +27,12 @@ public class StatisticsManager {
     // Track vehicle departure times to calculate travel time
     private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
     private final Stack<Double> completedRouteTravelTimes = new Stack<>(); // Stack of travel times for completed routes
+    private final List<Double> allTravelTimes = new ArrayList<>(); // List of all completed travel times
 
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
     private double totalSimNoiseEmissions = 0.0; // total Noise emissions
+
+
 
     
     /**
@@ -97,6 +100,7 @@ public class StatisticsManager {
             double departureTime = vehicleDepartureTimes.remove(vehicleId); // remove from departure times map and get departure time
             double travelTime = currentTime - departureTime; // calculate travel time
             completedRouteTravelTimes.push(travelTime); // add travel time to completed list
+            allTravelTimes.add(travelTime); // add to all travel times
         }
     }
     
@@ -292,7 +296,7 @@ public class StatisticsManager {
     }
 
 
-    // Total Statistics 
+    // ---Travel Time Distribtution Statistics---
 
     /**
      * Computes the total distance traveled by all vehicles up to the current simulation step.
@@ -330,6 +334,33 @@ public class StatisticsManager {
         }
         
         return totalTravelTime;
+    }
+
+        /**
+     * Gets the highest travel time of all completed routes.
+     * @return max travel time in seconds, or 0.0 if none
+     */
+    public double getMaxTravelTime() {
+        if (allTravelTimes.isEmpty()) return 0.0;
+        return java.util.Collections.max(allTravelTimes);
+    }
+
+    /**
+     * Gets the lowest travel time of all completed routes.
+     * @return min travel time in seconds, 0.0 if none
+     */
+    public double getMinTravelTime() {
+        if (allTravelTimes.isEmpty()) return 0.0;
+        return java.util.Collections.min(allTravelTimes);
+    }
+
+    /**
+     * Gets the average travel time of all completed routes.
+     * @return average travel time in seconds, 0.0 if none
+     */
+    public double getAvgTravelTime() {
+        if (allTravelTimes.isEmpty()) return 0.0;
+        return allTravelTimes.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
     }
 
     // ------- Lane Statistics ----------
