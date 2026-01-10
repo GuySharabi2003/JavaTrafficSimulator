@@ -1,0 +1,63 @@
+package sim.manager;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Immutable snapshot of metrics needed by the dashboard.
+ * Built on the simulation thread and read on the JavaFX UI thread.
+ */
+public final class StatsSnapshot {
+    public final long tick;
+    public final double simTime;
+
+    public final double averageSpeed; // m/s
+    public final double averageVehiclesPerEdge; // count
+
+    public final int cars;
+    public final int buses;
+    public final int trucks;
+    public final int taxis;
+    public final int emergency;
+
+    public final Map<String, Integer> congestionHotspots; // edgeId -> count
+    public final Map<String, Double> topFastestVehicles;  // vehId -> speed (m/s)
+
+    public final double totalCO2Emission;   // mg/s
+    public final double totalNoiseEmission; // arbitrary units
+
+    public final double lastCompletedRouteTravelTime; // seconds
+
+    public StatsSnapshot(
+            long tick,
+            double simTime,
+            double averageSpeed,
+            double averageVehiclesPerEdge,
+            int cars, int buses, int trucks, int taxis, int emergency,
+            Map<String, Integer> congestionHotspots,
+            Map<String, Double> topFastestVehicles,
+            double totalCO2Emission,
+            double totalNoiseEmission,
+            double lastCompletedRouteTravelTime
+    ) {
+        this.tick = tick;
+        this.simTime = simTime;
+        this.averageSpeed = averageSpeed;
+        this.averageVehiclesPerEdge = averageVehiclesPerEdge;
+        this.cars = cars;
+        this.buses = buses;
+        this.trucks = trucks;
+        this.taxis = taxis;
+        this.emergency = emergency;
+        this.congestionHotspots = (congestionHotspots != null)
+                ? Collections.unmodifiableMap(new LinkedHashMap<>(congestionHotspots))
+                : Collections.emptyMap();
+        this.topFastestVehicles = (topFastestVehicles != null)
+                ? Collections.unmodifiableMap(new LinkedHashMap<>(topFastestVehicles))
+                : Collections.emptyMap();
+        this.totalCO2Emission = totalCO2Emission;
+        this.totalNoiseEmission = totalNoiseEmission;
+        this.lastCompletedRouteTravelTime = lastCompletedRouteTravelTime;
+    }
+}

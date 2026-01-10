@@ -16,6 +16,7 @@ import sim.manager.RouteManager;
 import sim.manager.StatisticsManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
+import sim.manager.StatsSnapshot;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
@@ -52,6 +53,11 @@ public class SimulationController {
             new java.util.concurrent.ConcurrentLinkedQueue<>();
     private final java.util.concurrent.atomic.AtomicInteger liveSpawnIndex = new java.util.concurrent.atomic.AtomicInteger(0);
 
+    // Latest stats snapshot for dashboard consumption (volatile for visibility across threads)
+    private volatile StatsSnapshot latestStats = null;
+    private int emissionUpdatePeriod = 5;
+    private long lastEmissionUpdateTick = -1;
+
     /**
      * Enqueues a live vehicle spawn request to be processed on the simulation thread.
      */
@@ -59,6 +65,9 @@ public class SimulationController {
         int idx = liveSpawnIndex.incrementAndGet();
         liveSpawnQueue.add(new SpawnRequest(fromEdge, toEdge, typeId, idx));
     }
+
+    /** Returns the latest dashboard snapshot or null if not yet available. */
+    public StatsSnapshot getLatestStatsSnapshot() { return latestStats; }
 
     /**
      * Creates a SimulationController with default managers and a default config.
@@ -222,7 +231,7 @@ public class SimulationController {
             // Warm up edge cache on the simulation thread to avoid TraCI calls from UI thread
             try { edgeManager.prefetchAllNormalEdgesOnce(); } catch (Exception ignore) {}
 
-            vehicleManager.updateCache(currentTick, this.config);
+                vehicleManager.updateCache(currentTick, this.config);
 
                 // Process any queued live spawn requests on the simulation thread
                 SpawnRequest req;
@@ -233,6 +242,55 @@ public class SimulationController {
                         log.warn("Failed to spawn live vehicle: {}", t.getMessage());
                     }
                 }
+
+                // Build dashboard stats snapshot (using cached vehicles and throttled emissions)
+                try {
+                    double simTime = statisticsManager.getCurrentTime();
+                    double avgSpeed = statisticsManager.getAverageSpeed();
+                    double avgVehPerEdge = statisticsManager.getAverageVehiclesPerEdgeCached();
+
+                    int cars = vehicleManager.getVehiclesByType("car").size();
+                    int buses = vehicleManager.getVehiclesByType("bus").size();
+                    int trucks = vehicleManager.getVehiclesByType("truck").size();
+                    int taxis = vehicleManager.getVehiclesByType("taxi").size();
+                    int emergency = vehicleManager.getVehiclesByType("emergency").size();
+
+                    java.util.Map<String, Integer> hotspots = statisticsManager.getCongestionHotspotsCached(0);
+
+                    // Top fastest vehicles map (vehId -> speed)
+                    java.util.List<sim.model.SimVehicle> fastestList = statisticsManager.getNVehiclesWithHighestSpeed(5);
+                    java.util.Map<String, Double> fastestMap = new java.util.LinkedHashMap<>();
+                    for (sim.model.SimVehicle v : fastestList) {
+                        fastestMap.put(v.getId(), v.getSpeed());
+                    }
+
+                    // Travel time update and pop
+                    statisticsManager.updateVehicleTravelTimes();
+                    double lastTravelTime = statisticsManager.popLastCompletedRouteTravelTime();
+
+                    double co2 = (lastEmissionUpdateTick < 0 || (currentTick - lastEmissionUpdateTick) >= emissionUpdatePeriod)
+                            ? statisticsManager.getTotalCO2Emission()
+                            : (latestStats != null ? latestStats.totalCO2Emission : 0.0);
+                    double noise = (lastEmissionUpdateTick < 0 || (currentTick - lastEmissionUpdateTick) >= emissionUpdatePeriod)
+                            ? statisticsManager.getTotalNoiseEmission()
+                            : (latestStats != null ? latestStats.totalNoiseEmission : 0.0);
+                    if (lastEmissionUpdateTick < 0 || (currentTick - lastEmissionUpdateTick) >= emissionUpdatePeriod) {
+                        lastEmissionUpdateTick = currentTick;
+                    }
+
+                    latestStats = new StatsSnapshot(
+                            currentTick,
+                            simTime,
+                            avgSpeed,
+                            avgVehPerEdge,
+                            cars, buses, trucks, taxis, emergency,
+                            hotspots,
+                            fastestMap,
+                            co2,
+                            noise,
+                            lastTravelTime
+                    );
+                } catch (Throwable ignore) {}
         } catch (Throwable e) {
             log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
             running = false;
@@ -242,7 +300,14 @@ public class SimulationController {
         }
 
         if (tlController != null && running) {
-            tlController.update();
+            try {
+                tlController.update();
+            } catch (Throwable e) {
+                // Gracefully handle TraCI connection closure during UI shutdown
+                log.error("Traffic light controller update failed, stopping simulation: {}", e.getMessage());
+                running = false;
+                try { Simulation.close(); } catch (Exception ignore) {}
+            }
         }
     }
 

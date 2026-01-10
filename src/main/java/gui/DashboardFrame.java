@@ -34,11 +34,7 @@ public class DashboardFrame {
     private final DashboardBottomPanel bottomPanel; 
     private final ControlPanel controlPanel;
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
-    private double elapsedSimulationTime = 0; // Elapsed time in seconds
     private long lastTick = 0; // Counter to track last tick when chart updates occured
-    // Throttle very expensive emissions updates to avoid UI stutter on large maps
-    private final int emissionUpdatePeriod = 5; // update emissions every N ticks
-    private long lastEmissionUpdateTick = -1;
 
 
     /**
@@ -338,49 +334,44 @@ public class DashboardFrame {
 
                     if (controller.getCurrentTick() != lastTick) { // Update only on tick change
 
-                        // Update Average Speed Line Chart
-                        double elapsedSimulationTime = statisticsManager.getCurrentTime();
-                        // controller.getCurrentTick() used below for throttling; no local needed
+                        // Use snapshot; heavy computations already done on simulation thread
 
+                        // Read snapshot computed on the simulation thread to avoid heavy UI-thread work
+                        var snapshot = controller.getLatestStatsSnapshot();
+                        if (snapshot != null) {
+                            // Update Average Speed Line Chart (km/h)
+                            midPanel.updateLineChartData(snapshot.simTime, snapshot.averageSpeed * 3.6);
 
-                        midPanel.updateLineChartData(elapsedSimulationTime, statisticsManager.getAverageSpeed() * 3.6);
-
-                        // Update Vehicle Type Pie Chart
-                        midPanel.updatePieChartData(
-                            controller.getVehicleManager().getVehiclesByType("car").size(),
-                            controller.getVehicleManager().getVehiclesByType("bus").size(),
-                            controller.getVehicleManager().getVehiclesByType("truck").size(),
-                            controller.getVehicleManager().getVehiclesByType("taxi").size(),
-                            controller.getVehicleManager().getVehiclesByType("emergency").size()
-                        );
-                        // Update Top Panel Statistics (use cache-based computations to avoid heavy Edge API calls)
-                        topPanel.updateStatistics(
-                            statisticsManager.getAverageSpeed(),
-                            statisticsManager.getAverageVehiclesPerEdgeCached(),
-                            statisticsManager.getCongestionHotspotsCached(0),
-                            statisticsManager.getTopNVehiclesWithHighestSpeedMap(5)
-                        );
-
-                        // Update Travel Time Distribution Bar Chart
-                        statisticsManager.updateVehicleTravelTimes();
-                        double lastTravelTime = statisticsManager.popLastCompletedRouteTravelTime();
-                        if (lastTravelTime > 0) {
-                            midPanel.updateBarChartData(lastTravelTime);
-                        }
-
-                        // Update Emissions Line Charts (throttled)
-                        if (lastEmissionUpdateTick < 0 || (controller.getCurrentTick() - lastEmissionUpdateTick) >= emissionUpdatePeriod) {
-                            bottomPanel.updateEmissionsChart(
-                                elapsedSimulationTime,
-                                statisticsManager.getTotalCO2Emission(),
-                                statisticsManager.getTotalNoiseEmission()
+                            // Update Vehicle Type Pie Chart
+                            midPanel.updatePieChartData(
+                                snapshot.cars,
+                                snapshot.buses,
+                                snapshot.trucks,
+                                snapshot.taxis,
+                                snapshot.emergency
                             );
-                            lastEmissionUpdateTick = controller.getCurrentTick();
-                        }
-                        System.out.println(statisticsManager.getTotalDistanceTraveled());
-                    
 
-                        // Update last tick
+                            // Update Top Panel Statistics
+                            topPanel.updateStatistics(
+                                snapshot.averageSpeed,
+                                snapshot.averageVehiclesPerEdge,
+                                snapshot.congestionHotspots,
+                                snapshot.topFastestVehicles
+                            );
+
+                            // Update Travel Time Distribution Bar Chart
+                            if (snapshot.lastCompletedRouteTravelTime > 0) {
+                                midPanel.updateBarChartData(snapshot.lastCompletedRouteTravelTime);
+                            }
+
+                            // Update Emissions Line Charts using snapshot (already throttled in controller)
+                            bottomPanel.updateEmissionsChart(
+                                snapshot.simTime,
+                                snapshot.totalCO2Emission,
+                                snapshot.totalNoiseEmission
+                            );
+                        }
+                        // Update last tick after processing snapshot
                         lastTick = controller.getCurrentTick();
                     }
                 }
@@ -392,4 +383,4 @@ public class DashboardFrame {
     public GridPane getRoot() {
         return root;
     }
-    }
+}
