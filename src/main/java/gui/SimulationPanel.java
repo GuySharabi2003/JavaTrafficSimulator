@@ -739,7 +739,7 @@ public class SimulationPanel {
             if (r.contains(mx, my)) {
                 SimulationGUI.getGUI().addLog("Vehicle clicked: " + drawVehicleRefs.get(i).getId());
                 selectedVehicleID = drawVehicleRefs.get(i).getId();
-                SimulationFrame.updateSelectedVehicleInfo(selectedVehicleID, drawVehicleRefs.get(i).getType());
+                SimulationFrame.updateSelectedVehicleInfo();
                 return;
             }
         }
@@ -837,4 +837,12 @@ public class SimulationPanel {
         }
         return null;
     }
+
+        /**
+     * Returns the ID of the last vehicle that was clicked on in the simulation panel.
+     *
+     * @return ID of the selected vehicle, or null if none is selected.
+     */
+    static public String getSelectedVehicleID() {
+        return selectedVehicleID;}
 }

@@ -25,6 +25,7 @@ import sim.core.SimulationController;
 import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
+import sim.model.SimVehicle;
 
 /**
  * Main frame layout for the simulation view.
