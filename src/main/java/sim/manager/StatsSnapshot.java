@@ -29,6 +29,11 @@ public final class StatsSnapshot {
 
     public final double lastCompletedRouteTravelTime; // seconds
 
+    public final double avgTravelTime; // seconds
+    public final double maxTravelTime; // seconds
+    public final double minTravelTime; // seconds
+
+
     public StatsSnapshot(
             long tick,
             double simTime,
@@ -39,7 +44,10 @@ public final class StatsSnapshot {
             Map<String, Double> topFastestVehicles,
             double totalCO2Emission,
             double totalNoiseEmission,
-            double lastCompletedRouteTravelTime
+            double lastCompletedRouteTravelTime,
+            double avgTravelTime,
+            double maxTravelTime,
+            double minTravelTime
     ) {
         this.tick = tick;
         this.simTime = simTime;
@@ -59,5 +67,8 @@ public final class StatsSnapshot {
         this.totalCO2Emission = totalCO2Emission;
         this.totalNoiseEmission = totalNoiseEmission;
         this.lastCompletedRouteTravelTime = lastCompletedRouteTravelTime;
+        this.avgTravelTime = avgTravelTime;
+        this.maxTravelTime = maxTravelTime;
+        this.minTravelTime = minTravelTime;
     }
 }
