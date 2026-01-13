@@ -231,8 +231,8 @@ public class SimulationFrame {
                 viewModel.log("No edge found for street name: " + streetName);
             }
             var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
-            if (vehicles.isEmpty()) {
-                viewModel.log("No vehicles found on lane: " + streetName);
+            if (vehicles == null || vehicles.isEmpty()) {
+                viewModel.log("No vehicles found on lane: " + streetName + ". (Cache evtl. noch nicht initialisiert)");
                 return;
             }
             List<String> ids = new ArrayList<>();
@@ -255,10 +255,11 @@ public class SimulationFrame {
             String vehicleId = findVehicleField.getText().trim();
             if (vehicleId.isEmpty()) {
                 viewModel.log("No Vehicle ID enetered.");
+                return;
             }
             var veh = vehicleManager.getVehicleById(vehicleId);
             if (veh == null){
-                viewModel.log("Vehicle with ID " + vehicleId + " wasnt found.");
+                viewModel.log("Vehicle with ID " + vehicleId + " wasnt found. (Cache evtl. noch nicht initialisiert)");
             } else {
                 viewModel.log("Vehicle with ID " + vehicleId + " was found on Edge " + veh.getRoadId() + ".");
             }
@@ -396,6 +397,10 @@ public class SimulationFrame {
                 return;
             }
             var vehiclesOnEdge = vehicleManager.getVehiclesOnEdge(edgeId);
+            if (vehiclesOnEdge == null || vehiclesOnEdge.isEmpty()) {
+                viewModel.log("No vehicles found on edge: " + edgeId + ". (Cache evtl. noch nicht initialisiert)");
+                return;
+            }
             viewModel.log("Found " + vehiclesOnEdge.size() + " vehicle(s) on edge " + edgeId + ".");
             for (var veh : vehiclesOnEdge) {
                 vehicleManager.removeVehicle(veh.getId());

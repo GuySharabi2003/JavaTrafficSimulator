@@ -309,6 +309,9 @@ public class Main {
             log.warn("Could not add route-files override: {}", e.getMessage());
         }
 
+        // Add flag to ignore route errors (prevents SUMO crash on invalid routes)
+        cmd.add("--ignore-route-errors=true");
+
         cmd.add("--step-length");
         cmd.add(Double.toString(config.getStepLengthSeconds()));
         log.debug("Built SUMO command: {}", cmd);

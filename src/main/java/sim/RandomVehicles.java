@@ -334,7 +334,8 @@ public class RandomVehicles {
         StringBuilder vehicles = new StringBuilder();
         Random rnd = new Random();
 
-        // Create <vehicle> elements with random route and random type (compatible with net permissions)
+
+        // Restore simple vehicle generation loop (no static reachability check)
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
             String typeId = pickRandomType(config);
             String vClass = getVClassForType(typeId);
@@ -342,7 +343,6 @@ public class RandomVehicles {
             // try to pick a route compatible with the vehicle class
             String routeId = null;
             if (!routeIds.isEmpty()) {
-                // random starting point, then search sequentially
                 int startIdx = rnd.nextInt(routeIds.size());
                 for (int k = 0; k < routeIds.size(); k++) {
                     String candidate = routeIds.get((startIdx + k) % routeIds.size());
@@ -352,11 +352,10 @@ public class RandomVehicles {
                     }
                 }
                 if (routeId == null) {
-                    // fallback: pick any route to avoid empty result; SUMO may reject incompatible vehicles
                     routeId = routeIds.get(startIdx);
                 }
             } else {
-                routeId = "r0"; // minimal fallback, though generation should have ensured non-empty
+                routeId = "r0";
             }
 
             // Attribute aus vType (für Kommentar + color)
@@ -377,7 +376,7 @@ public class RandomVehicles {
             // color-Attribut aus vType übernehmen (falls vorhanden)
             String colorAttr = null;
             if (attrs != null) {
-                colorAttr = attrs.get("color"); // z.B. "1,1,0"
+                colorAttr = attrs.get("color");
             }
 
             vehicles.append("    <vehicle id=\"veh")
@@ -477,7 +476,19 @@ public class RandomVehicles {
         VehicleManager vehicleManager = controller.getVehicleManager();
         RouteManager routeManager = controller.getRouteManager();
 
-    String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
+        // Prüfe, ob eine Route zwischen fromEdge und toEdge existiert
+        boolean routeExists = false;
+        try {
+            routeExists = routeManager.routeExists(fromEdge, toEdge, typeId);
+        } catch (Exception e) {
+            log.error("Fehler bei der Routenprüfung für {}: {}", typeId, e.getMessage(), e);
+        }
+        if (!routeExists) {
+            log.warn("Kein gültiger Pfad zwischen {} und {} für Fahrzeugtyp {}. Fahrzeug wird nicht erzeugt.", fromEdge, toEdge, typeId);
+            return;
+        }
+
+        String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
@@ -490,14 +501,16 @@ public class RandomVehicles {
         }
         vehicleManager.addLiveVehicle(vehId, initialRouteId, typeId, depart);
 
-                try {
+        try {
             boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
             if (!ok) {
-                log.warn("No route assigned for {} from {} to {}", vehId, fromEdge, toEdge);
+                log.warn("No route assigned for {} from {} to {}. Vehicle will be removed to prevent simulation crash.", vehId, fromEdge, toEdge);
+                vehicleManager.removeVehicle(vehId);
                 return;
             }
         } catch (Exception e) {
-            log.error("Failed to assign route for {}: {}", vehId, e.getMessage(), e);
+            log.error("Failed to assign route for {}: {}. Vehicle will be removed to prevent simulation crash.", vehId, e.getMessage(), e);
+            vehicleManager.removeVehicle(vehId);
             return;
         }
 
