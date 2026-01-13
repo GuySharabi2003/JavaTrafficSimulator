@@ -31,6 +31,18 @@ public class StatisticsManager {
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
     private double totalSimNoiseEmissions = 0.0; // total Noise emissions
 
+    // Cache edge ids once to avoid repeated Edge.getIDList() calls on large networks
+    private volatile org.eclipse.sumo.libtraci.StringVector cachedEdgeIds = null;
+    private void ensureEdgeIdsCached() {
+        if (cachedEdgeIds == null) {
+            synchronized (this) {
+                if (cachedEdgeIds == null) {
+                    cachedEdgeIds = Edge.getIDList();
+                }
+            }
+        }
+    }
+
     
     /**
      * @param vehicleManager source for per-vehicle data
@@ -65,11 +77,15 @@ public class StatisticsManager {
     public void updateVehicleTravelTimes() {
         double currentTime = getCurrentTime();
         List<SimVehicle> currentVehicles = vehicleManager.getVehiclesCached();
+        // Speed up membership checks by using a set of current vehicle IDs
+        java.util.Set<String> currentIds = new java.util.HashSet<>();
+        for (SimVehicle v : currentVehicles) currentIds.add(v.getId());
         
         // Track new vehicles by recording their start time
         for (SimVehicle vehicle : currentVehicles) {
-            if (!vehicleDepartureTimes.containsKey(vehicle.getId())) {
-                vehicleDepartureTimes.put(vehicle.getId(), currentTime);
+            String vid = vehicle.getId();
+            if (!vehicleDepartureTimes.containsKey(vid)) {
+                vehicleDepartureTimes.put(vid, currentTime);
             }
         }
 
@@ -77,17 +93,8 @@ public class StatisticsManager {
         // Check for vehicles no longer in simulation
         List<String> departedVehicles = new ArrayList<>();
         for (String vehicleId : vehicleDepartureTimes.keySet()) {
-        
-        boolean stillActive = false; // flag to check if vehicle is still active
-
-        for (SimVehicle v : currentVehicles) {
-            if (v.getId().equals(vehicleId)) {// check if vehicle is still active (in current Vehicles)
-                stillActive = true;
-                break;
-            }}
-
-                
-            if (!stillActive) { // add removed vehicles to departed list
+            // Fast membership check via set
+            if (!currentIds.contains(vehicleId)) {
                 departedVehicles.add(vehicleId);
             }
         }
@@ -609,13 +616,12 @@ public class StatisticsManager {
      * @return total CO2 emission in mg/s
      */
     public double getTotalCO2Emission() {
+        // Backward-compatible default: edge-based
+        ensureEdgeIdsCached();
         double totalCO2 = 0.0;
-        
-        StringVector edgeIds = Edge.getIDList();     
-        for (int i = 0; i < edgeIds.size(); i++) {
-            totalCO2 += Edge.getCO2Emission(edgeIds.get(i));
+        for (int i = 0; i < cachedEdgeIds.size(); i++) {
+            totalCO2 += Edge.getCO2Emission(cachedEdgeIds.get(i));
         }
-        
         return totalCO2;
     }
 
@@ -634,14 +640,52 @@ public class StatisticsManager {
      * @return total Noise emission 
      */
     public double getTotalNoiseEmission() {
+        // Backward-compatible default: edge-based
+        ensureEdgeIdsCached();
         double totalNoise = 0.0;
-        
-        StringVector edgeIds = Edge.getIDList();     
-        for (int i = 0; i < edgeIds.size(); i++) {
-            totalNoise += Edge.getNoiseEmission(edgeIds.get(i));
+        for (int i = 0; i < cachedEdgeIds.size(); i++) {
+            totalNoise += Edge.getNoiseEmission(cachedEdgeIds.get(i));
         }
-        
         return totalNoise;
+    }
+
+    // Faster alternative using vehicles (fewer TraCI calls than all edges on big maps)
+    public double getTotalCO2EmissionByVehicles(VehicleManager vm) {
+        double sum = 0.0;
+        for (SimVehicle v : vm.getVehiclesCached()) {
+            try {
+                sum += org.eclipse.sumo.libtraci.Vehicle.getCO2Emission(v.getId());
+            } catch (Exception ignore) {}
+        }
+        return sum;
+    }
+
+    public double getTotalNoiseEmissionByVehicles(VehicleManager vm) {
+        double sum = 0.0;
+        for (SimVehicle v : vm.getVehiclesCached()) {
+            try {
+                sum += org.eclipse.sumo.libtraci.Vehicle.getNoiseEmission(v.getId());
+            } catch (Exception ignore) {}
+        }
+        return sum;
+    }
+
+    /**
+     * Aggregated emissions with strategy selection.
+     * If aggregateByVehicles=true, sum over vehicles; otherwise sum over all edges.
+     */
+    public double getTotalCO2Aggregated(sim.config.SimConfig cfg, VehicleManager vm) {
+        if (cfg != null && cfg.isAggregateEmissionsByVehicles()) {
+            return getTotalCO2EmissionByVehicles(vm);
+        }
+        return getTotalCO2Emission();
+    }
+
+    public double getTotalNoiseAggregated(sim.config.SimConfig cfg, VehicleManager vm) {
+        if (cfg != null && cfg.isAggregateEmissionsByVehicles()) {
+            return getTotalNoiseEmissionByVehicles(vm);
+        }
+        return getTotalNoiseEmission();
     }
 
     /**

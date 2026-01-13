@@ -78,6 +78,12 @@ public class SimConfig {
     private boolean logVehicleCountPerTick = false;
     private boolean logVehicleDetails = false;
 
+    // --- 7. Dashboard emissions aggregation ---
+    // How often to refresh aggregated emissions (in ticks); higher = less overhead
+    private int emissionUpdatePeriodTicks = 30; // default ~ every 30 ticks
+    // Use vehicle-based aggregation (fewer TraCI calls) instead of summing all edges
+    private boolean aggregateEmissionsByVehicles = true;
+
     // getters + setters
     public boolean isCacheVehicleStaticProps() { return cacheVehicleStaticProps; }
     public void setCacheVehicleStaticProps(boolean cacheVehicleStaticProps) {
@@ -381,6 +387,12 @@ public class SimConfig {
 
     public boolean isLogVehicleDetails() { return logVehicleDetails; }
     public void setLogVehicleDetails(boolean v) { this.logVehicleDetails = v; }
+
+    public int getEmissionUpdatePeriodTicks() { return Math.max(1, emissionUpdatePeriodTicks); }
+    public void setEmissionUpdatePeriodTicks(int v) { this.emissionUpdatePeriodTicks = Math.max(1, v); }
+
+    public boolean isAggregateEmissionsByVehicles() { return aggregateEmissionsByVehicles; }
+    public void setAggregateEmissionsByVehicles(boolean v) { this.aggregateEmissionsByVehicles = v; }
 
     /**
      * Adjusts the tick sleep time by adding or subtracting a given amount.

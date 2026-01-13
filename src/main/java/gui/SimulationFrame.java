@@ -132,14 +132,18 @@ public class SimulationFrame {
                 try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
             }
             simulationPanel.loadNetFile(netPath);
-            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
-            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            startEdgeCombo.getItems().add("🎲 Random");
+            startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().add("🎲 Random");
+            destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             // Log which net was loaded for transparency
             try { viewModel.log("Loaded net file: " + netPath); } catch (Exception ignored) {}
         } catch (Exception ignored) {
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
-            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
-            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
+            startEdgeCombo.getItems().add("🎲 Random");
+            startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().add("🎲 Random");
+            destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
         }
         simulationPanel.redraw(null);
@@ -314,13 +318,13 @@ public class SimulationFrame {
             }
             String fromStreet = startEdgeCombo.getValue();
             String fromEdge = null;
-            if (fromStreet != null && !fromStreet.isEmpty()) {
+            if (fromStreet != null && !fromStreet.isEmpty() && !fromStreet.equals("🎲 Random")) {
                 fromEdge = simulationPanel.getFirstEdgeIdForStreet(fromStreet);
             }
-            if (fromEdge == null || fromEdge.isEmpty()) {
+            if (fromEdge == null || fromEdge.isEmpty() || fromStreet.equals("🎲 Random")) {
                 var cachedEdges = edgeManager.getAllNormalEdgesCached();
                 if (cachedEdges.isEmpty()) {
-                    viewModel.log("❌ Edge list not initialized yet. Please try again after simulation starts.");
+                    viewModel.log("❌ Edge list not yet initialized. Please try again after the simulation start.");
                     return;
                 }
                 int idx = (int) (Math.random() * cachedEdges.size());
@@ -328,13 +332,13 @@ public class SimulationFrame {
             }
             String toStreet = destinationEdgeCombo.getValue();
             String toEdge = null;
-            if (toStreet != null && !toStreet.isEmpty()) {
+            if (toStreet != null && !toStreet.isEmpty() && !toStreet.equals("🎲 Random")) {
                 toEdge = simulationPanel.getFirstEdgeIdForStreet(toStreet);
             }
-            if (toEdge == null || toEdge.isEmpty()) {
+            if (toEdge == null || toEdge.isEmpty() || toStreet.equals("🎲 Random")) {
                 var cachedEdges = edgeManager.getAllNormalEdgesCached();
                 if (cachedEdges.isEmpty()) {
-                    viewModel.log("❌ Edge list not initialized yet. Please try again after simulation starts.");
+                    viewModel.log("❌ Edge list not yet initialized. Please try again after the simulation start.");
                     return;
                 }
                 int idx = (int) (Math.random() * cachedEdges.size());

@@ -58,6 +58,4 @@ public class XmlConfigParser {
         }
         return typeIdToVClass;
     }
-
-    // Add more parsing helpers as needed...
 }
