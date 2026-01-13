@@ -51,7 +51,7 @@ public class SimulationGUI extends Application {
     public void start(Stage stage) {
         gui = this;
 
-        // Always show selection dialog and start SUMO here (legacy behavior)
+        // Always show selection dialog and start SUMO here
             final String[] result = new String[1];
             final int[] initialVehicles = new int[1];
             Stage dialogStage = new Stage();

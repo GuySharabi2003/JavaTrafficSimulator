@@ -36,7 +36,7 @@ public class Main {
      */
     public static void main(String[] args) {
         log.info("Starting SUMO simulation");
-        // Legacy behavior: let the GUI ask for sumocfg and start SUMO
+        // let the GUI ask for sumocfg and start SUMO
         javafx.application.Application.launch(gui.SimulationGUI.class, args);
     }
 
