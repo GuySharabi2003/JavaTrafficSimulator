@@ -55,7 +55,7 @@ public class StatisticsManager {
         RED,
         GREEN,
         YELLOW,
-        BLACK
+        ORANGE
     }
     
     private void ensureEdgeIdsCached() {
@@ -171,18 +171,33 @@ public class StatisticsManager {
 
     /**
      * Matches a TraCIColor to one of the predefined ColorFilter values.
+     * Maps XML color definitions:
+     * - Blue (0,0,1) 
+     * - Red (1,0,0) 
+     * - Green (0,1,0) 
+     * - Yellow (1,1,0)
+     * - Orange (1,0.6,0) 
      */
     private ColorFilter matchColorToFilter(org.eclipse.sumo.libtraci.TraCIColor color) {
         int r = color.getR();
         int g = color.getG();
         int b = color.getB();
         
-        // Match to closest predefined color
-        if (r < 100 && g < 100 && b > 150) return ColorFilter.BLUE;
-        if (r > 150 && g < 100 && b < 100) return ColorFilter.RED;
-        if (r < 100 && g > 150 && b < 100) return ColorFilter.GREEN;
-        if (r > 150 && g > 150 && b < 100) return ColorFilter.YELLOW;
-        if (r < 100 && g < 100 && b < 100) return ColorFilter.BLACK;
+        // Match to predefined vehicle type colors (with tolerance for rounding)
+        // Blue: bus (0,0,255)
+        if (r < 50 && g < 50 && b > 200) return ColorFilter.BLUE;
+        
+        // Red: emergency (255,0,0)
+        if (r > 200 && g < 50 && b < 50) return ColorFilter.RED;
+        
+        // Green: truck (0,255,0)
+        if (r < 50 && g > 200 && b < 50) return ColorFilter.GREEN;
+        
+        // Orange: taxi (255,153,0) - check before yellow!
+        if (r > 200 && g > 100 && g < 180 && b < 50) return ColorFilter.ORANGE;
+        
+        // Yellow: car (255,255,0)
+        if (r > 200 && g > 200 && b < 50) return ColorFilter.YELLOW;
         
         return ColorFilter.NO_FILTER;
     }
@@ -239,7 +254,7 @@ public class StatisticsManager {
         colorCounts.put(ColorFilter.RED, 0);
         colorCounts.put(ColorFilter.GREEN, 0);
         colorCounts.put(ColorFilter.YELLOW, 0);
-        colorCounts.put(ColorFilter.BLACK, 0);
+        colorCounts.put(ColorFilter.ORANGE, 0);
         colorCounts.put(ColorFilter.NO_FILTER, 0); // For "other" colors
         
         List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();

@@ -364,7 +364,8 @@ public class DashboardFrame {
                                 snapshot.averageSpeed,
                                 snapshot.averageVehiclesPerEdge,
                                 snapshot.congestionHotspots,
-                                snapshot.topFastestVehicles
+                                snapshot.topFastestVehicles,
+                                snapshot.colorCounts
                             );
 
                             // Update Travel Time Distribution Bar Chart

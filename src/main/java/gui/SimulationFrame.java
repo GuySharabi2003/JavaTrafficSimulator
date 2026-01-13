@@ -288,7 +288,7 @@ public class SimulationFrame {
         colorBox.setPromptText("🎨 Color (Random if empty)");
         colorBox.getStyleClass().add("param_field");
         colorBox.setMaxWidth(Double.MAX_VALUE);
-        colorBox.getItems().addAll("🔴 Red", "🟡 Yellow", "🟢 Green", "🔵 Blue");
+        colorBox.getItems().addAll("🔴 Red", "🟡 Yellow", "🟢 Green", "🔵 Blue", "🟠 Orange");
 
         startEdgeCombo.setPromptText("🛤 Start Street:");
         startEdgeCombo.getStyleClass().add("param_field");
@@ -364,18 +364,25 @@ public class SimulationFrame {
             for (int i = 0; i < amount; i++) {
                 String typeId = RandomVehicles.pickRandomType(config);
                 
-                // Parse selected color from colorBox
+                // Parse selected color from colorBox (matching vehicleTypes.add.xml definitions)
                 org.eclipse.sumo.libtraci.TraCIColor color = null;
                 String selectedColor = colorBox.getValue();
                 if (selectedColor != null && !selectedColor.isEmpty()) {
                     if (selectedColor.contains("Red")) {
+                        // Red = emergency (1,0,0)
                         color = new org.eclipse.sumo.libtraci.TraCIColor(255, 0, 0, 255);
                     } else if (selectedColor.contains("Yellow")) {
+                        // Yellow = car (1,1,0)
                         color = new org.eclipse.sumo.libtraci.TraCIColor(255, 255, 0, 255);
                     } else if (selectedColor.contains("Green")) {
+                        // Green = truck (0,1,0)
                         color = new org.eclipse.sumo.libtraci.TraCIColor(0, 255, 0, 255);
                     } else if (selectedColor.contains("Blue")) {
+                        // Blue = bus (0,0,1)
                         color = new org.eclipse.sumo.libtraci.TraCIColor(0, 0, 255, 255);
+                    } else if (selectedColor.contains("Orange")) {
+                        // Orange = taxi (1,0.6,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 153, 0, 255);
                     }
                 }
                 
