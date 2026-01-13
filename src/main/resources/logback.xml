@@ -29,4 +29,6 @@
 
   <!-- Reduce default verbosity for sim.* to INFO to avoid heavy per-tick logging on large maps -->
   <logger name="sim" level="INFO"/>
+  <!-- Enable detailed per-tick performance tracing in SimulationController -->
+  <logger name="sim.core.SimulationController" level="DEBUG"/>
 </configuration>

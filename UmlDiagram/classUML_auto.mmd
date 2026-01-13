@@ -112,6 +112,7 @@ classDiagram
         ~panelRow3$: RowConstraints
         ~panelCol$: ColumnConstraints
         ~snapshot$: var
+        ~stallThresholdNs$: long
         ~AnimationTimer() new
         +handle(now: long) void
         +getRoot() GridPane
@@ -294,6 +295,7 @@ classDiagram
         ~initialRouteId$: String
         ~vehicleManager$: VehicleManager
         ~routeManager$: RouteManager
+        ~routeExists$: boolean
         ~vehId$: String
         ~currentTime$: double
         ~depart$: double
@@ -434,6 +436,10 @@ classDiagram
         +setLogVehicleCountPerTick(v: boolean) void
         +isLogVehicleDetails() boolean
         +setLogVehicleDetails(v: boolean) void
+        +getEmissionUpdatePeriodTicks() int
+        +setEmissionUpdatePeriodTicks(v: int) void
+        +isAggregateEmissionsByVehicles() boolean
+        +setAggregateEmissionsByVehicles(v: boolean) void
         +adjustTickSleepMillis(increase: boolean, amount: int) boolean
         +adjustTickSleepMillisFixed(newMillis: int) boolean
     }
@@ -478,7 +484,35 @@ classDiagram
 
     class SimulationController {
         -log$: Logger
+        ~tStart$: long
+        ~tAfterSimStep$: long
+        ~tBeforeCache$: long
+        ~tAfterCache$: long
         ~req$: SpawnRequest
+        ~liveSpawnCount$: long
+        ~tBeforeLiveSpawn$: long
+        ~tAfterLiveSpawn$: long
+        ~tBeforeStats$: long
+        ~simTime$: double
+        ~avgSpeed$: double
+        ~avgVehPerEdge$: double
+        ~cars$: int
+        ~buses$: int
+        ~trucks$: int
+        ~taxis$: int
+        ~emergency$: int
+        ~lastTravelTime$: double
+        ~doEmissionUpdate$: boolean
+        ~co2$: double
+        ~noise$: double
+        ~tAfterStats$: long
+        ~durSimStepMs$: long
+        ~durCacheMs$: long
+        ~durSpawnMs$: long
+        ~durStatsMs$: long
+        ~tBeforeTl$: long
+        ~tAfterTl$: long
+        ~durTlMs$: long
         +enqueueLiveSpawn(fromEdge: String, toEdge: String, typeId: String) void
         +getLatestStatsSnapshot() StatsSnapshot
         +getVehicleManager() VehicleManager
@@ -583,7 +617,6 @@ classDiagram
         ~currentTime$: double
         ~currentVehicles$: List<SimVehicle>
         ~departedVehicles$: List<String>
-        ~stillActive$: boolean
         ~betweenVehicles$: List<SimVehicle>
         ~vehicles$: List<SimVehicle>
         ~betweenVehicles$: return
@@ -600,6 +633,10 @@ classDiagram
         ~result$: return
         ~edgeIds$: StringVector
         ~averageSpeeds$: return
+        ~sum$: double
+        ~sum$: return
+        ~sum$: double
+        ~sum$: return
         +getCurrentTime() double
         +getVehicleCount() int
         +updateVehicleTravelTimes() void
@@ -623,6 +660,10 @@ classDiagram
         +getTotalCO2Emission() double
         +getNewTotalSimCO2Emissions() double
         +getTotalNoiseEmission() double
+        +getTotalCO2EmissionByVehicles(vm: VehicleManager) double
+        +getTotalNoiseEmissionByVehicles(vm: VehicleManager) double
+        +getTotalCO2Aggregated(cfg: SimConfig, vm: VehicleManager) double
+        +getTotalNoiseAggregated(cfg: SimConfig, vm: VehicleManager) double
         +getNewTotalSimNoiseEmissions() double
         +getTotalWaitingTime() double
         +getAverageWaitingTimePerVehicle() double

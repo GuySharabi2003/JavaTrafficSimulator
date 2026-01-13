@@ -35,6 +35,8 @@ public class DashboardFrame {
     private final ControlPanel controlPanel;
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
     private long lastTick = 0; // Counter to track last tick when chart updates occured
+    private long lastTickChangeNs = System.nanoTime();
+    private boolean reportedStall = false;
 
 
     /**
@@ -333,6 +335,8 @@ public class DashboardFrame {
                 if (viewModel.isRunning()) {                
 
                     if (controller.getCurrentTick() != lastTick) { // Update only on tick change
+                        lastTickChangeNs = now;
+                        reportedStall = false;
 
                         // Use snapshot; heavy computations already done on simulation thread
 
@@ -373,6 +377,12 @@ public class DashboardFrame {
                         }
                         // Update last tick after processing snapshot
                         lastTick = controller.getCurrentTick();
+                    }
+                    // Simple UI-side stall detector: report if tick hasn't advanced for > 1s
+                    long stallThresholdNs = 1_000_000_000L; // 1 second
+                    if (!reportedStall && (now - lastTickChangeNs) > stallThresholdNs) {
+                        System.out.println("[Dashboard] No tick advance for >1s at UI time=" + (now / 1_000_000) + "ms, lastTick=" + lastTick);
+                        reportedStall = true;
                     }
                 }
             }
