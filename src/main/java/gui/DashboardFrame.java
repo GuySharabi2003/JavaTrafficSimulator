@@ -364,8 +364,7 @@ public class DashboardFrame {
                                 snapshot.averageSpeed,
                                 snapshot.averageVehiclesPerEdge,
                                 snapshot.congestionHotspots,
-                                snapshot.topFastestVehicles,
-                                snapshot.colorCounts
+                                snapshot.topFastestVehicles
                             );
 
                             // Update Travel Time Distribution Bar Chart
@@ -379,6 +378,9 @@ public class DashboardFrame {
                                 snapshot.totalCO2Emission,
                                 snapshot.totalNoiseEmission
                             );
+
+                            // Update Vehicle Color Pie Chart in Bottom Panel
+                            bottomPanel.updateColorPieChart(snapshot.colorCounts);
                         }
                         // Update last tick after processing snapshot
                         lastTick = controller.getCurrentTick();

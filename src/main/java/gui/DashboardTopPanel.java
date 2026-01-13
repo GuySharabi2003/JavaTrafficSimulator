@@ -33,7 +33,6 @@ public class DashboardTopPanel {
     private Label vehicleDensityLabel;
     private Label congestionHotSpotsLabel;
     private Label fastestVehiclesLabel;
-    private Label vehicleColorStatsLabel;
 
 
 
@@ -118,22 +117,6 @@ public class DashboardTopPanel {
         HBox.setHgrow(fastestVehiclesBox, Priority.ALWAYS);
 
 
-        // Vehicle Color Statistics label
-        Label vehicleColorStatsTextLabel = new Label("🎨 Vehicles by Color:");
-        vehicleColorStatsTextLabel.getStyleClass().add("dashboard_top_label");
-        vehicleColorStatsLabel = new Label();
-        vehicleColorStatsLabel.getStyleClass().add("dashboard_top_content");
-        vehicleColorStatsLabel.setWrapText(true);
-
-        //Box for vehicle color stats
-        VBox vehicleColorStatsBox = new VBox(0);
-        vehicleColorStatsBox.getStyleClass().add("dashboard-panel");
-        vehicleColorStatsBox.setAlignment(Pos.CENTER);
-        vehicleColorStatsBox.setPadding(new Insets(10, 40, 10, 40));
-        vehicleColorStatsBox.getChildren().addAll(vehicleColorStatsTextLabel, vehicleColorStatsLabel);
-        HBox.setHgrow(vehicleColorStatsBox, Priority.ALWAYS);
-
-
         //Travel time distribution label
         Label travelTimeDistributionTextLabel = new Label("Travel Time Distribution:");
         travelTimeDistributionTextLabel.getStyleClass().add("dashboard_top_label");
@@ -153,14 +136,13 @@ public class DashboardTopPanel {
         HBox.setHgrow(travelTimeDistributionBox, Priority.ALWAYS);
 
         // Add all boxes to the root HBox
-        root.getChildren().addAll(averageSpeedBox, vehicleDensityBox, congestionHotSpotsBox, fastestVehiclesBox, vehicleColorStatsBox, travelTimeDistributionBox);
+        root.getChildren().addAll(averageSpeedBox, vehicleDensityBox, congestionHotSpotsBox, fastestVehiclesBox, travelTimeDistributionBox);
 
         // Add context menus to export data from each box
         addExportContextMenu(averageSpeedBox, "Average Speed", () -> List.of(new String[][]{{"Average Speed", averageSpeedLabel.getText()}}));
         addExportContextMenu(vehicleDensityBox, "Vehicle Density", () -> List.of(new String[][]{{"Vehicle Density", vehicleDensityLabel.getText()}}));
         addExportContextMenu(congestionHotSpotsBox, "Congestion Hot Spots", () -> parseMultiLine(congestionHotSpotsLabel.getText()));
         addExportContextMenu(fastestVehiclesBox, "Fastest Vehicles", () -> parseMultiLine(fastestVehiclesLabel.getText()));
-        addExportContextMenu(vehicleColorStatsBox, "Vehicle Color Statistics", () -> parseMultiLine(vehicleColorStatsLabel.getText()));
         addExportContextMenu(travelTimeDistributionBox, "Travel Time Distribution", () -> {
             ArrayList<String[]> rows = new ArrayList<>();
             rows.add(new String[]{"Average Travel Time", averageTravelTimeLabel.getText()});
@@ -246,7 +228,7 @@ public class DashboardTopPanel {
     }
 
 
-    public void updateStatistics(double avgSpeed, double vehicleDensity, Map<String, Integer> congestionHotSpots, Map<String, Double> fastestVehicles, Map<sim.manager.StatisticsManager.ColorFilter, Integer> colorCounts) {
+    public void updateStatistics(double avgSpeed, double vehicleDensity, Map<String, Integer> congestionHotSpots, Map<String, Double> fastestVehicles) {
         // Update average speed
         averageSpeedLabel.setText(String.format("%.2f km/h", avgSpeed*3.6));
         // Update vehicle density
@@ -284,17 +266,6 @@ public class DashboardTopPanel {
             if (i < 4) fastestSb.append("\n");
         }
         fastestVehiclesLabel.setText(fastestSb.toString());
-        
-        // Update vehicle color statistics
-        if (colorCounts != null && vehicleColorStatsLabel != null) {
-            StringBuilder colorSb = new StringBuilder();
-            colorSb.append("🔵 Blue: ").append(colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.BLUE, 0)).append("\n");
-            colorSb.append("🔴 Red: ").append(colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.RED, 0)).append("\n");
-            colorSb.append("🟢 Green: ").append(colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.GREEN, 0)).append("\n");
-            colorSb.append("🟡 Yellow: ").append(colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.YELLOW, 0)).append("\n");
-            colorSb.append("🟠 Orange: ").append(colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.ORANGE, 0));
-            vehicleColorStatsLabel.setText(colorSb.toString());
-        }
     }
 
 

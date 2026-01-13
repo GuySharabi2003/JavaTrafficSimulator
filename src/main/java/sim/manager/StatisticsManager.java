@@ -1052,6 +1052,100 @@ public class StatisticsManager {
         return 0.0;
     }
 
+    /**
+     * Generates comprehensive statistics for the currently filtered vehicles.
+     * Uses the active filter state (vehicle type, color, speed range) to compute statistics
+     * only for vehicles that match the current filters.
+     * 
+     * @return Map containing all important statistics for filtered vehicles:
+     *         - vehicleCount: number of vehicles matching filters
+     *         - averageSpeed_ms: average speed in m/s
+     *         - averageSpeed_kmh: average speed in km/h
+     *         - totalDistance_m: total distance traveled in meters
+     *         - maxSpeed_ms: maximum speed in m/s
+     *         - minSpeed_ms: minimum speed in m/s
+     *         - totalWaitingTime_s: total waiting time in seconds
+     *         - averageWaitingTime_s: average waiting time per vehicle in seconds
+     *         - totalNoise: total noise emissions
+     *         - fastestVehicles: List of top 5 fastest vehicle IDs
+     */
+    public Map<String, Object> generateFilteredStatistics() {
+        Map<String, Object> stats = new LinkedHashMap<>();
+        
+        // Get filtered vehicles based on current filter settings
+        List<SimVehicle> filteredVehicles = getFilteredVehicles();
+        int count = filteredVehicles.size();
+        
+        stats.put("vehicleCount", count);
+        
+        if (count == 0) {
+            // Return zeros for empty result set
+            stats.put("averageSpeed_ms", 0.0);
+            stats.put("averageSpeed_kmh", 0.0);
+            stats.put("totalDistance_m", 0.0);
+            stats.put("maxSpeed_ms", 0.0);
+            stats.put("minSpeed_ms", 0.0);
+            stats.put("totalWaitingTime_s", 0.0);
+            stats.put("averageWaitingTime_s", 0.0);
+            stats.put("totalNoise", 0.0);
+            stats.put("fastestVehicles", new ArrayList<String>());
+            return stats;
+        }
+        
+        // Calculate speed statistics
+        double speedSum = 0.0;
+        double maxSpeed = Double.MIN_VALUE;
+        double minSpeed = Double.MAX_VALUE;
+        double totalDistance = 0.0;
+        double totalWaitingTime = 0.0;
+        double totalNoise = 0.0;
+        
+        for (SimVehicle v : filteredVehicles) {
+            double speed = v.getSpeed();
+            speedSum += speed;
+            maxSpeed = Math.max(maxSpeed, speed);
+            minSpeed = Math.min(minSpeed, speed);
+            
+            Double distance = v.getDistance();
+            if (distance != null) {
+                totalDistance += distance;
+            }
+            
+            Double waitingTime = v.getWaitingTime();
+            if (waitingTime != null) {
+                totalWaitingTime += waitingTime;
+            }
+                
+            Double noise = v.getNoiseEmission();
+            if (noise != null) {
+                totalNoise += noise;
+            }
+        }
+        
+        double avgSpeed = speedSum / count;
+        double avgWaitingTime = totalWaitingTime / count;
+        
+        stats.put("averageSpeed_ms", avgSpeed);
+        stats.put("averageSpeed_kmh", avgSpeed * 3.6);
+        stats.put("totalDistance_m", totalDistance);
+        stats.put("maxSpeed_ms", maxSpeed);
+        stats.put("minSpeed_ms", minSpeed);
+        stats.put("totalWaitingTime_s", totalWaitingTime);
+        stats.put("averageWaitingTime_s", avgWaitingTime);
+        stats.put("totalNoise", totalNoise);
+        
+        // Get fastest vehicles (top 5)
+        List<SimVehicle> sortedBySpeed = new ArrayList<>(filteredVehicles);
+        sortedBySpeed.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
+        List<String> fastestVehicleIds = new ArrayList<>();
+        for (int i = 0; i < Math.min(5, sortedBySpeed.size()); i++) {
+            fastestVehicleIds.add(sortedBySpeed.get(i).getId());
+        }
+        stats.put("fastestVehicles", fastestVehicleIds);
+        
+        return stats;
+    }
+
 
 
 }
