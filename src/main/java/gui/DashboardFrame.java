@@ -1,12 +1,5 @@
 package gui;
 
-import javafx.animation.AnimationTimer;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.stage.FileChooser;
-import csv.CsvExport;
-import pdf.MarkdownToPdfFop;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -154,8 +147,12 @@ public class DashboardFrame {
         RadioButton green = new RadioButton("Green");
         green.getStyleClass().add("radio-green");
         green.setToggleGroup(colorGroup);
+
+        RadioButton yellow = new RadioButton("Yellow");
+        yellow.getStyleClass().add("radio-yellow");
+        yellow.setToggleGroup(colorGroup);
     
-        VBox colorBox = new VBox(8, colorFilterLabel, noFilter, blue, red, green);
+        VBox colorBox = new VBox(8, colorFilterLabel, noFilter, blue, red, green, yellow);
         
         VBox speedRangeBox = new VBox(8);
         speedRangeBox.setPadding(new Insets(8));

@@ -21,6 +21,8 @@ public final class StatsSnapshot {
     public final int taxis;
     public final int emergency;
 
+    public final Map<StatisticsManager.ColorFilter, Integer> colorCounts; 
+
     public final Map<String, Integer> congestionHotspots; // edgeId -> count
     public final Map<String, Double> topFastestVehicles;  // vehId -> speed (m/s)
 
@@ -35,6 +37,7 @@ public final class StatsSnapshot {
             double averageSpeed,
             double averageVehiclesPerEdge,
             int cars, int buses, int trucks, int taxis, int emergency,
+            Map<StatisticsManager.ColorFilter, Integer> colorCounts,
             Map<String, Integer> congestionHotspots,
             Map<String, Double> topFastestVehicles,
             double totalCO2Emission,
@@ -50,6 +53,9 @@ public final class StatsSnapshot {
         this.trucks = trucks;
         this.taxis = taxis;
         this.emergency = emergency;
+        this.colorCounts = (colorCounts != null)
+                ? Collections.unmodifiableMap(new LinkedHashMap<>(colorCounts))
+                : Collections.emptyMap();
         this.congestionHotspots = (congestionHotspots != null)
                 ? Collections.unmodifiableMap(new LinkedHashMap<>(congestionHotspots))
                 : Collections.emptyMap();

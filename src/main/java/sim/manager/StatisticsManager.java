@@ -33,6 +33,31 @@ public class StatisticsManager {
 
     // Cache edge ids once to avoid repeated Edge.getIDList() calls on large networks
     private volatile org.eclipse.sumo.libtraci.StringVector cachedEdgeIds = null;
+    
+    // Vehicle Filters
+    private VehicleTypeFilter vehicleTypeFilter = VehicleTypeFilter.ALL_TYPES;
+    private ColorFilter colorFilter = ColorFilter.NO_FILTER;
+    private double minSpeedFilter = 0.0; // km/h
+    private double maxSpeedFilter = 200.0; // km/h
+    
+    public enum VehicleTypeFilter {
+        ALL_TYPES,
+        CARS_ONLY,
+        BUSES_ONLY,
+        TRUCKS_ONLY,
+        TAXIS_ONLY,
+        EMERGENCY_ONLY
+    }
+    
+    public enum ColorFilter {
+        NO_FILTER,
+        BLUE,
+        RED,
+        GREEN,
+        YELLOW,
+        BLACK
+    }
+    
     private void ensureEdgeIdsCached() {
         if (cachedEdgeIds == null) {
             synchronized (this) {
@@ -53,6 +78,139 @@ public class StatisticsManager {
         this.maxHistorySize = 100;
     }
 
+    // -------- Vehicle Filter Management --------
+
+    /**
+     * Sets the vehicle type filter.
+     * @param filter vehicle type to filter by
+     */
+    public void setVehicleTypeFilter(VehicleTypeFilter filter) {
+        this.vehicleTypeFilter = filter != null ? filter : VehicleTypeFilter.ALL_TYPES;
+    }
+
+    /**
+     * Sets the color filter.
+     * @param color color to filter by (NO_FILTER for no filter)
+     */
+    public void setColorFilter(ColorFilter color) {
+        this.colorFilter = color != null ? color : ColorFilter.NO_FILTER;
+    }
+
+    /**
+     * Sets the speed range filter.
+     * @param minSpeed minimum speed in km/h
+     * @param maxSpeed maximum speed in km/h
+     */
+    public void setSpeedRangeFilter(double minSpeed, double maxSpeed) {
+        this.minSpeedFilter = Math.max(0, minSpeed);
+        this.maxSpeedFilter = Math.max(minSpeed, maxSpeed);
+    }
+
+    /**
+     * Clears all filters.
+     */
+    public void clearAllFilters() {
+        this.vehicleTypeFilter = VehicleTypeFilter.ALL_TYPES;
+        this.colorFilter = ColorFilter.NO_FILTER;
+        this.minSpeedFilter = 0.0;
+        this.maxSpeedFilter = 200.0;
+    }
+
+    /**
+     * Checks if a vehicle matches the current filters.
+     * @param vehicle vehicle to check
+     * @return true if vehicle passes all filters
+     */
+    private boolean matchesFilters(SimVehicle vehicle) {
+        // Type filter
+        if (!matchesTypeFilter(vehicle)) {
+            return false;
+        }
+        
+        // Color filter
+        if (colorFilter != ColorFilter.NO_FILTER && vehicle.getColor() != null) {
+            org.eclipse.sumo.libtraci.TraCIColor vColor = vehicle.getColor();
+            ColorFilter vehicleColor = matchColorToFilter(vColor);
+            if (vehicleColor != colorFilter) {
+                return false;
+            }
+        }
+        
+        // Speed filter (convert m/s to km/h)
+        double speedKmh = vehicle.getSpeed() * 3.6;
+        if (speedKmh < minSpeedFilter || speedKmh > maxSpeedFilter) {
+            return false;
+        }
+        
+        return true;
+    }
+
+    /**
+     * Checks if vehicle matches the type filter.
+     */
+    private boolean matchesTypeFilter(SimVehicle vehicle) {
+        if (vehicleTypeFilter == VehicleTypeFilter.ALL_TYPES) {
+            return true;
+        }
+        
+        String typeId = vehicle.getTypeID();
+        if (typeId == null) return false;
+        
+        String typeLower = typeId.toLowerCase();
+        
+        return switch (vehicleTypeFilter) {
+            case CARS_ONLY -> typeLower.contains("car") || typeLower.contains("passenger");
+            case BUSES_ONLY -> typeLower.contains("bus");
+            case TRUCKS_ONLY -> typeLower.contains("truck") || typeLower.contains("trailer");
+            case TAXIS_ONLY -> typeLower.contains("taxi");
+            case EMERGENCY_ONLY -> typeLower.contains("emergency") || typeLower.contains("ambulance") 
+                                    || typeLower.contains("police") || typeLower.contains("firebrigade");
+            default -> true;
+        };
+    }
+
+    /**
+     * Matches a TraCIColor to one of the predefined ColorFilter values.
+     */
+    private ColorFilter matchColorToFilter(org.eclipse.sumo.libtraci.TraCIColor color) {
+        int r = color.getR();
+        int g = color.getG();
+        int b = color.getB();
+        
+        // Match to closest predefined color
+        if (r < 100 && g < 100 && b > 150) return ColorFilter.BLUE;
+        if (r > 150 && g < 100 && b < 100) return ColorFilter.RED;
+        if (r < 100 && g > 150 && b < 100) return ColorFilter.GREEN;
+        if (r > 150 && g > 150 && b < 100) return ColorFilter.YELLOW;
+        if (r < 100 && g < 100 && b < 100) return ColorFilter.BLACK;
+        
+        return ColorFilter.NO_FILTER;
+    }
+
+    /**
+     * Returns the filtered list of vehicles based on all active filters.
+     * @return filtered list of vehicles
+     */
+    private List<SimVehicle> getFilteredVehicles() {
+        List<SimVehicle> allVehicles = vehicleManager.getVehiclesCached();
+        
+        // If all filters are in default state, return all vehicles
+        if (vehicleTypeFilter == VehicleTypeFilter.ALL_TYPES 
+            && colorFilter == ColorFilter.NO_FILTER 
+            && minSpeedFilter == 0.0 
+            && maxSpeedFilter >= 200.0) {
+            return allVehicles;
+        }
+        
+        List<SimVehicle> filtered = new ArrayList<>();
+        for (SimVehicle v : allVehicles) {
+            if (matchesFilters(v)) {
+                filtered.add(v);
+            }
+        }
+        return filtered;
+    }
+
 
     /**
      * @return current simulation time from SUMO (in seconds)
@@ -63,10 +221,37 @@ public class StatisticsManager {
 
 
     /**
-     * @return number of vehicles in the current simulation step
+     * @return number of vehicles in the current simulation step (respects filters)
      */
     public int getVehicleCount() {
-        return vehicleManager.getVehiclesCached().size();
+        return getFilteredVehicles().size();
+    }
+
+    /**
+     * Returns a map of vehicle counts grouped by color.
+     * Uses the same color matching logic as the color filter.
+     * @return Map of ColorFilter to count of vehicles with that color
+     */
+    public Map<ColorFilter, Integer> getVehicleCountByColor() {
+        Map<ColorFilter, Integer> colorCounts = new LinkedHashMap<>();
+        // Initialize all colors with 0
+        colorCounts.put(ColorFilter.BLUE, 0);
+        colorCounts.put(ColorFilter.RED, 0);
+        colorCounts.put(ColorFilter.GREEN, 0);
+        colorCounts.put(ColorFilter.YELLOW, 0);
+        colorCounts.put(ColorFilter.BLACK, 0);
+        colorCounts.put(ColorFilter.NO_FILTER, 0); // For "other" colors
+        
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+        for (SimVehicle vehicle : vehicles) {
+            org.eclipse.sumo.libtraci.TraCIColor vColor = vehicle.getColor();
+            if (vColor != null) {
+                ColorFilter matchedColor = matchColorToFilter(vColor);
+                colorCounts.put(matchedColor, colorCounts.get(matchedColor) + 1);
+            }
+        }
+        
+        return colorCounts;
     }
 
     

@@ -2,7 +2,6 @@ package sim.core;
 
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,9 +13,9 @@ import sim.control.TrafficLightController;
 import sim.manager.EdgeManager;
 import sim.manager.RouteManager;
 import sim.manager.StatisticsManager;
+import sim.manager.StatsSnapshot;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
-import sim.manager.StatsSnapshot;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
@@ -45,8 +44,9 @@ public class SimulationController {
         final String toEdge;
         final String typeId;
         final int index;
-        SpawnRequest(String fromEdge, String toEdge, String typeId, int index) {
-            this.fromEdge = fromEdge; this.toEdge = toEdge; this.typeId = typeId; this.index = index;
+        final org.eclipse.sumo.libtraci.TraCIColor color; // null = random color
+        SpawnRequest(String fromEdge, String toEdge, String typeId, int index, org.eclipse.sumo.libtraci.TraCIColor color) {
+            this.fromEdge = fromEdge; this.toEdge = toEdge; this.typeId = typeId; this.index = index; this.color = color;
         }
     }
     private final java.util.concurrent.ConcurrentLinkedQueue<SpawnRequest> liveSpawnQueue =
@@ -63,8 +63,16 @@ public class SimulationController {
      * Enqueues a live vehicle spawn request to be processed on the simulation thread.
      */
     public void enqueueLiveSpawn(String fromEdge, String toEdge, String typeId) {
+        enqueueLiveSpawn(fromEdge, toEdge, typeId, null);
+    }
+
+    /**
+     * Enqueues a live vehicle spawn request with specified color to be processed on the simulation thread.
+     * @param color The color for the vehicle (null = random color)
+     */
+    public void enqueueLiveSpawn(String fromEdge, String toEdge, String typeId, org.eclipse.sumo.libtraci.TraCIColor color) {
         int idx = liveSpawnIndex.incrementAndGet();
-        liveSpawnQueue.add(new SpawnRequest(fromEdge, toEdge, typeId, idx));
+        liveSpawnQueue.add(new SpawnRequest(fromEdge, toEdge, typeId, idx, color));
     }
 
     /** Returns the latest dashboard snapshot or null if not yet available. */
@@ -244,7 +252,7 @@ public class SimulationController {
                 long tBeforeLiveSpawn = System.nanoTime();
                 while ((req = liveSpawnQueue.poll()) != null) {
                     try {
-                        sim.RandomVehicles.spawnLiveVehicleWithRouting(this, req.fromEdge, req.toEdge, req.index, req.typeId);
+                        sim.RandomVehicles.spawnLiveVehicleWithRouting(this, req.fromEdge, req.toEdge, req.index, req.typeId, req.color);
                         liveSpawnCount++;
                     } catch (Throwable t) {
                         log.warn("Failed to spawn live vehicle: {}", t.getMessage());
@@ -266,6 +274,9 @@ public class SimulationController {
                     int trucks = vehicleManager.getVehiclesByType("truck").size();
                     int taxis = vehicleManager.getVehiclesByType("taxi").size();
                     int emergency = vehicleManager.getVehiclesByType("emergency").size();
+
+                    // Calculate color statistics
+                    java.util.Map<sim.manager.StatisticsManager.ColorFilter, Integer> colorCounts = statisticsManager.getVehicleCountByColor();
 
                     java.util.Map<String, Integer> hotspots = statisticsManager.getCongestionHotspotsCached(0);
 
@@ -297,6 +308,7 @@ public class SimulationController {
                             avgSpeed,
                             avgVehPerEdge,
                             cars, buses, trucks, taxis, emergency,
+                            colorCounts,
                             hotspots,
                             fastestMap,
                             co2,
