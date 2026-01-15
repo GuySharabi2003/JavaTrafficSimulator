@@ -11,6 +11,7 @@ import java.util.Map;
 public final class StatsSnapshot {
     public final long tick;
     public final double simTime;
+    public final double tickSpeed; // ticks per second
 
     public final double averageSpeed; // m/s
     public final double averageVehiclesPerEdge; // count
@@ -34,6 +35,7 @@ public final class StatsSnapshot {
     public StatsSnapshot(
             long tick,
             double simTime,
+            double tickSpeed,
             double averageSpeed,
             double averageVehiclesPerEdge,
             int cars, int buses, int trucks, int taxis, int emergency,
@@ -46,6 +48,7 @@ public final class StatsSnapshot {
     ) {
         this.tick = tick;
         this.simTime = simTime;
+        this.tickSpeed = tickSpeed;
         this.averageSpeed = averageSpeed;
         this.averageVehiclesPerEdge = averageVehiclesPerEdge;
         this.cars = cars;

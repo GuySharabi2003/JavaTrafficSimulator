@@ -27,7 +27,10 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import sim.core.SimulationController;
+import sim.manager.StatsSnapshot;
 import sim.model.SimVehicle;
+
 
 /**
  * Visual panel that draws the SUMO network and all vehicles.
@@ -462,7 +465,24 @@ public class SimulationPanel {
     drawSignalBounds.clear();
 
         int vehicleCount = vehicles != null ? vehicles.size() : 0;
-        hudLabel.setText("🚗 " + vehicleCount + " Vehicles found on Map");
+        
+        // Get tick and tickspeed from snapshot if available
+        StatsSnapshot snapshot = null;
+        try {
+            SimulationController controller = SimulationGUI.getController();
+            if (controller != null) {
+                snapshot = controller.getLatestStatsSnapshot();
+            }
+        } catch (Exception e) {
+            // Ignore if controller is not available
+        }
+        
+        String hudText = "🚗 " + vehicleCount + " Vehicles on Map";
+        if (snapshot != null) {
+            hudText += "  |  Tick: " + snapshot.tick;
+            hudText += String.format("  |  Speed: %.1f ticks/s", snapshot.tickSpeed);
+        }
+        hudLabel.setText(hudText);
 
     Map<String, javafx.scene.paint.Color> laneIdToFx =
         SimulationGUI.getGUI().getLaneIdToFxColor();

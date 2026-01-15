@@ -291,6 +291,10 @@ public class SimulationController {
                     statisticsManager.updateVehicleTravelTimes();
                     double lastTravelTime = statisticsManager.popLastCompletedRouteTravelTime();
 
+                    // Calculate tick speed
+                    long tickSleepMillis = config.getTickSleepMillis();
+                    double tickSpeed = tickSleepMillis > 0 ? 1000.0 / tickSleepMillis : 0.0;
+
             boolean doEmissionUpdate = (lastEmissionUpdateTick < 0 || (currentTick - lastEmissionUpdateTick) >= emissionUpdatePeriod);
             double co2 = doEmissionUpdate
                 ? statisticsManager.getTotalCO2Aggregated(this.config, this.vehicleManager)
@@ -305,6 +309,7 @@ public class SimulationController {
                     latestStats = new StatsSnapshot(
                             currentTick,
                             simTime,
+                            tickSpeed,
                             avgSpeed,
                             avgVehPerEdge,
                             cars, buses, trucks, taxis, emergency,

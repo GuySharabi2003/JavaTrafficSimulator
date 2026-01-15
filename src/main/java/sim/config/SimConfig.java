@@ -8,7 +8,7 @@ public class SimConfig {
 
     // --- 1. Simulation / Time control ---
     private double stepLengthSeconds = 1.0;   // --step-length
-    private long tickSleepMillis = 200;
+    private long tickSleepMillis = 1000;
     private double maxSimulationTime = 0.0;   // [s], 0 = unlimited
     private int initialRandomVehicles = 100;
 
@@ -410,7 +410,7 @@ public class SimConfig {
         } else {
             newMillis = current - amount;
         }
-        long minTickSpeed = 100;
+        long minTickSpeed = 300;
         if (newMillis < minTickSpeed) {
             setTickSleepMillis(minTickSpeed);
             return false;
@@ -421,13 +421,13 @@ public class SimConfig {
 
     /**
      * Sets the tick sleep time directly to a fixed value.
-     * Values below 100 ms are not allowed and will be corrected to the minimum.
+     * Values below 300 ms are not allowed and will be corrected to the minimum.
      *
      * @param newMillis Desired tick sleep in milliseconds.
      * @return true if the requested value was valid, false if it was corrected to the minimum.
      */
     public boolean adjustTickSleepMillisFixed(int newMillis) {
-        int minTickSpeed = 100;
+        int minTickSpeed = 300;
         if (newMillis < minTickSpeed) {
             setTickSleepMillis(minTickSpeed);
             return false;

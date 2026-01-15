@@ -212,7 +212,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         SimConfig config = SimulationGUI.getConfig();
         boolean success = config.adjustTickSleepMillis(increase, ms);
         if (!success) {
-            log("Tickspeed cant be set lower than 100ms.");
+            log("Tickspeed cant be set lower than 300ms.");
         } else {
             if (!increase) {
                 log("Tickspeed was decreased by " + ms + " ms.");
@@ -233,7 +233,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         SimConfig config = SimulationGUI.getConfig();
         boolean success = config.adjustTickSleepMillisFixed(ms);
         if (!success) {
-            log("Tickspeed cant be set lower than 100ms.");
+            log("Tickspeed cant be set lower than 300ms.");
         } else {
             log("Tickspeed was set to " + ms + " ms.");
         }
