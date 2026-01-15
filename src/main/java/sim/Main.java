@@ -224,7 +224,8 @@ public class Main {
                     fromEdge,
                     toEdge,
                     i,
-                    typeId
+                    typeId,
+                    null
             );
             log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
         }

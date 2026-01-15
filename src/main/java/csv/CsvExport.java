@@ -11,7 +11,7 @@ public class CsvExport {
                 for (int i = 0; i < row.length; i++) {
                     writer.append(row[i]);
                     if (i < row.length - 1) {
-                        writer.append(",");
+                        writer.append("; ");
                     }
                 }
                 writer.append("\n");

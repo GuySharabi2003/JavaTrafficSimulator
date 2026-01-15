@@ -1,18 +1,19 @@
 package sim;
-import java.util.List;
 import java.util.ArrayList;
-import java.util.Random;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
+
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 import sim.core.SimulationController;
 import sim.manager.RouteManager;
@@ -471,7 +472,8 @@ public class RandomVehicles {
                                                String fromEdge,
                                                String toEdge,
                                                int index,
-                                               String typeId) {
+                                               String typeId,
+                                               org.eclipse.sumo.libtraci.TraCIColor color) {
 
         VehicleManager vehicleManager = controller.getVehicleManager();
         RouteManager routeManager = controller.getRouteManager();
@@ -514,22 +516,27 @@ public class RandomVehicles {
             return;
         }
 
-        // Farbwerte aus vehicleTypeAttributes lesen, falls vorhanden
-        double r = 1.0, g = 1.0, b = 0.0; // Default: car = gelb
-        Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
-        if (attrs != null && attrs.containsKey("color")) {
-            String[] colorParts = attrs.get("color").split(",");
-            try {
-                if (colorParts.length == 3) {
-                    r = Double.parseDouble(colorParts[0]);
-                    g = Double.parseDouble(colorParts[1]);
-                    b = Double.parseDouble(colorParts[2]);
+        // Setting the color 
+        if (color != null) {
+            vehicleManager.setVehicleColor(vehId, color.getR() / 255.0, color.getG() / 255.0, color.getB() / 255.0, 1.0);
+        } else {
+            // Farbwerte aus vehicleTypeAttributes lesen, falls vorhanden
+            double r = 1.0, g = 1.0, b = 0.0; // Default: car = gelb
+            Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
+            if (attrs != null && attrs.containsKey("color")) {
+                String[] colorParts = attrs.get("color").split(",");
+                try {
+                    if (colorParts.length == 3) {
+                        r = Double.parseDouble(colorParts[0]);
+                        g = Double.parseDouble(colorParts[1]);
+                        b = Double.parseDouble(colorParts[2]);
+                    }
+                } catch (Exception e) {
+                    // Fallback
                 }
-            } catch (Exception e) {
-                // Fallback
             }
+            vehicleManager.setVehicleColor(vehId, r, g, b, 1.0);
         }
-        vehicleManager.setVehicleColor(vehId, r, g, b, 1.0);
 
 
     }

@@ -280,10 +280,16 @@ public class SimulationFrame {
         amountField.setPromptText("Amount");
         amountField.getStyleClass().add("amount_field");
         amountField.setPrefWidth(120);
+
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
+        // --- ComboBoxes (Color, Startstreet, Destination Street) ---
+        ComboBox<String> colorBox = new ComboBox<>();
+        colorBox.setPromptText("🎨 Color (Random if empty)");
+        colorBox.getStyleClass().add("param_field");
+        colorBox.setMaxWidth(Double.MAX_VALUE);
+        colorBox.getItems().addAll("🔴 Red", "🟡 Yellow", "🟢 Green", "🔵 Blue", "🟠 Orange");
 
-        // --- Street ComboBoxes (initialisierung, Listener wie gehabt) ---
         startEdgeCombo.setPromptText("🛤 Start Street:");
         startEdgeCombo.getStyleClass().add("param_field");
         startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
@@ -357,12 +363,35 @@ public class SimulationFrame {
             // Enqueue live spawn requests to be processed on the simulation thread (avoids TraCI calls on UI threads)
             for (int i = 0; i < amount; i++) {
                 String typeId = RandomVehicles.pickRandomType(config);
-                controller.enqueueLiveSpawn(fromEdge, toEdge, typeId);
+                
+                // Parse selected color from colorBox (matching vehicleTypes.add.xml definitions)
+                org.eclipse.sumo.libtraci.TraCIColor color = null;
+                String selectedColor = colorBox.getValue();
+                if (selectedColor != null && !selectedColor.isEmpty()) {
+                    if (selectedColor.contains("Red")) {
+                        // Red = emergency (1,0,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 0, 0, 255);
+                    } else if (selectedColor.contains("Yellow")) {
+                        // Yellow = car (1,1,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 255, 0, 255);
+                    } else if (selectedColor.contains("Green")) {
+                        // Green = truck (0,1,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(0, 255, 0, 255);
+                    } else if (selectedColor.contains("Blue")) {
+                        // Blue = bus (0,0,1)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(0, 0, 255, 255);
+                    } else if (selectedColor.contains("Orange")) {
+                        // Orange = taxi (1,0.6,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 153, 0, 255);
+                    }
+                }
+                
+                controller.enqueueLiveSpawn(fromEdge, toEdge, typeId, color);
             }
             viewModel.log("🚗 Requested spawn of " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
 
-        VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
+        VBox vehicleParameters = new VBox(4, addVehicleRow, colorBox, startEdgeCombo, destinationEdgeCombo);
 
 
         // Delete vehicle by ID

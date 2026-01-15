@@ -33,6 +33,31 @@ public class StatisticsManager {
 
     // Cache edge ids once to avoid repeated Edge.getIDList() calls on large networks
     private volatile org.eclipse.sumo.libtraci.StringVector cachedEdgeIds = null;
+    
+    // Vehicle Filters
+    private VehicleTypeFilter vehicleTypeFilter = VehicleTypeFilter.ALL_TYPES;
+    private ColorFilter colorFilter = ColorFilter.NO_FILTER;
+    private double minSpeedFilter = 0.0; // km/h
+    private double maxSpeedFilter = 200.0; // km/h
+    
+    public enum VehicleTypeFilter {
+        ALL_TYPES,
+        CARS_ONLY,
+        BUSES_ONLY,
+        TRUCKS_ONLY,
+        TAXIS_ONLY,
+        EMERGENCY_ONLY
+    }
+    
+    public enum ColorFilter {
+        NO_FILTER,
+        BLUE,
+        RED,
+        GREEN,
+        YELLOW,
+        ORANGE
+    }
+    
     private void ensureEdgeIdsCached() {
         if (cachedEdgeIds == null) {
             synchronized (this) {
@@ -53,6 +78,186 @@ public class StatisticsManager {
         this.maxHistorySize = 100;
     }
 
+    // -------- Vehicle Filter Management --------
+
+    /**
+     * Sets the vehicle type filter.
+     * @param filter vehicle type to filter by
+     */
+    public void setVehicleTypeFilter(VehicleTypeFilter filter) {
+        this.vehicleTypeFilter = filter != null ? filter : VehicleTypeFilter.ALL_TYPES;
+    }
+
+    /**
+     * Sets the color filter.
+     * @param color color to filter by (NO_FILTER for no filter)
+     */
+    public void setColorFilter(ColorFilter color) {
+        this.colorFilter = color != null ? color : ColorFilter.NO_FILTER;
+    }
+
+    /**
+     * Sets the speed range filter.
+     * @param minSpeed minimum speed in km/h
+     * @param maxSpeed maximum speed in km/h
+     */
+    public void setSpeedRangeFilter(double minSpeed, double maxSpeed) {
+        this.minSpeedFilter = Math.max(0, minSpeed);
+        this.maxSpeedFilter = Math.max(minSpeed, maxSpeed);
+    }
+
+    /**
+     * Clears all filters.
+     */
+    public void clearAllFilters() {
+        this.vehicleTypeFilter = VehicleTypeFilter.ALL_TYPES;
+        this.colorFilter = ColorFilter.NO_FILTER;
+        this.minSpeedFilter = 0.0;
+        this.maxSpeedFilter = 200.0;
+    }
+
+    /**
+     * Gets the current vehicle type filter.
+     * @return current vehicle type filter
+     */
+    public VehicleTypeFilter getVehicleTypeFilter() {
+        return vehicleTypeFilter;
+    }
+
+    /**
+     * Gets the current color filter.
+     * @return current color filter
+     */
+    public ColorFilter getColorFilter() {
+        return colorFilter;
+    }
+
+    /**
+     * Gets the minimum speed filter.
+     * @return minimum speed in km/h
+     */
+    public double getMinSpeedFilter() {
+        return minSpeedFilter;
+    }
+
+    /**
+     * Gets the maximum speed filter.
+     * @return maximum speed in km/h
+     */
+    public double getMaxSpeedFilter() {
+        return maxSpeedFilter;
+    }
+
+    /**
+     * Checks if a vehicle matches the current filters.
+     * @param vehicle vehicle to check
+     * @return true if vehicle passes all filters
+     */
+    private boolean matchesFilters(SimVehicle vehicle) {
+        // Type filter
+        if (!matchesTypeFilter(vehicle)) {
+            return false;
+        }
+        
+        // Color filter
+        if (colorFilter != ColorFilter.NO_FILTER && vehicle.getColor() != null) {
+            org.eclipse.sumo.libtraci.TraCIColor vColor = vehicle.getColor();
+            ColorFilter vehicleColor = matchColorToFilter(vColor);
+            if (vehicleColor != colorFilter) {
+                return false;
+            }
+        }
+        
+        // Speed filter (convert m/s to km/h)
+        double speedKmh = vehicle.getSpeed() * 3.6;
+        if (speedKmh < minSpeedFilter || speedKmh > maxSpeedFilter) {
+            return false;
+        }
+        
+        return true;
+    }
+
+    /**
+     * Checks if vehicle matches the type filter.
+     */
+    private boolean matchesTypeFilter(SimVehicle vehicle) {
+        if (vehicleTypeFilter == VehicleTypeFilter.ALL_TYPES) {
+            return true;
+        }
+        
+        String typeId = vehicle.getTypeID();
+        if (typeId == null) return false;
+        
+        String typeLower = typeId.toLowerCase();
+        
+        return switch (vehicleTypeFilter) {
+            case CARS_ONLY -> typeLower.contains("car") || typeLower.contains("passenger");
+            case BUSES_ONLY -> typeLower.contains("bus");
+            case TRUCKS_ONLY -> typeLower.contains("truck") || typeLower.contains("trailer");
+            case TAXIS_ONLY -> typeLower.contains("taxi");
+            case EMERGENCY_ONLY -> typeLower.contains("emergency") || typeLower.contains("ambulance") 
+                                    || typeLower.contains("police") || typeLower.contains("firebrigade");
+            default -> true;
+        };
+    }
+
+    /**
+     * Matches a TraCIColor to one of the predefined ColorFilter values.
+     * Maps XML color definitions:
+     * - Blue (0,0,1) 
+     * - Red (1,0,0) 
+     * - Green (0,1,0) 
+     * - Yellow (1,1,0)
+     * - Orange (1,0.6,0) 
+     */
+    private ColorFilter matchColorToFilter(org.eclipse.sumo.libtraci.TraCIColor color) {
+        int r = color.getR();
+        int g = color.getG();
+        int b = color.getB();
+        
+        // Match to predefined vehicle type colors (with tolerance for rounding)
+        // Blue: bus (0,0,255)
+        if (r < 50 && g < 50 && b > 200) return ColorFilter.BLUE;
+        
+        // Red: emergency (255,0,0)
+        if (r > 200 && g < 50 && b < 50) return ColorFilter.RED;
+        
+        // Green: truck (0,255,0)
+        if (r < 50 && g > 200 && b < 50) return ColorFilter.GREEN;
+        
+        // Orange: taxi (255,153,0) - check before yellow!
+        if (r > 200 && g > 100 && g < 180 && b < 50) return ColorFilter.ORANGE;
+        
+        // Yellow: car (255,255,0)
+        if (r > 200 && g > 200 && b < 50) return ColorFilter.YELLOW;
+        
+        return ColorFilter.NO_FILTER;
+    }
+
+    /**
+     * Returns the filtered list of vehicles based on all active filters.
+     * @return filtered list of vehicles
+     */
+    private List<SimVehicle> getFilteredVehicles() {
+        List<SimVehicle> allVehicles = vehicleManager.getVehiclesCached();
+        
+        // If all filters are in default state, return all vehicles
+        if (vehicleTypeFilter == VehicleTypeFilter.ALL_TYPES 
+            && colorFilter == ColorFilter.NO_FILTER 
+            && minSpeedFilter == 0.0 
+            && maxSpeedFilter >= 200.0) {
+            return allVehicles;
+        }
+        
+        List<SimVehicle> filtered = new ArrayList<>();
+        for (SimVehicle v : allVehicles) {
+            if (matchesFilters(v)) {
+                filtered.add(v);
+            }
+        }
+        return filtered;
+    }
+
 
     /**
      * @return current simulation time from SUMO (in seconds)
@@ -63,10 +268,37 @@ public class StatisticsManager {
 
 
     /**
-     * @return number of vehicles in the current simulation step
+     * @return number of vehicles in the current simulation step (respects filters)
      */
     public int getVehicleCount() {
-        return vehicleManager.getVehiclesCached().size();
+        return getFilteredVehicles().size();
+    }
+
+    /**
+     * Returns a map of vehicle counts grouped by color.
+     * Uses the same color matching logic as the color filter.
+     * @return Map of ColorFilter to count of vehicles with that color
+     */
+    public Map<ColorFilter, Integer> getVehicleCountByColor() {
+        Map<ColorFilter, Integer> colorCounts = new LinkedHashMap<>();
+        // Initialize all colors with 0
+        colorCounts.put(ColorFilter.BLUE, 0);
+        colorCounts.put(ColorFilter.RED, 0);
+        colorCounts.put(ColorFilter.GREEN, 0);
+        colorCounts.put(ColorFilter.YELLOW, 0);
+        colorCounts.put(ColorFilter.ORANGE, 0);
+        colorCounts.put(ColorFilter.NO_FILTER, 0); // For "other" colors
+        
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+        for (SimVehicle vehicle : vehicles) {
+            org.eclipse.sumo.libtraci.TraCIColor vColor = vehicle.getColor();
+            if (vColor != null) {
+                ColorFilter matchedColor = matchColorToFilter(vColor);
+                colorCounts.put(matchedColor, colorCounts.get(matchedColor) + 1);
+            }
+        }
+        
+        return colorCounts;
     }
 
     
@@ -850,6 +1082,118 @@ public class StatisticsManager {
         System.out.println("5 Edges with Highest Noise Emission: " + getTopNEdgesByNoiseEmission(5));
         System.out.println("5 Edges with Highest Vehicle Count: " + getTopNEdgesByVehicleCount(5));
         return 0.0;
+    }
+
+    /**
+     * Generates comprehensive statistics for the currently filtered vehicles.
+     * Uses the active filter state (vehicle type, color, speed range) to compute statistics
+     * only for vehicles that match the current filters.
+     * 
+     * @return Map containing all important statistics for filtered vehicles:
+     *         - vehicleCount: number of vehicles matching filters
+     *         - filteredVehicleIds: List of all vehicle IDs matching filters
+     *         - averageSpeed_ms: average speed in m/s (logic from getAverageSpeed())
+     *         - averageSpeed_kmh: average speed in km/h
+     *         - totalDistance_m: total distance traveled in meters (logic from getTotalDistanceTraveled())
+     *         - averageDistance_m: average distance per vehicle in meters
+     *         - maxSpeed_ms: maximum speed in m/s
+     *         - minSpeed_ms: minimum speed in m/s
+     *         - stoppedVehicles: number of vehicles with speed < 0.1 m/s
+     *         - fastestVehicles: Map of top 5 fastest vehicle IDs with their speeds in km/h
+     *         - highestDistanceVehicles: Map of top 5 vehicles by distance with their distances in km
+     */
+    public Map<String, Object> generateFilteredStatistics() {
+        Map<String, Object> stats = new LinkedHashMap<>();
+        
+        // Get filtered vehicles based on current filter settings
+        List<SimVehicle> filteredVehicles = getFilteredVehicles();
+        int count = filteredVehicles.size();
+        
+        // Collect all filtered vehicle IDs
+        List<String> filteredVehicleIds = new ArrayList<>();
+        for (SimVehicle v : filteredVehicles) {
+            filteredVehicleIds.add(v.getId());
+        }
+        
+        stats.put("vehicleCount", count);
+        stats.put("filteredVehicleIds", filteredVehicleIds);
+        
+        if (count == 0) {
+            // Return zeros for empty result set
+            stats.put("averageSpeed_ms", 0.0);
+            stats.put("averageSpeed_kmh", 0.0);
+            stats.put("totalDistance_m", 0.0);
+            stats.put("averageDistance_m", 0.0);
+            stats.put("maxSpeed_ms", 0.0);
+            stats.put("minSpeed_ms", 0.0);
+            stats.put("stoppedVehicles", 0);
+            stats.put("fastestVehicles", new LinkedHashMap<String, Double>());
+            stats.put("highestDistanceVehicles", new LinkedHashMap<String, Double>());
+            return stats;
+        }
+        
+        // Calculate average speed (same logic as getAverageSpeed())
+        double speedSum = 0.0;
+        for (SimVehicle v : filteredVehicles) {
+            speedSum += v.getSpeed();
+        }
+        double avgSpeed = speedSum / count;
+        stats.put("averageSpeed_ms", avgSpeed);
+        stats.put("averageSpeed_kmh", avgSpeed * 3.6);
+        
+        // Calculate max and min speed + stopped vehicles
+        double maxSpeed = Double.MIN_VALUE;
+        double minSpeed = Double.MAX_VALUE;
+        int stoppedVehicles = 0;
+        for (SimVehicle v : filteredVehicles) {
+            double speed = v.getSpeed();
+            maxSpeed = Math.max(maxSpeed, speed);
+            minSpeed = Math.min(minSpeed, speed);
+            if (speed < 0.1) { // Consider stopped if speed < 0.1 m/s
+                stoppedVehicles++;
+            }
+        }
+        stats.put("maxSpeed_ms", maxSpeed);
+        stats.put("minSpeed_ms", minSpeed);
+        stats.put("stoppedVehicles", stoppedVehicles);
+        
+        // Calculate total distance (same logic as getTotalDistanceTraveled())
+        double totalDistance = 0.0;
+        for (SimVehicle v : filteredVehicles) {
+            Double distance = v.getDistance();
+            if (distance != null) {
+                totalDistance += distance;
+            }
+        }
+        stats.put("totalDistance_m", totalDistance);
+        stats.put("averageDistance_m", totalDistance / count);
+        
+        // Get fastest vehicles with their speeds (same logic as getNVehiclesWithHighestSpeed())
+        List<SimVehicle> sortedBySpeed = new ArrayList<>(filteredVehicles);
+        sortedBySpeed.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
+        Map<String, Double> fastestVehiclesMap = new LinkedHashMap<>();
+        for (int i = 0; i < Math.min(5, sortedBySpeed.size()); i++) {
+            SimVehicle v = sortedBySpeed.get(i);
+            fastestVehiclesMap.put(v.getId(), v.getSpeed() * 3.6); // Convert to km/h
+        }
+        stats.put("fastestVehicles", fastestVehiclesMap);
+        
+        // Get vehicles with highest distance traveled
+        List<SimVehicle> sortedByDistance = new ArrayList<>(filteredVehicles);
+        sortedByDistance.sort((a, b) -> {
+            Double distA = a.getDistance() != null ? a.getDistance() : 0.0;
+            Double distB = b.getDistance() != null ? b.getDistance() : 0.0;
+            return Double.compare(distB, distA);
+        });
+        Map<String, Double> highestDistanceVehiclesMap = new LinkedHashMap<>();
+        for (int i = 0; i < Math.min(5, sortedByDistance.size()); i++) {
+            SimVehicle v = sortedByDistance.get(i);
+            Double distance = v.getDistance() != null ? v.getDistance() : 0.0;
+            highestDistanceVehiclesMap.put(v.getId(), distance / 1000.0); // Convert to km
+        }
+        stats.put("highestDistanceVehicles", highestDistanceVehiclesMap);
+        
+        return stats;
     }
 
 

@@ -1,9 +1,12 @@
 package gui;
 
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.chart.XYChart.Series;
 import javafx.scene.layout.HBox;
@@ -23,6 +26,9 @@ public class DashboardBottomPanel {
     private final NumberAxis yNoiseEmissionsAxis = new NumberAxis();
     private final Series<Number, Number> noiseEmissionsSeries = new Series<>();
     private final LineChart<Number, Number> noiseEmissionsChart = new LineChart<>(xNoiseEmissionsAxis, yNoiseEmissionsAxis);
+
+    private final PieChart vehicleColorPieChart = new PieChart(); // Pie Chart for Vehicle Color Distribution
+    private final ObservableList<PieChart.Data> colorPieChartData = FXCollections.observableArrayList();
 
     public DashboardBottomPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
@@ -62,8 +68,21 @@ public class DashboardBottomPanel {
         emissionsChartBox2.getStyleClass().add("dashboard-panel");
 
 
-        // Add both chart boxes to the root HBox
-        root.getChildren().addAll(emissionsChartBox1, emissionsChartBox2);
+        // Setup Pie Chart for Vehicle Color Distribution
+        setupColorPieChart();
+        HBox pieChartBox = new HBox(vehicleColorPieChart);
+        HBox.setHgrow(pieChartBox, Priority.ALWAYS);
+        pieChartBox.setMaxWidth(Double.MAX_VALUE);
+        pieChartBox.setMaxHeight(Double.MAX_VALUE);
+        vehicleColorPieChart.setMaxWidth(Double.MAX_VALUE);
+        vehicleColorPieChart.setMaxHeight(Double.MAX_VALUE);
+        HBox.setHgrow(vehicleColorPieChart, Priority.ALWAYS);
+        pieChartBox.setAlignment(Pos.CENTER);
+        pieChartBox.getStyleClass().add("dashboard-panel");
+
+
+        // Add all chart boxes to the root HBox
+        root.getChildren().addAll(emissionsChartBox1, pieChartBox, emissionsChartBox2);
 
     }
 
@@ -116,6 +135,115 @@ public class DashboardBottomPanel {
             emissionsChart.getStyleClass().add("noise-line-chart");
         }
 
+    }
+
+    /**
+     * Sets up the pie chart for vehicle color distribution.
+     * Adds data categories for vehicle colors and connects data to the pie chart
+     */
+    public void setupColorPieChart() {
+ 
+            // Pie Chart Data
+            vehicleColorPieChart.setTitle("Vehicle Color Distribution");
+            PieChart.Data blueData = new PieChart.Data("Blue", 0);
+            PieChart.Data redData = new PieChart.Data("Red", 0);
+            PieChart.Data greenData = new PieChart.Data("Green", 0);
+            PieChart.Data yellowData = new PieChart.Data("Yellow", 0);
+            PieChart.Data orangeData = new PieChart.Data("Orange", 0);
+
+
+            // Add data to Pie Chart
+            colorPieChartData.addAll(
+                blueData,
+                redData,
+                greenData,
+                yellowData,
+                orangeData
+            );
+
+            vehicleColorPieChart.setData(colorPieChartData);
+            vehicleColorPieChart.getStyleClass().add("chart");
+            
+            // Set actual colors for each slice
+            javafx.application.Platform.runLater(() -> {
+                applyColorsToPieChart();
+            });
+        
+
+    }
+
+    /**
+     * Applies actual vehicle colors to the pie chart slices and legend
+     */
+    private void applyColorsToPieChart() {
+        for (int i = 0; i < colorPieChartData.size(); i++) {
+            PieChart.Data data = colorPieChartData.get(i);
+            javafx.scene.Node node = data.getNode();
+            
+            String color = switch (i) {
+                case 0 -> "#0000FF"; // Blue
+                case 1 -> "#FF0000"; // Red
+                case 2 -> "#00FF00"; // Green
+                case 3 -> "#FFFF00"; // Yellow
+                case 4 -> "#FF9900"; // Orange
+                default -> "#808080"; // Gray fallback
+            };
+            
+            // Apply color to pie slice
+            if (node != null) {
+                node.setStyle("-fx-pie-color: " + color + ";");
+            }
+        }
+        
+        // Apply colors to legend symbols
+        javafx.application.Platform.runLater(() -> {
+            for (javafx.scene.Node n : vehicleColorPieChart.lookupAll(".chart-legend-item")) {
+                if (n instanceof javafx.scene.control.Label) {
+                    javafx.scene.control.Label label = (javafx.scene.control.Label) n;
+                    String text = label.getText();
+                    String color = switch (text) {
+                        case "Blue" -> "#0000FF";
+                        case "Red" -> "#FF0000";
+                        case "Green" -> "#00FF00";
+                        case "Yellow" -> "#FFFF00";
+                        case "Orange" -> "#FF9900";
+                        default -> "#808080";
+                    };
+                    
+                    // Find the legend symbol (usually a Region node)
+                    if (label.getGraphic() != null && label.getGraphic() instanceof javafx.scene.layout.Region) {
+                        javafx.scene.layout.Region symbol = (javafx.scene.layout.Region) label.getGraphic();
+                        symbol.setStyle("-fx-background-color: " + color + ";");
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Update the pie chart with current data for vehicle color distribution
+     * run at each simulation tick
+     *
+     * @param colorCounts Map of color filters to counts
+     */
+    public void updateColorPieChart(java.util.Map<sim.manager.StatisticsManager.ColorFilter, Integer> colorCounts) {
+        if (colorCounts == null) return;
+
+        int blueCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.BLUE, 0);
+        int redCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.RED, 0);
+        int greenCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.GREEN, 0);
+        int yellowCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.YELLOW, 0);
+        int orangeCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.ORANGE, 0);
+
+        // Update each slice with current counts
+        colorPieChartData.get(0).setPieValue(blueCount);
+        colorPieChartData.get(1).setPieValue(redCount);
+        colorPieChartData.get(2).setPieValue(greenCount);
+        colorPieChartData.get(3).setPieValue(yellowCount);
+        colorPieChartData.get(4).setPieValue(orangeCount);
+        
+        // Reapply colors after data update
+        applyColorsToPieChart();
     }
  
     public void updateEmissionsChart(double time, double co2EmissionValue, double noiseEmissionValue) {

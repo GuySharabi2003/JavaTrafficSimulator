@@ -17,8 +17,8 @@ import org.w3c.dom.NodeList;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
@@ -514,9 +514,37 @@ public class SimulationPanel {
                     double length = vehicle.getLength();
                     double width  = vehicle.getWidth();
                     double angle  = vehicle.getAngle();
-                    //fix for longer vehicles
-                    if (length <= 0) length = 4.5;
-                    if (width  <= 0) width  = 1.8;
+                    
+                    // Apply vehicle-type-specific sizes with very visible differences
+                    String typeId = vehicle.getTypeID();
+                    if (typeId != null) {
+                        String typeLower = typeId.toLowerCase();
+                        if (typeLower.contains("bus")) {
+                            // Bus: 
+                            length = 9.5;
+                            width = 2.7;
+                        } else if (typeLower.contains("truck") || typeLower.contains("trailer")) {
+                            // Truck: 
+                            length = 13.0;
+                            width = 2.9;
+                        } else if (typeLower.contains("emergency")) {
+                            // Emergency: 
+                            length = 7.0;
+                            width = 2.4;
+                        } else if (typeLower.contains("taxi")) {
+                            // Taxi: 
+                            length = 5.0;
+                            width = 2.0;
+                        } else {
+                            // Normal car (passenger, car, default): 
+                            length = 4.0;
+                            width = 1.7;
+                        }
+                    } else {
+                        // Fallback if typeId is null
+                        length = 4.0;
+                        width = 1.7;
+                    }
 
                     Point2D p0 = mapToCanvas(vehicle.getX(),     vehicle.getY());
                     double drawLength = length * scale;
