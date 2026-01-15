@@ -1,4 +1,3 @@
-
 # SUMO + Libtraci Java Demo
 
 ## Project Overview
@@ -186,6 +185,20 @@ You can override this by setting the `SUMO_BINARY` environment variable:
   $env:SUMO_BINARY = "C:\\Path\\to\\sumo-gui.exe"
   mvn exec:java
   ```
+
+  ## Exception Handling
+
+The project includes a structured exception handling mechanism to manage domain-specific errors effectively. The following exceptions are defined:
+
+- **ProjectException**: Base class for all project-specific runtime errors.
+- **InitializationException**: Handles errors during the setup and initialization of components such as parsers and renderers.
+- **SumoConfigException**: Manages errors related to SUMO configuration, including missing files and invalid structures.
+- **MissingSumoConfigFileException**: Raised when the SUMO config file is missing or not set.
+- **InvalidSumoConfigException**: Indicates syntactical or structural issues in the SUMO configuration file.
+- **RouteGenerationException**: Captures errors during route generation, such as unsuitable networks or routing failures.
+- **NoStartEdgesException**: Specific case where no suitable start edges can be determined from the network.
+
+This structured approach allows for better error management and recovery strategies within the application.
 
 ## Logging
 

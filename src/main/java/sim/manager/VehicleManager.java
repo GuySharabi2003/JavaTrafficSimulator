@@ -80,7 +80,7 @@ public class VehicleManager {
                 org.eclipse.sumo.libtraci.Vehicle.setShapeClass(typeId, attrs.get("shape"));
             }
             // Weitere Attribute können nach Bedarf ergänzt werden
-        } catch (Exception e) {
+        } catch (Exception e) { //Deutsche fehler nachricht !
             log.error("Fehler beim Setzen von Attributen für Typ {}: {}", typeId, e.getMessage());
         }
     }

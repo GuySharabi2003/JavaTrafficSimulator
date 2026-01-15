@@ -482,7 +482,7 @@ public class RandomVehicles {
         boolean routeExists = false;
         try {
             routeExists = routeManager.routeExists(fromEdge, toEdge, typeId);
-        } catch (Exception e) {
+        } catch (Exception e) { //Deutsche Fehler !
             log.error("Fehler bei der Routenprüfung für {}: {}", typeId, e.getMessage(), e);
         }
         if (!routeExists) {
@@ -599,7 +599,7 @@ public class RandomVehicles {
         // Resolve net.xml from selected .sumocfg
         String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;
         if (cfgPath == null || cfgPath.isEmpty()) {
-            throw new IllegalArgumentException("SimConfig without sumo config file");
+            throw new exceptdif.Exceptions.MissingSumoConfigFileException();
         }
         int idx = cfgPath.lastIndexOf('/');
         String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
@@ -608,12 +608,12 @@ public class RandomVehicles {
         var db = dbf.newDocumentBuilder();
         var cfgDoc = db.parse(new java.io.File(cfgPath));
         var inputNodes = cfgDoc.getElementsByTagName("input");
-        if (inputNodes.getLength() == 0) throw new IllegalStateException("sumocfg has no <input>");
+        if (inputNodes.getLength() == 0) throw new exceptdif.Exceptions.InvalidSumoConfigException("sumocfg has no <input>");
         var input = (Element) inputNodes.item(0);
         var netFileNodes = input.getElementsByTagName("net-file");
-        if (netFileNodes.getLength() == 0) throw new IllegalStateException("sumocfg has no <net-file>");
+        if (netFileNodes.getLength() == 0) throw new exceptdif.Exceptions.InvalidSumoConfigException("sumocfg has no <net-file>");
         String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-        if (netFileName == null || netFileName.isEmpty()) throw new IllegalStateException("<net-file> without value");
+        if (netFileName == null || netFileName.isEmpty()) throw new exceptdif.Exceptions.InvalidSumoConfigException("<net-file> without value");
         String netPath = baseDir + "/" + netFileName;
 
         // Parse net.xml and build adjacency from explicit <connection from= to=> entries
@@ -668,8 +668,8 @@ public class RandomVehicles {
                 candidateStarts.add(e.getKey());
             }
         }
-        if (candidateStarts.isEmpty()) throw new IllegalStateException("No connected edges to start routes");
-        if (candidateStarts.isEmpty()) throw new IllegalStateException("No non-deadend edges to start routes");
+        if (candidateStarts.isEmpty()) throw exceptdif.Exceptions.NoStartEdgesException.noConnectedEdges();
+        if (candidateStarts.isEmpty()) throw exceptdif.Exceptions.NoStartEdgesException.noNonDeadendEdges();
 
         // Random walks to generate routes
     java.util.Random rnd = new java.util.Random();
