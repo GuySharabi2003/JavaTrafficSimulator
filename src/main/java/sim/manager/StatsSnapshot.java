@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import sim.filter.VehicleFilter.ColorFilter;
+
 /**
  * Immutable snapshot of metrics needed by the dashboard.
  * Built on the simulation thread and read on the JavaFX UI thread.
@@ -22,7 +24,7 @@ public final class StatsSnapshot {
     public final int taxis;
     public final int emergency;
 
-    public final Map<StatisticsManager.ColorFilter, Integer> colorCounts; 
+    public final Map<ColorFilter, Integer> colorCounts; 
 
     public final Map<String, Integer> congestionHotspots; // edgeId -> count
     public final Map<String, Double> topFastestVehicles;  // vehId -> speed (m/s)
@@ -39,7 +41,7 @@ public final class StatsSnapshot {
             double averageSpeed,
             double averageVehiclesPerEdge,
             int cars, int buses, int trucks, int taxis, int emergency,
-            Map<StatisticsManager.ColorFilter, Integer> colorCounts,
+            Map<ColorFilter, Integer> colorCounts,
             Map<String, Integer> congestionHotspots,
             Map<String, Double> topFastestVehicles,
             double totalCO2Emission,

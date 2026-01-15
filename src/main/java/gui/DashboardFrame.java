@@ -23,6 +23,8 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import pdf.MarkdownToPdfFop;
 import sim.core.SimulationController;
+import sim.filter.VehicleFilter.ColorFilter;
+import sim.filter.VehicleFilter.VehicleTypeFilter;
 import sim.manager.StatisticsManager;
 
 public class DashboardFrame {
@@ -132,12 +134,12 @@ public class DashboardFrame {
         emergencyOnly.setToggleGroup(vehicleTypeGroup);
 
         // Add listeners to update StatisticsManager filter
-        allTypes.setOnAction(e -> statisticsManager.setVehicleTypeFilter(StatisticsManager.VehicleTypeFilter.ALL_TYPES));
-        carsOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(StatisticsManager.VehicleTypeFilter.CARS_ONLY));
-        busesOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(StatisticsManager.VehicleTypeFilter.BUSES_ONLY));
-        trucksOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(StatisticsManager.VehicleTypeFilter.TRUCKS_ONLY));
-        taxisOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(StatisticsManager.VehicleTypeFilter.TAXIS_ONLY));
-        emergencyOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(StatisticsManager.VehicleTypeFilter.EMERGENCY_ONLY));
+        allTypes.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.ALL_TYPES));
+        carsOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.CARS_ONLY));
+        busesOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.BUSES_ONLY));
+        trucksOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.TRUCKS_ONLY));
+        taxisOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.TAXIS_ONLY));
+        emergencyOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.EMERGENCY_ONLY));
 
         VBox vehicleTypeBox = new VBox(4, vehicleTypeFilterLabel, allTypes, carsOnly, busesOnly, trucksOnly, taxisOnly, emergencyOnly);
 
@@ -167,11 +169,11 @@ public class DashboardFrame {
         yellow.setToggleGroup(colorGroup);
     
         // Add listeners to update StatisticsManager color filter
-        noFilter.setOnAction(e -> statisticsManager.setColorFilter(StatisticsManager.ColorFilter.NO_FILTER));
-        blue.setOnAction(e -> statisticsManager.setColorFilter(StatisticsManager.ColorFilter.BLUE));
-        red.setOnAction(e -> statisticsManager.setColorFilter(StatisticsManager.ColorFilter.RED));
-        green.setOnAction(e -> statisticsManager.setColorFilter(StatisticsManager.ColorFilter.GREEN));
-        yellow.setOnAction(e -> statisticsManager.setColorFilter(StatisticsManager.ColorFilter.YELLOW));
+        noFilter.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.NO_FILTER));
+        blue.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.BLUE));
+        red.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.RED));
+        green.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.GREEN));
+        yellow.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.YELLOW));
 
         VBox colorBox = new VBox(8, colorFilterLabel, noFilter, blue, red, green, yellow);
         
@@ -187,20 +189,20 @@ public class DashboardFrame {
         Label minLabel = new Label("📉 Minimum (0km/h)");
         minLabel.getStyleClass().add("standard-label");
         minLabel.setMaxWidth(Double.MAX_VALUE);
-        Slider minSlider = new Slider(0, 200, 0);
+        Slider minSlider = new Slider(0, 100, 0);
         minSlider.getStyleClass().add("speed-range-slider");
         minSlider.setShowTickLabels(false);
         minSlider.setMaxWidth(Double.MAX_VALUE);
 
-        Label maxLabel = new Label("📈 Maximum (200km/h)");
+        Label maxLabel = new Label("📈 Maximum (100km/h)");
         maxLabel.getStyleClass().add("standard-label");
         maxLabel.setMaxWidth(Double.MAX_VALUE);
-        Slider maxSlider = new Slider(0, 200, 200);
+        Slider maxSlider = new Slider(0, 100, 100);
         maxSlider.getStyleClass().add("speed-range-slider");
         maxSlider.setShowTickLabels(false);
         maxSlider.setMaxWidth(Double.MAX_VALUE);
 
-        Label rangeLabel = new Label("0 - 200 km/h");
+        Label rangeLabel = new Label("0 - 100 km/h");
         rangeLabel.getStyleClass().add("speed-range-value");
         rangeLabel.setPadding(new Insets(6, 0, 6, 0));
         rangeLabel.setMaxWidth(Double.MAX_VALUE);

@@ -10,6 +10,7 @@ import sim.control.InterfaceTrafficLightController;
 import sim.control.RandomTrafficLightController;
 import sim.control.RoundRobinTrafficLightController;
 import sim.control.TrafficLightController;
+import sim.filter.VehicleFilter.ColorFilter;
 import sim.manager.EdgeManager;
 import sim.manager.RouteManager;
 import sim.manager.StatisticsManager;
@@ -276,7 +277,7 @@ public class SimulationController {
                     int emergency = vehicleManager.getVehiclesByType("emergency").size();
 
                     // Calculate color statistics
-                    java.util.Map<sim.manager.StatisticsManager.ColorFilter, Integer> colorCounts = statisticsManager.getVehicleCountByColor();
+                    java.util.Map<ColorFilter, Integer> colorCounts = statisticsManager.getVehicleCountByColor();
 
                     java.util.Map<String, Integer> hotspots = statisticsManager.getCongestionHotspotsCached(0);
 

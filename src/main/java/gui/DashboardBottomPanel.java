@@ -11,6 +11,7 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.chart.XYChart.Series;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import sim.filter.VehicleFilter.ColorFilter;
 
 public class DashboardBottomPanel {
 
@@ -226,14 +227,14 @@ public class DashboardBottomPanel {
      *
      * @param colorCounts Map of color filters to counts
      */
-    public void updateColorPieChart(java.util.Map<sim.manager.StatisticsManager.ColorFilter, Integer> colorCounts) {
+    public void updateColorPieChart(java.util.Map<ColorFilter, Integer> colorCounts) {
         if (colorCounts == null) return;
 
-        int blueCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.BLUE, 0);
-        int redCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.RED, 0);
-        int greenCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.GREEN, 0);
-        int yellowCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.YELLOW, 0);
-        int orangeCount = colorCounts.getOrDefault(sim.manager.StatisticsManager.ColorFilter.ORANGE, 0);
+        int blueCount = colorCounts.getOrDefault(ColorFilter.BLUE, 0);
+        int redCount = colorCounts.getOrDefault(ColorFilter.RED, 0);
+        int greenCount = colorCounts.getOrDefault(ColorFilter.GREEN, 0);
+        int yellowCount = colorCounts.getOrDefault(ColorFilter.YELLOW, 0);
+        int orangeCount = colorCounts.getOrDefault(ColorFilter.ORANGE, 0);
 
         // Update each slice with current counts
         colorPieChartData.get(0).setPieValue(blueCount);
