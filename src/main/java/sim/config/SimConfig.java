@@ -37,7 +37,7 @@ public class SimConfig {
     // Cache mostly static vehicle properties (length/width/color) per vehicle to avoid repeated TraCI calls
     private boolean cacheVehicleStaticProps = true;
     // Update period for nextTLS info in ticks (>=1). Higher values reduce TraCI calls.
-    private int nextTlsInfoUpdatePeriod = 2;
+    private int nextTlsInfoUpdatePeriod = 20;
     // Update period for vehicle color (TraCIColor) in ticks (>=1). Allows occasional refresh when colors change.
     private int vehicleColorUpdatePeriod = 5;
 
