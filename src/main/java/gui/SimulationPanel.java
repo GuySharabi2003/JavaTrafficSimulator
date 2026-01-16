@@ -540,21 +540,19 @@ public class SimulationPanel {
                     if (typeId != null) {
                         String typeLower = typeId.toLowerCase();
                         if (typeLower.contains("bus")) {
-                            // Bus: 
-                            length = 9.5;
-                            width = 2.7;
+                            length = 7.0;
+                            width = 2.5;
                         } else if (typeLower.contains("truck") || typeLower.contains("trailer")) {
-                            // Truck: 
-                            length = 13.0;
-                            width = 2.9;
+                            length = 8.0;
+                            width = 2.5;
                         } else if (typeLower.contains("emergency")) {
                             // Emergency: 
-                            length = 7.0;
-                            width = 2.4;
+                            length = 5.5;
+                            width = 2.3;
                         } else if (typeLower.contains("taxi")) {
                             // Taxi: 
-                            length = 5.0;
-                            width = 2.0;
+                            length = 4.3;
+                            width = 1.8;
                         } else {
                             // Normal car (passenger, car, default): 
                             length = 4.0;
@@ -573,7 +571,10 @@ public class SimulationPanel {
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
                     gc.rotate(+(angle - 90));
-                    gc.fillRect(-drawLength / 2, -drawWidth / 2, drawLength, drawWidth);
+                    
+                    // Draw detailed vehicle shape based on type
+                    drawDetailedVehicle(gc, typeId, drawLength, drawWidth, fxColor);
+                    
                     gc.restore();
 
             drawVehicleRefs.add(vehicle);
@@ -879,5 +880,300 @@ public class SimulationPanel {
             return (idx > 0) ? laneId.substring(0, idx) : laneId;
         }
         return null;
+    }
+
+    /**
+     * Draws a detailed vehicle shape based on its type.
+     * Coordinates are relative to vehicle center, rotated to match vehicle direction.
+     */
+    private void drawDetailedVehicle(GraphicsContext gc, String typeId, double length, double width, Color color) {
+        if (typeId == null) {
+            // Fallback: simple rectangle
+            gc.setFill(color);
+            gc.fillRect(-length / 2, -width / 2, length, width);
+            return;
+        }
+
+        String typeLower = typeId.toLowerCase();
+        
+        if (typeLower.contains("bus")) {
+            drawBus(gc, length, width, color);
+        } else if (typeLower.contains("truck")) {
+            drawTruck(gc, length, width, color);
+        } else if (typeLower.contains("emergency")) {
+            drawEmergency(gc, length, width, color);
+        } else if (typeLower.contains("taxi")) {
+            drawTaxi(gc, length, width, color);
+        } else {
+            drawCar(gc, length, width, color);
+        }
+    }
+
+    private void drawCar(GraphicsContext gc, double length, double width, Color color) {
+        // Main body
+        gc.setFill(color);
+        gc.fillRect(-length / 2, -width / 2, length, width);
+        
+        // Hood (front section, slightly darker)
+        gc.setFill(color.darker());
+        gc.fillRect(length * 0.25, -width / 2, length * 0.25, width);
+        
+        // Windshield (front window)
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
+        
+        // Side windows
+        gc.setFill(Color.LIGHTBLUE.darker());
+        gc.fillRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
+        
+        // Rear window
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(-length * 0.35, -width * 0.3, length * 0.15, width * 0.6);
+        
+        // Headlights (white/yellow)
+        gc.setFill(Color.LIGHTYELLOW);
+        gc.fillRect(length * 0.42, -width * 0.35, length * 0.08, width * 0.25);
+        gc.fillRect(length * 0.42, width * 0.1, length * 0.08, width * 0.25);
+        
+        // Taillights (red)
+        gc.setFill(Color.RED);
+        gc.fillRect(-length * 0.48, -width * 0.35, length * 0.05, width * 0.2);
+        gc.fillRect(-length * 0.48, width * 0.15, length * 0.05, width * 0.2);
+        
+        // Side mirrors
+        gc.setFill(color.darker());
+        gc.fillRect(length * 0.1, -width * 0.55, length * 0.08, width * 0.15);
+        gc.fillRect(length * 0.1, width * 0.4, length * 0.08, width * 0.15);
+        
+        // Main outline
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.35);
+        gc.strokeRect(-length / 2, -width / 2, length, width);
+        
+        // Window frames
+        gc.setLineWidth(0.2);
+        gc.strokeRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
+        gc.strokeRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
+    }
+
+    private void drawBus(GraphicsContext gc, double length, double width, Color color) {
+        // Main body
+        gc.setFill(color);
+        gc.fillRect(-length / 2, -width / 2, length, width);
+        
+        // Roof section (darker)
+        gc.setFill(color.darker());
+        gc.fillRect(-length / 2, -width / 2, length, width * 0.2);
+        
+        // Multiple passenger windows
+        gc.setFill(Color.LIGHTBLUE);
+        double windowWidth = width * 0.4;
+        double windowSpacing = length / 7;
+        for (int i = 0; i < 6; i++) {
+            double windowX = -length / 2 + windowSpacing * (i + 0.7);
+            gc.fillRect(windowX, -windowWidth / 2, windowSpacing * 0.65, windowWidth);
+        }
+        
+        // Front windshield
+        gc.setFill(Color.LIGHTBLUE.darker());
+        gc.fillRect(length * 0.35, -width * 0.35, length * 0.13, width * 0.7);
+        
+        // Door (dark)
+        gc.setFill(color.darker().darker());
+        gc.fillRect(-length * 0.4, -width * 0.45, length * 0.12, width * 0.9);
+        
+        // Headlights
+        gc.setFill(Color.LIGHTYELLOW);
+        gc.fillRect(length * 0.45, -width * 0.35, length * 0.05, width * 0.2);
+        gc.fillRect(length * 0.45, width * 0.15, length * 0.05, width * 0.2);
+        
+        // Taillights
+        gc.setFill(Color.RED);
+        gc.fillRect(-length * 0.48, -width * 0.35, length * 0.04, width * 0.15);
+        gc.fillRect(-length * 0.48, width * 0.2, length * 0.04, width * 0.15);
+        
+        // Main outline
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.4);
+        gc.strokeRect(-length / 2, -width / 2, length, width);
+        
+        // Window frames
+        gc.setLineWidth(0.2);
+        for (int i = 0; i < 6; i++) {
+            double windowX = -length / 2 + windowSpacing * (i + 0.7);
+            gc.strokeRect(windowX, -windowWidth / 2, windowSpacing * 0.65, windowWidth);
+        }
+    }
+
+    private void drawTruck(GraphicsContext gc, double length, double width, Color color) {
+        double cargoLength = length * 0.55;
+        double cabinLength = length * 0.45;
+        
+        // Cargo area (back)
+        gc.setFill(color.darker());
+        gc.fillRect(-length / 2, -width / 2, cargoLength, width);
+        
+        // Cargo stripes
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.2);
+        for (int i = 1; i < 4; i++) {
+            double x = -length / 2 + (cargoLength / 4) * i;
+            gc.strokeLine(x, -width / 2, x, width / 2);
+        }
+        
+        // Cabin (front)
+        gc.setFill(color);
+        gc.fillRect(-length / 2 + cargoLength, -width / 2, cabinLength, width);
+        
+        // Cabin roof (darker)
+        gc.setFill(color.darker());
+        gc.fillRect(-length / 2 + cargoLength, -width / 2, cabinLength, width * 0.25);
+        
+        // Windshield
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(-length / 2 + cargoLength + cabinLength * 0.15, -width * 0.35, cabinLength * 0.4, width * 0.7);
+        
+        // Side windows
+        gc.setFill(Color.LIGHTBLUE.darker());
+        gc.fillRect(-length / 2 + cargoLength + cabinLength * 0.6, -width * 0.35, cabinLength * 0.2, width * 0.7);
+        
+        // Headlights
+        gc.setFill(Color.LIGHTYELLOW);
+        gc.fillRect(length * 0.45, -width * 0.35, length * 0.05, width * 0.25);
+        gc.fillRect(length * 0.45, width * 0.1, length * 0.05, width * 0.25);
+        
+        // Grille
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRect(length * 0.42, -width * 0.2, length * 0.03, width * 0.4);
+        
+        // Taillights
+        gc.setFill(Color.RED);
+        gc.fillRect(-length * 0.48, -width * 0.4, length * 0.03, width * 0.15);
+        gc.fillRect(-length * 0.48, width * 0.25, length * 0.03, width * 0.15);
+        
+        // Outlines
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.4);
+        gc.strokeRect(-length / 2, -width / 2, cargoLength, width);
+        gc.strokeRect(-length / 2 + cargoLength, -width / 2, cabinLength, width);
+    }
+
+    private void drawEmergency(GraphicsContext gc, double length, double width, Color color) {
+        // Main body
+        gc.setFill(color);
+        gc.fillRect(-length / 2, -width / 2, length, width);
+        
+        // White stripe with reflective border
+        gc.setFill(Color.YELLOW);
+        gc.fillRect(-length / 2, -width * 0.18, length, width * 0.36);
+        gc.setFill(Color.WHITE);
+        gc.fillRect(-length / 2, -width * 0.15, length, width * 0.3);
+        
+        // Medical cross
+        gc.setFill(Color.RED.darker());
+        double crossSize = width * 0.15;
+        gc.fillRect(-crossSize / 2, -width * 0.15, crossSize, width * 0.3);
+        gc.fillRect(-length * 0.1, -crossSize / 2, length * 0.2, crossSize);
+        
+        // Windshield
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(length * 0.1, -width * 0.35, length * 0.2, width * 0.7);
+        
+        // Side windows
+        gc.setFill(Color.LIGHTBLUE.darker());
+        gc.fillRect(-length * 0.1, -width * 0.35, length * 0.15, width * 0.7);
+        
+        // Emergency lights on top (flashing)
+        gc.setFill(Color.BLUE.brighter());
+        gc.fillRect(-length * 0.25, -width * 0.65, length * 0.15, width * 0.2);
+        gc.setFill(Color.RED.brighter());
+        gc.fillRect(length * 0.1, -width * 0.65, length * 0.15, width * 0.2);
+        
+        // Headlights (bright)
+        gc.setFill(Color.WHITE);
+        gc.fillRect(length * 0.42, -width * 0.35, length * 0.08, width * 0.25);
+        gc.fillRect(length * 0.42, width * 0.1, length * 0.08, width * 0.25);
+        
+        // Taillights
+        gc.setFill(Color.RED);
+        gc.fillRect(-length * 0.48, -width * 0.35, length * 0.05, width * 0.2);
+        gc.fillRect(-length * 0.48, width * 0.15, length * 0.05, width * 0.2);
+        
+        // Side mirrors
+        gc.setFill(color.darker());
+        gc.fillRect(length * 0.15, -width * 0.55, length * 0.08, width * 0.15);
+        gc.fillRect(length * 0.15, width * 0.4, length * 0.08, width * 0.15);
+        
+        // Main outline
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.35);
+        gc.strokeRect(-length / 2, -width / 2, length, width);
+        
+        // Light bar outline
+        gc.setLineWidth(0.2);
+        gc.strokeRect(-length * 0.25, -width * 0.65, length * 0.5, width * 0.2);
+    }
+
+    private void drawTaxi(GraphicsContext gc, double length, double width, Color color) {
+        // Main body
+        gc.setFill(color);
+        gc.fillRect(-length / 2, -width / 2, length, width);
+        
+        // Hood (darker)
+        gc.setFill(color.darker());
+        gc.fillRect(length * 0.25, -width / 2, length * 0.25, width);
+        
+        // Windshield
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
+        
+        // Side windows
+        gc.setFill(Color.LIGHTBLUE.darker());
+        gc.fillRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
+        
+        // Rear window
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(-length * 0.35, -width * 0.3, length * 0.15, width * 0.6);
+        
+        // Taxi sign on roof (illuminated)
+        gc.setFill(Color.YELLOW.brighter());
+        gc.fillRect(-length * 0.1, -width * 0.75, length * 0.25, width * 0.3);
+        gc.setFill(Color.BLACK);
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.15);
+        // TAXI text (simplified as stripes)
+        gc.strokeLine(-length * 0.05, -width * 0.6, length * 0.1, -width * 0.6);
+        
+        // Headlights
+        gc.setFill(Color.LIGHTYELLOW);
+        gc.fillRect(length * 0.42, -width * 0.35, length * 0.08, width * 0.25);
+        gc.fillRect(length * 0.42, width * 0.1, length * 0.08, width * 0.25);
+        
+        // Taillights
+        gc.setFill(Color.RED);
+        gc.fillRect(-length * 0.48, -width * 0.35, length * 0.05, width * 0.2);
+        gc.fillRect(-length * 0.48, width * 0.15, length * 0.05, width * 0.2);
+        
+        // Side mirrors
+        gc.setFill(color.darker());
+        gc.fillRect(length * 0.1, -width * 0.55, length * 0.08, width * 0.15);
+        gc.fillRect(length * 0.1, width * 0.4, length * 0.08, width * 0.15);
+        
+        // Checkered pattern on side (taxi marking)
+        gc.setFill(Color.BLACK);
+        for (int i = 0; i < 3; i++) {
+            double x = -length * 0.3 + i * length * 0.12;
+            gc.fillRect(x, width * 0.35, length * 0.05, width * 0.1);
+        }
+        
+        // Main outline
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(0.35);
+        gc.strokeRect(-length / 2, -width / 2, length, width);
+        
+        // Window frames
+        gc.setLineWidth(0.2);
+        gc.strokeRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
+        gc.strokeRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
     }
 }
