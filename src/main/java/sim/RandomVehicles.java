@@ -374,12 +374,13 @@ public class RandomVehicles {
                 vehicles.append("-->\n");
             }
 
-            // Random colors options (Blue, Red, Green, Yellow)
+            // Random colors options (Blue, Red, Green, Yellow, Orange)
             String[] randomColors = {
                 "0,0,1",      // Blue
                 "1,0,0",      // Red
                 "0,1,0",      // Green
-                "1,1,0"       // Yellow
+                "1,1,0",      // Yellow
+                "1,0.5,0"     // Orange
             };
             
             String colorAttr = randomColors[rnd.nextInt(randomColors.length)];
