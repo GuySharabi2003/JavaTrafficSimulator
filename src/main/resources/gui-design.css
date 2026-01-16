@@ -594,6 +594,9 @@
 .radio-yellow {
     -fx-text-fill: #dbce13;
 }
+.radio-orange {
+    -fx-text-fill: #ff9800;
+}
 
 
 .radio-car{

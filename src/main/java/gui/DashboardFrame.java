@@ -167,6 +167,10 @@ public class DashboardFrame {
         RadioButton yellow = new RadioButton("Yellow");
         yellow.getStyleClass().add("radio-yellow");
         yellow.setToggleGroup(colorGroup);
+
+        RadioButton orange = new RadioButton("Orange");
+        orange.getStyleClass().add("radio-orange");
+        orange.setToggleGroup(colorGroup);
     
         // Add listeners to update StatisticsManager color filter
         noFilter.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.NO_FILTER));
@@ -174,8 +178,9 @@ public class DashboardFrame {
         red.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.RED));
         green.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.GREEN));
         yellow.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.YELLOW));
+        orange.setOnAction(e -> statisticsManager.setColorFilter(ColorFilter.ORANGE));
 
-        VBox colorBox = new VBox(8, colorFilterLabel, noFilter, blue, red, green, yellow);
+        VBox colorBox = new VBox(8, colorFilterLabel, noFilter, blue, red, green, yellow, orange);
         
         VBox speedRangeBox = new VBox(8);
         speedRangeBox.setPadding(new Insets(8));
