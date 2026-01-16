@@ -374,11 +374,15 @@ public class RandomVehicles {
                 vehicles.append("-->\n");
             }
 
-            // color-Attribut aus vType übernehmen (falls vorhanden)
-            String colorAttr = null;
-            if (attrs != null) {
-                colorAttr = attrs.get("color");
-            }
+            // Random colors options (Blue, Red, Green, Yellow)
+            String[] randomColors = {
+                "0,0,1",      // Blue
+                "1,0,0",      // Red
+                "0,1,0",      // Green
+                "1,1,0"       // Yellow
+            };
+            
+            String colorAttr = randomColors[rnd.nextInt(randomColors.length)];
 
             vehicles.append("    <vehicle id=\"veh")
                     .append(i)
