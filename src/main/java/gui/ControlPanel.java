@@ -63,6 +63,7 @@ public class ControlPanel {
         build();
 
         viewModel.addStateListener(this::updateButtonStates);
+        viewModel.addSpeedChangeListener(this::updateSpeedButtonStates);
         updateButtonStates(); // Initial update
 
     }

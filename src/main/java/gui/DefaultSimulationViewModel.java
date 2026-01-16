@@ -22,6 +22,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     private boolean stopped;
     private boolean notStarted;
     private final List<Runnable> stateListeners = new ArrayList<>();
+    private final List<Runnable> speedChangeListeners = new ArrayList<>();
 
     /**
      * Creates a new DefaultSimulationViewModel.
@@ -219,6 +220,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             } else {
                 log("Tickspeed was increased by " + ms + " ms.");
             }
+            notifySpeedChange();
         }
     }
 
@@ -236,6 +238,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             log("Tickspeed cant be set lower than 300ms.");
         } else {
             log("Tickspeed was set to " + ms + " ms.");
+            notifySpeedChange();
         }
     }
 
@@ -265,6 +268,22 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     private void notifyStateChange() {
         for (Runnable listener : stateListeners) {
+            listener.run();
+        }
+    }
+
+    @Override
+    public void addSpeedChangeListener(Runnable listener) {
+        speedChangeListeners.add(listener);
+    }
+
+    @Override
+    public void removeSpeedChangeListener(Runnable listener) {
+        speedChangeListeners.remove(listener);
+    }
+
+    private void notifySpeedChange() {
+        for (Runnable listener : speedChangeListeners) {
             listener.run();
         }
     }
