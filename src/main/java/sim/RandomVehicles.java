@@ -50,7 +50,7 @@ public class RandomVehicles {
     ));
 
     // Load all route ids from <baseDir>/routes.rou.xml
-    private static void loadRouteIds(sim.config.SimConfig cfg) {
+    private static synchronized void loadRouteIds(sim.config.SimConfig cfg) {
         if (!routeIds.isEmpty()) {
             return;
         }
@@ -102,7 +102,7 @@ public class RandomVehicles {
         }
     }
 
-    private static void loadVehicleTypeAttributes(sim.config.SimConfig cfg) {
+    private static synchronized void loadVehicleTypeAttributes(sim.config.SimConfig cfg) {
         if (!vehicleTypeAttributes.isEmpty()) return;
         try {
             var factory = DocumentBuilderFactory.newInstance();
@@ -127,13 +127,24 @@ public class RandomVehicles {
     }
     
     // Build edgeAllowedClasses map from the active net's lanes
-    private static void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
+    private static synchronized void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
         if (!edgeAllowedClasses.isEmpty()) return;
         try {
             edgeAllowedClasses.putAll(NetXmlCache.getEdgePermissionsForConfig(cfg, permittedClasses));
         } catch (Exception e) {
             // On failure, keep map empty (treated as permissive later)
         }
+    }
+
+    /**
+     * Preloads route-related data (routes, vehicle types, permissions) so that
+     * later vehicle generation starts faster. Safe to call from a background thread.
+     */
+    public static synchronized void preloadRouteData(sim.config.SimConfig cfg) {
+        if (cfg == null) return;
+        loadVehicleTypeAttributes(cfg);
+        ensureNetPermissionsLoaded(cfg);
+        loadRouteIds(cfg);
     }
 
     private static String getVClassForType(String typeId) {

@@ -144,7 +144,7 @@ public class SimulationFrame {
         final String resolvedNetPath = netPath;
         try { viewModel.log("Loading map data …"); } catch (Exception ignored) {}
         simulationPanel.showLoadingOverlay("Loading map …");
-        simulationPanel.loadNetAndPolysAsync(resolvedNetPath, polyPaths, () -> {
+        simulationPanel.loadNetAndPolysAsync(resolvedNetPath, polyPaths, simCfg, () -> {
             startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().setAll("🎲 Random");

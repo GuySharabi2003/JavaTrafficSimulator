@@ -35,6 +35,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.concurrent.Task;
 import java.util.function.Consumer;
+import sim.RandomVehicles;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.StatsSnapshot;
@@ -445,12 +446,13 @@ public class SimulationPanel {
 
     public void loadNetAndPolysAsync(String netFilePath,
                                      List<String> polyPaths,
+                                     SimConfig config,
                                      Runnable onLoaded,
                                      Consumer<Throwable> onFailed) {
         Task<ParsedMapData> task = new Task<>() {
             @Override
             protected ParsedMapData call() throws Exception {
-                ExecutorService pool = Executors.newFixedThreadPool(2);
+                ExecutorService pool = Executors.newFixedThreadPool(3);
                 try {
                     updateMessage("Parsing net.xml …");
                     try { viewModel.log("Starting net.xml parsing …"); } catch (Exception ignored) {}
@@ -465,11 +467,24 @@ public class SimulationPanel {
                     java.util.concurrent.Callable<List<ParsedPolyData>> polyTask = () -> parsePolyFilesStreaming(polyPaths);
                     Future<List<ParsedPolyData>> polyFuture = pool.submit(polyTask);
 
+                    updateMessage("Parsing routes …");
+                    try { viewModel.log("Starting routes parsing …"); } catch (Exception ignored) {}
+                    java.util.concurrent.Callable<Void> routeTask = () -> {
+                        if (config != null) {
+                            RandomVehicles.preloadRouteData(config);
+                        }
+                        return null;
+                    };
+                    Future<Void> routeFuture = pool.submit(routeTask);
+
                     ParsedNetData netData = netFuture.get();
                     try { viewModel.log("Net.xml parsing finished."); } catch (Exception ignored) {}
 
                     List<ParsedPolyData> polys = polyFuture.get();
                     try { viewModel.log("Polygon parsing finished."); } catch (Exception ignored) {}
+
+                    routeFuture.get();
+                    try { viewModel.log("Routes parsing finished."); } catch (Exception ignored) {}
                     return new ParsedMapData(netData, polys);
                 } finally {
                     pool.shutdown();
@@ -677,12 +692,27 @@ public class SimulationPanel {
     private List<ParsedPolyData> parsePolyFilesStreaming(List<String> polyPaths) throws Exception {
         List<ParsedPolyData> polys = new ArrayList<>();
         if (polyPaths == null) return polys;
+        List<String> validPaths = new ArrayList<>();
         for (String polyPath : polyPaths) {
             if (polyPath == null || polyPath.isEmpty()) continue;
             File polyFile = new File(polyPath);
             if (!polyFile.exists()) continue;
-            ParsedPolyData data = parsePolyFileStreaming(polyPath);
-            if (data != null) polys.add(data);
+            validPaths.add(polyPath);
+        }
+        if (validPaths.isEmpty()) return polys;
+
+        ExecutorService pool = Executors.newFixedThreadPool(validPaths.size());
+        try {
+            List<Future<ParsedPolyData>> futures = new ArrayList<>();
+            for (String polyPath : validPaths) {
+                futures.add(pool.submit(() -> parsePolyFileStreaming(polyPath)));
+            }
+            for (Future<ParsedPolyData> future : futures) {
+                ParsedPolyData data = future.get();
+                if (data != null) polys.add(data);
+            }
+        } finally {
+            pool.shutdown();
         }
         return polys;
     }
