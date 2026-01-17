@@ -431,10 +431,7 @@ public class StatisticsManager {
         List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
         double totalDistance = 0.0;
         for (SimVehicle v : vehicles) {
-            Double distance = v.getDistance();
-            if (distance != null) {
-                totalDistance += distance;
-            }
+            totalDistance += v.getDistance();
         }
         return totalDistance;
     }
@@ -1046,10 +1043,7 @@ public class StatisticsManager {
         // Calculate total distance (same logic as getTotalDistanceTraveled())
         double totalDistance = 0.0;
         for (SimVehicle v : filteredVehicles) {
-            Double distance = v.getDistance();
-            if (distance != null) {
-                totalDistance += distance;
-            }
+            totalDistance += v.getDistance();
         }
         stats.put("totalDistance_m", totalDistance);
         stats.put("averageDistance_m", totalDistance / count);
@@ -1067,15 +1061,12 @@ public class StatisticsManager {
         // Get vehicles with highest distance traveled
         List<SimVehicle> sortedByDistance = new ArrayList<>(filteredVehicles);
         sortedByDistance.sort((a, b) -> {
-            Double distA = a.getDistance() != null ? a.getDistance() : 0.0;
-            Double distB = b.getDistance() != null ? b.getDistance() : 0.0;
-            return Double.compare(distB, distA);
+            return Double.compare(b.getDistance(), a.getDistance());
         });
         Map<String, Double> highestDistanceVehiclesMap = new LinkedHashMap<>();
         for (int i = 0; i < Math.min(5, sortedByDistance.size()); i++) {
             SimVehicle v = sortedByDistance.get(i);
-            Double distance = v.getDistance() != null ? v.getDistance() : 0.0;
-            highestDistanceVehiclesMap.put(v.getId(), distance / 1000.0); // Convert to km
+            highestDistanceVehiclesMap.put(v.getId(), v.getDistance() / 1000.0); // Convert to km
         }
         stats.put("highestDistanceVehicles", highestDistanceVehiclesMap);
         

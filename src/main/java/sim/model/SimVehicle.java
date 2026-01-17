@@ -3,41 +3,43 @@ package sim.model;
 import org.eclipse.sumo.libtraci.TraCIColor;
 
 /**
- * Immutable snapshot of a vehicle in the current SUMO simulation step.
- * Values are taken from libtraci at the moment the object is created.
+ * Mutable reusable snapshot of a vehicle in the current SUMO simulation step.
+ * Values are refreshed by the VehicleManager to avoid per-tick allocations.
  */
 public class SimVehicle {
     private final String id;
-    private final double x;
-    private final double y;
-    private final double speed;
-    private final String roadId;
-    private final String laneId;
-    private final int laneIndex;
-    private final String routeId;
-    private final String typeId;
-    private final double length;
-    private final double width;
-    private final double angle;
-    private final String nextTlsInfo;
-    private final TraCIColor color;
+    private double x;
+    private double y;
+    private double speed;
+    private String roadId;
+    private String laneId;
+    private int laneIndex;
+    private String routeId;
+    private String typeId;
+    private double length;
+    private double width;
+    private double angle;
+    private String nextTlsInfo;
+    private TraCIColor color;
 
     // Statistik-Felder (für "light" optional leer)
-    private final Double lateralSpeed;
-    private final Double acceleration;
-    private final Double slope;
-    private final Double waitingTime;
-    private final Double distance;
-    private final Double accumulatedWaitingTime;
-    private final Double timeLoss;
-    private final Double emissionsCO2;
-    private final Double emissionsHC;
-    private final Double emissionsPMx;
-    private final Double emissionsNOx;
-    private final Double emissionCO;
-    private final Double noiseEmission;
-    private final Double fuelConsumption;
-    private final Double electricityConsumption;
+    private Double lateralSpeed;
+    private Double acceleration;
+    private Double slope;
+    private Double waitingTime;
+    private double distance;
+    private Double accumulatedWaitingTime;
+    private Double timeLoss;
+    private Double emissionsCO2;
+    private Double emissionsHC;
+    private Double emissionsPMx;
+    private Double emissionsNOx;
+    private Double emissionCO;
+    private Double noiseEmission;
+    private Double fuelConsumption;
+    private Double electricityConsumption;
+
+    private long lastSeenTick = -1L;
 
     // Standard/light-Konstruktor: nur Basisdaten
     public SimVehicle(String id,
@@ -81,7 +83,7 @@ public class SimVehicle {
                       Double acceleration,
                       Double slope,
                       Double waitingTime,
-                      Double distance,
+                      double distance,
                       Double accumulatedWaitingTime,
                       Double timeLoss,
                       Double emissionsCO2,
@@ -124,6 +126,66 @@ public class SimVehicle {
         this.color = color;
     }
 
+    public void update(double x,
+                       double y,
+                       double speed,
+                       String roadId,
+                       String laneId,
+                       int laneIndex,
+                       String routeId,
+                       String typeId,
+                       TraCIColor color,
+                       double length,
+                       double width,
+                       double angle,
+                       String nextTlsInfo,
+                       Double lateralSpeed,
+                       Double acceleration,
+                       Double slope,
+                       Double waitingTime,
+                       double distance,
+                       Double accumulatedWaitingTime,
+                       Double timeLoss,
+                       Double emissionsCO2,
+                       Double emissionsHC,
+                       Double emissionsPMx,
+                       Double emissionsNOx,
+                       Double emissionCO,
+                       Double noiseEmission,
+                       Double fuelConsumption,
+                       Double electricityConsumption,
+                       long seenTick) {
+        this.x = x;
+        this.y = y;
+        this.speed = speed;
+        this.roadId = roadId;
+        this.laneId = laneId;
+        this.laneIndex = laneIndex;
+        this.routeId = routeId;
+        this.typeId = typeId;
+        this.color = color;
+        this.length = length;
+        this.width = width;
+        this.angle = angle;
+        this.nextTlsInfo = nextTlsInfo;
+        this.lateralSpeed = lateralSpeed;
+        this.acceleration = acceleration;
+        this.slope = slope;
+        this.waitingTime = waitingTime;
+        this.distance = distance;
+        this.accumulatedWaitingTime = accumulatedWaitingTime;
+        this.timeLoss = timeLoss;
+        this.emissionsCO2 = emissionsCO2;
+        this.emissionsHC = emissionsHC;
+        this.emissionsPMx = emissionsPMx;
+        this.emissionsNOx = emissionsNOx;
+        this.emissionCO = emissionCO;
+        this.noiseEmission = noiseEmission;
+        this.fuelConsumption = fuelConsumption;
+        this.electricityConsumption = electricityConsumption;
+        this.lastSeenTick = seenTick;
+    }
+
     public String getId()      { return id; }
     public double getX()       { return x; }
     public double getY()       { return y; }
@@ -139,11 +201,13 @@ public class SimVehicle {
     public String getNextTlsInfo() { return nextTlsInfo; }
     public TraCIColor getColor()   { return color; }
 
+    public long getLastSeenTick() { return lastSeenTick; }
+
     public Double getLateralSpeed()          { return lateralSpeed; }
     public Double getAcceleration()          { return acceleration; }
     public Double getSlope()                 { return slope; }
     public Double getWaitingTime()           { return waitingTime; }
-    public Double getDistance()              { return distance; }
+    public double getDistance()              { return distance; }
     public Double getAccumulatedWaitingTime(){ return accumulatedWaitingTime; }
     public Double getTimeLoss()              { return timeLoss; }
     public Double getEmissionsCO2()          { return emissionsCO2; }

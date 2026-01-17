@@ -40,6 +40,7 @@ public class VehicleManager {
     private static final Logger log = LoggerFactory.getLogger(VehicleManager.class);
     private static final String SIM_CONTEXT_ID = "sim";
     private static final double CONTEXT_RADIUS = 1.0e9;
+    private static final long STALE_TICK_GRACE = 1L;
     private static final int[] CONTEXT_VARS = {
             Constants.VAR_POSITION,
             Constants.VAR_SPEED,
@@ -125,7 +126,11 @@ public class VehicleManager {
      * Cached list of vehicles for the current simulation tick.
      * This avoids expensive repeated libtraci calls.
      */
-    private volatile List<SimVehicle> cachedVehicles = null;
+    private final ArrayList<SimVehicle> vehicleBuffer = new ArrayList<>();
+    private final List<SimVehicle> cachedVehiclesView = Collections.unmodifiableList(vehicleBuffer);
+
+    private final Map<String, SimVehicle> vehiclePool = new java.util.HashMap<>(16384);
+    private long updateSequence = 0L;
 
     // Caches to reduce repeated TraCI calls for mostly-static properties
     private final java.util.Map<String, org.eclipse.sumo.libtraci.TraCIColor> vehicleColorCache = new java.util.HashMap<>();
@@ -141,7 +146,7 @@ public class VehicleManager {
      * This method must be called exactly once per simulation step.
      */
     public synchronized void updateCache() {
-        cachedVehicles = Collections.unmodifiableList(getVehiclesFromContextResults(-1L, null));
+        getVehiclesFromContextResults(-1L, null);
     }
 
     /**
@@ -152,7 +157,7 @@ public class VehicleManager {
      * @param config simulation configuration with optimization parameters
      */
     public synchronized void updateCache(long currentTick, sim.config.SimConfig config) {
-        cachedVehicles = java.util.Collections.unmodifiableList(getVehiclesOptimized(currentTick, config));
+        getVehiclesOptimized(currentTick, config);
     }
 
     /**
@@ -162,19 +167,7 @@ public class VehicleManager {
      * @return snapshot list of vehicles (never null)
      */
     public List<SimVehicle> getVehiclesCached() {
-        List<SimVehicle> snapshot = cachedVehicles;
-        if (snapshot == null) {
-            // Initialize cache lazily to avoid GUI crashes before the first step
-            synchronized (this) {
-                if (cachedVehicles == null) {
-                    try {
-                        updateCache();
-                    } catch (Exception ignore) {}
-                }
-                snapshot = cachedVehicles;
-            }
-        }
-        return (snapshot != null) ? snapshot : java.util.Collections.emptyList();
+        return cachedVehiclesView;
     }
 
     /**
@@ -182,7 +175,8 @@ public class VehicleManager {
      * Can be used when restarting or resetting the simulation.
      */
     public synchronized void clearCache() {
-        cachedVehicles = null;
+        vehicleBuffer.clear();
+        vehiclePool.clear();
         vehicleColorCache.clear();
         vehicleColorLastTick.clear();
         vehicleLengthCache.clear();
@@ -191,6 +185,7 @@ public class VehicleManager {
         nextTlsInfoCache.clear();
         nextTlsInfoLastTick.clear();
         contextSubscribed = false;
+        updateSequence = 0L;
     }
 
     // =====================================================
@@ -207,7 +202,8 @@ public class VehicleManager {
      * @return list of vehicles for the current simulation step
      */
     public List<SimVehicle> getVehicles() {
-        return getVehiclesFromContextResults(-1L, null);
+        getVehiclesFromContextResults(-1L, null);
+        return cachedVehiclesView;
     }
 
     /**
@@ -455,19 +451,21 @@ public class VehicleManager {
                                                                      sim.config.SimConfig config) {
         ContextSubscriptionResults contextResults = fetchContextResults();
         if (contextResults == null || contextResults.isEmpty()) {
-            return java.util.Collections.emptyList();
+            return cachedVehiclesView;
         }
 
         SubscriptionResults vehicleResults = extractVehicleResults(contextResults);
         if (vehicleResults == null || vehicleResults.isEmpty()) {
-            return java.util.Collections.emptyList();
+            return cachedVehiclesView;
         }
 
-        java.util.List<SimVehicle> result = new java.util.ArrayList<>(vehicleResults.size());
+        vehicleBuffer.clear();
+        vehicleBuffer.ensureCapacity(vehicleResults.size());
+        updateSequence = (currentTick >= 0) ? currentTick : (updateSequence + 1);
         boolean cacheStatics = config != null && config.isCacheVehicleStaticProps();
         int tlsPeriod = config != null ? config.getNextTlsInfoUpdatePeriod() : 1;
         int colorPeriod = config != null ? config.getVehicleColorUpdatePeriod() : 1;
-        long tick = Math.max(0L, currentTick);
+    long tick = Math.max(0L, updateSequence);
 
         for (Map.Entry<String, TraCIResults> entry : vehicleResults.entrySet()) {
             String id = entry.getKey();
@@ -540,8 +538,29 @@ public class VehicleManager {
 
             double distance = getDoubleResult(results, Constants.VAR_DISTANCE, 0.0);
 
-            SimVehicle v = new SimVehicle(
-                id,
+            SimVehicle v = vehiclePool.get(id);
+            if (v == null) {
+                v = new SimVehicle(
+                    id,
+                    pos.getX(),
+                    pos.getY(),
+                    speed,
+                    roadId,
+                    laneId,
+                    laneIdx,
+                    routeId,
+                    typeId,
+                    colorObj,
+                    length,
+                    width,
+                    angle,
+                    tlsInfo,
+                    distance
+                );
+                vehiclePool.put(id, v);
+            }
+
+            v.update(
                 pos.getX(),
                 pos.getY(),
                 speed,
@@ -555,13 +574,49 @@ public class VehicleManager {
                 width,
                 angle,
                 tlsInfo,
-                distance
+                null,
+                null,
+                null,
+                null,
+                distance,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                updateSequence
             );
 
-            result.add(v);
+            vehicleBuffer.add(v);
         }
 
-        return result;
+        removeStaleVehicles(updateSequence);
+        return cachedVehiclesView;
+    }
+
+    private void removeStaleVehicles(long seenTick) {
+        if (vehiclePool.isEmpty()) {
+            return;
+        }
+        java.util.Iterator<Map.Entry<String, SimVehicle>> iterator = vehiclePool.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<String, SimVehicle> entry = iterator.next();
+            if (seenTick - entry.getValue().getLastSeenTick() > STALE_TICK_GRACE) {
+                iterator.remove();
+                vehicleColorCache.remove(entry.getKey());
+                vehicleColorLastTick.remove(entry.getKey());
+                vehicleLengthCache.remove(entry.getKey());
+                vehicleWidthCache.remove(entry.getKey());
+                vehicleTypeCache.remove(entry.getKey());
+                nextTlsInfoCache.remove(entry.getKey());
+                nextTlsInfoLastTick.remove(entry.getKey());
+            }
+        }
     }
 
     private void ensureContextSubscription() {
