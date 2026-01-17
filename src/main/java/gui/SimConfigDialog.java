@@ -107,18 +107,22 @@ public class SimConfigDialog extends Stage {
 
         grid.add(new Label("Step length (s):"), 0, row);
         stepLengthField = new TextField(String.valueOf(config.getStepLengthSeconds()));
+    stepLengthField.setEditable(false);
         grid.add(stepLengthField, 1, row++);
 
         grid.add(new Label("Tick sleep (ms):"), 0, row);
         tickSleepField = new TextField(String.valueOf(config.getTickSleepMillis()));
+    tickSleepField.setEditable(false);
         grid.add(tickSleepField, 1, row++);
 
         grid.add(new Label("Max simulation time (s, 0 = unlimited):"), 0, row);
         maxSimTimeField = new TextField(String.valueOf(config.getMaxSimulationTime()));
+    maxSimTimeField.setEditable(false);
         grid.add(maxSimTimeField, 1, row++);
 
         grid.add(new Label("Initial random vehicles:"), 0, row);
         initialRandomVehiclesField = new TextField(String.valueOf(config.getInitialRandomVehicles()));
+    initialRandomVehiclesField.setEditable(false);
         grid.add(initialRandomVehiclesField, 1, row++);
 
         // --- 3. Live vehicle spawning ---
@@ -335,6 +339,51 @@ public class SimConfigDialog extends Stage {
     private boolean applyChanges() {
         List<String> errors = new ArrayList<>();
 
+        // Capture old values for change tracking
+        double oldStepLength = config.getStepLengthSeconds();
+        long oldTickSleep = config.getTickSleepMillis();
+        double oldMaxSimTime = config.getMaxSimulationTime();
+        int oldInitialVehicles = config.getInitialRandomVehicles();
+
+        int oldLiveSpawnPerTick = config.getLiveSpawnPerTick();
+        double oldLiveSpawnStart = config.getLiveSpawnStartTime();
+        double oldLiveSpawnEnd = config.getLiveSpawnEndTime();
+        int oldLiveSpawnEvery = config.getLiveSpawnEveryTicks();
+        int oldMaxLiveVehicles = config.getMaxLiveVehicles();
+
+        double oldProbCar = config.getProbCar();
+        double oldProbBus = config.getProbBus();
+        double oldProbTruck = config.getProbTruck();
+        double oldProbTaxi = config.getProbTaxi();
+        double oldProbEmergency = config.getProbEmergency();
+
+        int oldUserLockTicks = config.getUserLockTicks();
+        String oldTlStrategy = config.getTlStrategy();
+        int oldMinGreen = config.getMinGreenTicks();
+        int oldMaxGreen = config.getMaxGreenTicks();
+        double oldRandomTlProb = config.getRandomTlSwitchProbability();
+        int oldMaxRed = config.getMaxRedTicks();
+        int oldHysteresis = config.getHysteresis();
+        double oldQueueSpeedThreshold = config.getQueueSpeedThreshold();
+        double oldMaxQueueDistance = config.getMaxQueueDistance();
+        boolean oldEmergencyEnabled = config.isEmergencyPriorityEnabled();
+        double oldEmergencyBoost = config.getEmergencyBoostFactor();
+        int oldMinQueueForSwitch = config.getMinQueueForSwitch();
+        boolean oldLogPhaseLaneMapping = config.isLogPhaseLaneMapping();
+
+        boolean oldLogTrafficLightDecisions = config.isLogTrafficLightDecisions();
+        boolean oldLogTlsStatesPerTick = config.isLogTlsStatesPerTick();
+        boolean oldLogVehicleCountPerTick = config.isLogVehicleCountPerTick();
+        boolean oldLogVehicleDetails = config.isLogVehicleDetails();
+        boolean oldLogLiveSpawning = config.isLogLiveSpawning();
+        boolean oldLogConfigChanges = config.isLogConfigChanges();
+
+        boolean oldCacheVehicleStaticProps = config.isCacheVehicleStaticProps();
+        int oldNextTlsInfoPeriod = config.getNextTlsInfoUpdatePeriod();
+        int oldVehicleColorPeriod = config.getVehicleColorUpdatePeriod();
+        int oldEmissionUpdatePeriod = config.getEmissionUpdatePeriodTicks();
+        boolean oldAggregateEmissions = config.isAggregateEmissionsByVehicles();
+
         // 1. Simulation / Time control
         Double stepLength = parseDoubleField(stepLengthField, "Step length (s)", config.getStepLengthSeconds(), errors);
         Integer tickSleep = parseIntField(tickSleepField, "Tick sleep (ms)", (int) config.getTickSleepMillis(), errors);
@@ -424,10 +473,58 @@ public class SimConfigDialog extends Stage {
     config.setEmissionUpdatePeriodTicks(emissionUpdatePeriod);
     config.setAggregateEmissionsByVehicles(aggregateEmissionsByVehiclesCheck.isSelected());
 
-        if (config.isLogConfigChanges()) {
-            SimulationGUI gui = SimulationGUI.getGUI();
-            if (gui != null) {
-                gui.addLog("✅ Settings updated from Simulation Settings.");
+        SimulationGUI gui = SimulationGUI.getGUI();
+        if (gui != null) {
+            List<String> changes = new ArrayList<>();
+
+            addChange(changes, "Step length (s)", oldStepLength, config.getStepLengthSeconds());
+            addChange(changes, "Tick sleep (ms)", oldTickSleep, config.getTickSleepMillis());
+            addChange(changes, "Max sim time (s)", oldMaxSimTime, config.getMaxSimulationTime());
+            addChange(changes, "Initial vehicles", oldInitialVehicles, config.getInitialRandomVehicles());
+
+            addChange(changes, "Live spawn per tick", oldLiveSpawnPerTick, config.getLiveSpawnPerTick());
+            addChange(changes, "Live spawn start (s)", oldLiveSpawnStart, config.getLiveSpawnStartTime());
+            addChange(changes, "Live spawn end (s)", oldLiveSpawnEnd, config.getLiveSpawnEndTime());
+            addChange(changes, "Live spawn every (ticks)", oldLiveSpawnEvery, config.getLiveSpawnEveryTicks());
+            addChange(changes, "Max live vehicles", oldMaxLiveVehicles, config.getMaxLiveVehicles());
+
+            addChange(changes, "P(Car)", oldProbCar, config.getProbCar());
+            addChange(changes, "P(Bus)", oldProbBus, config.getProbBus());
+            addChange(changes, "P(Truck)", oldProbTruck, config.getProbTruck());
+            addChange(changes, "P(Taxi)", oldProbTaxi, config.getProbTaxi());
+            addChange(changes, "P(Emergency)", oldProbEmergency, config.getProbEmergency());
+
+            addChange(changes, "User lock ticks", oldUserLockTicks, config.getUserLockTicks());
+            addChange(changes, "TL strategy", oldTlStrategy, config.getTlStrategy());
+            addChange(changes, "Min green (ticks)", oldMinGreen, config.getMinGreenTicks());
+            addChange(changes, "Max green (ticks)", oldMaxGreen, config.getMaxGreenTicks());
+            addChange(changes, "Random switch p", oldRandomTlProb, config.getRandomTlSwitchProbability());
+            addChange(changes, "Max red (ticks)", oldMaxRed, config.getMaxRedTicks());
+            addChange(changes, "Hysteresis", oldHysteresis, config.getHysteresis());
+            addChange(changes, "Queue speed threshold", oldQueueSpeedThreshold, config.getQueueSpeedThreshold());
+            addChange(changes, "Max queue distance", oldMaxQueueDistance, config.getMaxQueueDistance());
+            addChange(changes, "Emergency priority", oldEmergencyEnabled, config.isEmergencyPriorityEnabled());
+            addChange(changes, "Emergency boost factor", oldEmergencyBoost, config.getEmergencyBoostFactor());
+            addChange(changes, "Min queue for switch", oldMinQueueForSwitch, config.getMinQueueForSwitch());
+            addChange(changes, "Log phase-lane mapping", oldLogPhaseLaneMapping, config.isLogPhaseLaneMapping());
+
+            addChange(changes, "Log TL decisions", oldLogTrafficLightDecisions, config.isLogTrafficLightDecisions());
+            addChange(changes, "Log TLS states/tick", oldLogTlsStatesPerTick, config.isLogTlsStatesPerTick());
+            addChange(changes, "Log vehicle count/tick", oldLogVehicleCountPerTick, config.isLogVehicleCountPerTick());
+            addChange(changes, "Log vehicle details", oldLogVehicleDetails, config.isLogVehicleDetails());
+            addChange(changes, "Log live spawning", oldLogLiveSpawning, config.isLogLiveSpawning());
+            addChange(changes, "Log config changes", oldLogConfigChanges, config.isLogConfigChanges());
+
+            addChange(changes, "Cache vehicle static props", oldCacheVehicleStaticProps, config.isCacheVehicleStaticProps());
+            addChange(changes, "Next TLS update period", oldNextTlsInfoPeriod, config.getNextTlsInfoUpdatePeriod());
+            addChange(changes, "Vehicle color period", oldVehicleColorPeriod, config.getVehicleColorUpdatePeriod());
+            addChange(changes, "Emissions update period", oldEmissionUpdatePeriod, config.getEmissionUpdatePeriodTicks());
+            addChange(changes, "Aggregate emissions by vehicles", oldAggregateEmissions, config.isAggregateEmissionsByVehicles());
+
+            if (changes.isEmpty()) {
+                gui.addLog("✅ Settings updated (no changes).");
+            } else {
+                gui.addLog("✅ Settings updated: " + String.join(" | ", changes));
             }
         }
 
@@ -468,5 +565,11 @@ public class SimConfigDialog extends Stage {
         alert.setHeaderText("Please fix the highlighted values");
         alert.setContentText(String.join("\n", errors));
         alert.showAndWait();
+    }
+
+    private void addChange(List<String> changes, String label, Object oldValue, Object newValue) {
+        if (!java.util.Objects.equals(oldValue, newValue)) {
+            changes.add(label + ": " + oldValue + " → " + newValue);
+        }
     }
 }
