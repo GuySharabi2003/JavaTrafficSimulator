@@ -699,8 +699,9 @@ public class SimulationPanel {
                             String edgeId = reader.getAttributeValue(null, "id");
                             if (edgeId != null && !edgeId.isEmpty() && !edgeId.startsWith(":")) {
                                 String streetName = reader.getAttributeValue(null, "name");
-                                if (streetName == null || streetName.isEmpty()) streetName = edgeId;
-                                edgeIdToStreetName.put(edgeId, streetName);
+                                if (streetName != null && !streetName.isEmpty()) {
+                                    edgeIdToStreetName.put(edgeId, streetName);
+                                }
                             }
                         } else if ("lane".equals(name)) {
                             String laneId = reader.getAttributeValue(null, "id");
@@ -736,9 +737,11 @@ public class SimulationPanel {
                             if (underscoreIdx > 0) {
                                 edgeId = laneId.substring(0, underscoreIdx);
                             }
-                            String streetName = edgeIdToStreetName.getOrDefault(edgeId, edgeId);
-                            parsedStreetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>())
-                                    .add(new LaneShape(laneId, poly));
+                            String streetName = edgeIdToStreetName.get(edgeId);
+                            if (streetName != null && !streetName.isEmpty()) {
+                                parsedStreetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>())
+                                        .add(new LaneShape(laneId, poly));
+                            }
                         }
                     }
                 }
