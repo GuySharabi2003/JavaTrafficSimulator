@@ -25,6 +25,7 @@ public class RandomVehicles {
     private static final java.util.concurrent.atomic.AtomicLong LIVE_SEQ =
             new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
 
+
     // Number of random vehicles to create
     private static int vehicleCount = 0;
 
