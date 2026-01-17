@@ -3,11 +3,23 @@ package sim.manager;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
-import org.eclipse.sumo.libtraci.StringVector;
+import org.eclipse.sumo.libtraci.Constants;
+import org.eclipse.sumo.libtraci.ContextSubscriptionResults;
+import org.eclipse.sumo.libtraci.IntVector;
+import org.eclipse.sumo.libtraci.Simulation;
+import org.eclipse.sumo.libtraci.SubscriptionResults;
+import org.eclipse.sumo.libtraci.TraCIColor;
+import org.eclipse.sumo.libtraci.TraCIDouble;
+import org.eclipse.sumo.libtraci.TraCIInt;
 import org.eclipse.sumo.libtraci.TraCINextTLSData;
+import org.eclipse.sumo.libtraci.TraCINextTLSDataVectorWrapped;
 import org.eclipse.sumo.libtraci.TraCINextTLSVector;
 import org.eclipse.sumo.libtraci.TraCIPosition;
+import org.eclipse.sumo.libtraci.TraCIResult;
+import org.eclipse.sumo.libtraci.TraCIResults;
+import org.eclipse.sumo.libtraci.TraCIString;
 import org.eclipse.sumo.libtraci.Vehicle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +38,26 @@ import sim.model.SimVehicle;
  */
 public class VehicleManager {
     private static final Logger log = LoggerFactory.getLogger(VehicleManager.class);
+    private static final String SIM_CONTEXT_ID = "sim";
+    private static final double CONTEXT_RADIUS = 1.0e9;
+    private static final int[] CONTEXT_VARS = {
+            Constants.VAR_POSITION,
+            Constants.VAR_SPEED,
+            Constants.VAR_ANGLE,
+            Constants.VAR_LANE_ID,
+            Constants.VAR_ROAD_ID,
+            Constants.VAR_LANE_INDEX,
+            Constants.VAR_ROUTE_ID,
+            Constants.VAR_TYPE,
+            Constants.VAR_COLOR,
+            Constants.VAR_LENGTH,
+            Constants.VAR_WIDTH,
+            Constants.VAR_DISTANCE,
+            Constants.VAR_NEXT_TLS
+    };
+    private final Object contextSubscriptionLock = new Object();
+    private volatile boolean contextSubscribed = false;
+    private volatile IntVector contextSubscriptionVars = null;
     /**
      * Setzt alle unterstützten Attribute für einen Fahrzeugtyp per TraCI, sofern sie in der Map vorhanden sind.
      * @param typeId Fahrzeugtyp-ID
@@ -109,8 +141,7 @@ public class VehicleManager {
      * This method must be called exactly once per simulation step.
      */
     public synchronized void updateCache() {
-        // Fallback: full snapshot without optimizations (used before controller sets up ticks)
-        cachedVehicles = Collections.unmodifiableList(getVehicles());
+        cachedVehicles = Collections.unmodifiableList(getVehiclesFromContextResults(-1L, null));
     }
 
     /**
@@ -152,6 +183,14 @@ public class VehicleManager {
      */
     public synchronized void clearCache() {
         cachedVehicles = null;
+        vehicleColorCache.clear();
+        vehicleColorLastTick.clear();
+        vehicleLengthCache.clear();
+        vehicleWidthCache.clear();
+        vehicleTypeCache.clear();
+        nextTlsInfoCache.clear();
+        nextTlsInfoLastTick.clear();
+        contextSubscribed = false;
     }
 
     // =====================================================
@@ -168,135 +207,14 @@ public class VehicleManager {
      * @return list of vehicles for the current simulation step
      */
     public List<SimVehicle> getVehicles() {
-        List<SimVehicle> result = new ArrayList<>();
-
-        StringVector ids = Vehicle.getIDList();
-        for (int i = 0; i < ids.size(); i++) {
-            String id = ids.get(i);
-            try {
-                TraCIPosition pos = Vehicle.getPosition(id);
-
-                SimVehicle v = new SimVehicle(
-                    id,
-                    pos.getX(),
-                    pos.getY(),
-                    Vehicle.getSpeed(id),
-                    Vehicle.getRoadID(id),
-                    Vehicle.getLaneID(id),
-                    Vehicle.getLaneIndex(id),
-                    Vehicle.getRouteID(id),
-                    Vehicle.getTypeID(id),
-                    Vehicle.getColor(id),
-                    Vehicle.getLength(id),
-                    Vehicle.getWidth(id),
-                    Vehicle.getAngle(id),
-                    getNextTLSInfo(id),
-                    Vehicle.getDistance(id)
-                );
-
-                result.add(v);
-            } catch (Exception ignore) {
-                // If a TraCI call fails for a single vehicle,
-                // the remaining vehicles are still processed.
-            }
-        }
-        return result;
+        return getVehiclesFromContextResults(-1L, null);
     }
 
     /**
      * Optimized snapshot builder that caches mostly-static properties and throttles nextTLS queries.
      */
     private java.util.List<SimVehicle> getVehiclesOptimized(long currentTick, sim.config.SimConfig config) {
-        java.util.List<SimVehicle> result = new java.util.ArrayList<>();
-        StringVector ids = Vehicle.getIDList();
-        boolean cacheStatics = config != null && config.isCacheVehicleStaticProps();
-        int tlsPeriod = config != null ? config.getNextTlsInfoUpdatePeriod() : 1;
-
-        for (int i = 0; i < ids.size(); i++) {
-            String id = ids.get(i);
-            try {
-                TraCIPosition pos = Vehicle.getPosition(id);
-
-                double speed = Vehicle.getSpeed(id);
-                String roadId = Vehicle.getRoadID(id);
-                String laneId = Vehicle.getLaneID(id);
-                int laneIdx = Vehicle.getLaneIndex(id);
-                String routeId = Vehicle.getRouteID(id);
-
-                // Type ID is mostly static per vehicle; cache it
-                String typeId = vehicleTypeCache.get(id);
-                if (typeId == null) {
-                    typeId = Vehicle.getTypeID(id);
-                    vehicleTypeCache.put(id, typeId);
-                }
-
-                // Length/Width: cache per vehicle if enabled
-                double length;
-                Double cachedLen = vehicleLengthCache.get(id);
-                if (cacheStatics && cachedLen != null) {
-                    length = cachedLen;
-                } else {
-                    length = Vehicle.getLength(id);
-                    if (cacheStatics) vehicleLengthCache.put(id, length);
-                }
-
-                double width;
-                Double cachedWid = vehicleWidthCache.get(id);
-                if (cacheStatics && cachedWid != null) {
-                    width = cachedWid;
-                } else {
-                    width = Vehicle.getWidth(id);
-                    if (cacheStatics) vehicleWidthCache.put(id, width);
-                }
-
-                double angle = Vehicle.getAngle(id);
-
-                // Color: cache per vehicle if enabled; refresh every N ticks
-                org.eclipse.sumo.libtraci.TraCIColor colorObj = vehicleColorCache.get(id);
-                Long lastColorTick = vehicleColorLastTick.get(id);
-                int colorPeriod = config != null ? config.getVehicleColorUpdatePeriod() : 1;
-                boolean refreshColor = (!cacheStatics) || (colorObj == null) || (lastColorTick == null)
-                        || (currentTick - lastColorTick >= Math.max(1, colorPeriod));
-                if (refreshColor) {
-                    colorObj = Vehicle.getColor(id);
-                    vehicleColorCache.put(id, colorObj);
-                    vehicleColorLastTick.put(id, currentTick);
-                }
-
-                // Next TLS info: update only every N ticks
-                String tlsInfo = nextTlsInfoCache.get(id);
-                Long lastTick = nextTlsInfoLastTick.get(id);
-                boolean refreshTls = (lastTick == null) || (currentTick - lastTick >= Math.max(1, tlsPeriod));
-                if (refreshTls) {
-                    tlsInfo = getNextTLSInfo(id);
-                    nextTlsInfoCache.put(id, tlsInfo);
-                    nextTlsInfoLastTick.put(id, currentTick);
-                }
-
-                SimVehicle v = new SimVehicle(
-                    id,
-                    pos.getX(),
-                    pos.getY(),
-                    speed,
-                    roadId,
-                    laneId,
-                    laneIdx,
-                    routeId,
-                    typeId,
-                    colorObj,
-                    length,
-                    width,
-                    angle,
-                    tlsInfo,
-                    Vehicle.getDistance(id)
-                );
-
-                result.add(v);
-            } catch (Exception ignore) {
-                // Continue with remaining vehicles on errors for a single vehicle
-            }
-        }
-        return result;
+        return getVehiclesFromContextResults(currentTick, config);
     }
 
     // =====================================================
@@ -314,60 +232,55 @@ public class VehicleManager {
      * @return full vehicle object or null if an error occurred
      */
     public SimVehicle getFullVehicleById(String id) {
-        try {
-            TraCIPosition pos = Vehicle.getPosition(id);
+        TraCIResults results = getVehicleResultsFromContext(id);
+        if (results == null) {
+            return null;
+        }
+        TraCIPosition pos = getPositionResult(results);
+        if (pos == null) {
+            return null;
+        }
+
+        double speed = getDoubleResult(results, Constants.VAR_SPEED, 0.0);
+        String roadId = getStringResult(results, Constants.VAR_ROAD_ID, null);
+        String laneId = getStringResult(results, Constants.VAR_LANE_ID, null);
+        int laneIdx = getIntResult(results, Constants.VAR_LANE_INDEX, 0);
+        String routeId = getStringResult(results, Constants.VAR_ROUTE_ID, null);
+        String typeId = getStringResult(results, Constants.VAR_TYPE, null);
+        TraCIColor color = getColorResult(results, Constants.VAR_COLOR);
+        double length = getDoubleResult(results, Constants.VAR_LENGTH, 0.0);
+        double width = getDoubleResult(results, Constants.VAR_WIDTH, 0.0);
+        double angle = getDoubleResult(results, Constants.VAR_ANGLE, 0.0);
+        String tlsInfo = formatNextTlsInfo(getResult(results, Constants.VAR_NEXT_TLS));
+        double distance = getDoubleResult(results, Constants.VAR_DISTANCE, 0.0);
 
         return new SimVehicle(
             id,
             pos.getX(),
             pos.getY(),
-            Vehicle.getSpeed(id),
-            Vehicle.getRoadID(id),
-            Vehicle.getLaneID(id),
-            Vehicle.getLaneIndex(id),
-            Vehicle.getRouteID(id),
-            Vehicle.getTypeID(id),
-            Vehicle.getColor(id),
-            Vehicle.getLength(id),
-            Vehicle.getWidth(id),
-            Vehicle.getAngle(id),
-            getNextTLSInfo(id),
-
-            Vehicle.getLateralSpeed(id),
-            Vehicle.getAcceleration(id),
-            Vehicle.getSlope(id),
-            Vehicle.getWaitingTime(id),
-            Vehicle.getDistance(id),
-            Vehicle.getAccumulatedWaitingTime(id),
-            Vehicle.getTimeLoss(id),
-            Vehicle.getCO2Emission(id),
-            Vehicle.getHCEmission(id),
-            Vehicle.getPMxEmission(id),
-            Vehicle.getNOxEmission(id),
-            Vehicle.getCOEmission(id),
-            Vehicle.getNoiseEmission(id),
-            Vehicle.getFuelConsumption(id),
-            Vehicle.getElectricityConsumption(id)
+            speed,
+            roadId,
+            laneId,
+            laneIdx,
+            routeId,
+            typeId,
+            color,
+            length,
+            width,
+            angle,
+            tlsInfo,
+            distance
         );
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     // =====================================================
     // =============== TRAFFIC LIGHT INFORMATION ============
     // =====================================================
 
-    /**
-     * Returns information about the next traffic light the vehicle will pass.
-     *
-     * @param id vehicle ID
-     * @return formatted string with TLS data or null if no TLS is available
-     */
-    public String getNextTLSInfo(String id) {
-        try {
-            TraCINextTLSVector tlsVec = Vehicle.getNextTLS(id);
-            if (tlsVec != null && tlsVec.size() > 0) {
+    private String formatNextTlsInfo(TraCIResult result) {
+        if (result instanceof TraCINextTLSDataVectorWrapped wrapped) {
+            TraCINextTLSVector tlsVec = wrapped.getValue();
+            if (tlsVec != null && !tlsVec.isEmpty()) {
                 TraCINextTLSData first = tlsVec.get(0);
                 return String.format(
                         "tls=%s index=%d dist=%.1f state=%c",
@@ -377,7 +290,7 @@ public class VehicleManager {
                         first.getState()
                 );
             }
-        } catch (Exception ignore) {}
+        }
         return null;
     }
 
@@ -532,10 +445,274 @@ public class VehicleManager {
      */
     public List<String> getAllVehicleIds() {
         List<String> vehicleIds = new ArrayList<>();
-        StringVector ids = Vehicle.getIDList();
-        for (int i = 0; i < ids.size(); i++) {
-            vehicleIds.add(ids.get(i));
+        for (SimVehicle v : getVehiclesCached()) {
+            vehicleIds.add(v.getId());
         }
         return vehicleIds;
+    }
+
+    private java.util.List<SimVehicle> getVehiclesFromContextResults(long currentTick,
+                                                                     sim.config.SimConfig config) {
+        ContextSubscriptionResults contextResults = fetchContextResults();
+        if (contextResults == null || contextResults.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        SubscriptionResults vehicleResults = extractVehicleResults(contextResults);
+        if (vehicleResults == null || vehicleResults.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        java.util.List<SimVehicle> result = new java.util.ArrayList<>(vehicleResults.size());
+        boolean cacheStatics = config != null && config.isCacheVehicleStaticProps();
+        int tlsPeriod = config != null ? config.getNextTlsInfoUpdatePeriod() : 1;
+        int colorPeriod = config != null ? config.getVehicleColorUpdatePeriod() : 1;
+        long tick = Math.max(0L, currentTick);
+
+        for (Map.Entry<String, TraCIResults> entry : vehicleResults.entrySet()) {
+            String id = entry.getKey();
+            TraCIResults results = entry.getValue();
+            if (results == null) {
+                continue;
+            }
+
+            TraCIPosition pos = getPositionResult(results);
+            if (pos == null) {
+                continue;
+            }
+
+            double speed = getDoubleResult(results, Constants.VAR_SPEED, 0.0);
+            String roadId = getStringResult(results, Constants.VAR_ROAD_ID, null);
+            String laneId = getStringResult(results, Constants.VAR_LANE_ID, null);
+            int laneIdx = getIntResult(results, Constants.VAR_LANE_INDEX, 0);
+            String routeId = getStringResult(results, Constants.VAR_ROUTE_ID, null);
+
+            String typeId = vehicleTypeCache.get(id);
+            if (!cacheStatics || typeId == null) {
+                typeId = getStringResult(results, Constants.VAR_TYPE, null);
+                if (cacheStatics && typeId != null) {
+                    vehicleTypeCache.put(id, typeId);
+                }
+            }
+
+            double length;
+            Double cachedLen = vehicleLengthCache.get(id);
+            if (cacheStatics && cachedLen != null) {
+                length = cachedLen;
+            } else {
+                length = getDoubleResult(results, Constants.VAR_LENGTH, 0.0);
+                if (cacheStatics) {
+                    vehicleLengthCache.put(id, length);
+                }
+            }
+
+            double width;
+            Double cachedWid = vehicleWidthCache.get(id);
+            if (cacheStatics && cachedWid != null) {
+                width = cachedWid;
+            } else {
+                width = getDoubleResult(results, Constants.VAR_WIDTH, 0.0);
+                if (cacheStatics) {
+                    vehicleWidthCache.put(id, width);
+                }
+            }
+
+            double angle = getDoubleResult(results, Constants.VAR_ANGLE, 0.0);
+
+            TraCIColor colorObj = vehicleColorCache.get(id);
+            Long lastColorTick = vehicleColorLastTick.get(id);
+            boolean refreshColor = (!cacheStatics) || (colorObj == null) || (lastColorTick == null)
+                    || (tick - lastColorTick >= Math.max(1, colorPeriod));
+            if (refreshColor) {
+                colorObj = getColorResult(results, Constants.VAR_COLOR);
+                vehicleColorCache.put(id, colorObj);
+                vehicleColorLastTick.put(id, tick);
+            }
+
+            String tlsInfo = nextTlsInfoCache.get(id);
+            Long lastTick = nextTlsInfoLastTick.get(id);
+            boolean refreshTls = (lastTick == null) || (tick - lastTick >= Math.max(1, tlsPeriod));
+            if (refreshTls) {
+                tlsInfo = formatNextTlsInfo(getResult(results, Constants.VAR_NEXT_TLS));
+                nextTlsInfoCache.put(id, tlsInfo);
+                nextTlsInfoLastTick.put(id, tick);
+            }
+
+            double distance = getDoubleResult(results, Constants.VAR_DISTANCE, 0.0);
+
+            SimVehicle v = new SimVehicle(
+                id,
+                pos.getX(),
+                pos.getY(),
+                speed,
+                roadId,
+                laneId,
+                laneIdx,
+                routeId,
+                typeId,
+                colorObj,
+                length,
+                width,
+                angle,
+                tlsInfo,
+                distance
+            );
+
+            result.add(v);
+        }
+
+        return result;
+    }
+
+    private void ensureContextSubscription() {
+        if (contextSubscribed) {
+            return;
+        }
+        synchronized (contextSubscriptionLock) {
+            if (contextSubscribed) {
+                return;
+            }
+            try {
+                if (contextSubscriptionVars == null) {
+                    contextSubscriptionVars = buildContextSubscriptionVars();
+                }
+                Simulation.subscribeContext(SIM_CONTEXT_ID, Vehicle.getDOMAIN_ID(), CONTEXT_RADIUS, contextSubscriptionVars);
+                contextSubscribed = true;
+            } catch (Exception first) {
+                try {
+                    if (contextSubscriptionVars == null) {
+                        contextSubscriptionVars = buildContextSubscriptionVars();
+                    }
+                    Simulation.subscribeContext("", Vehicle.getDOMAIN_ID(), CONTEXT_RADIUS, contextSubscriptionVars);
+                    contextSubscribed = true;
+                } catch (Exception second) {
+                    log.warn("Failed to subscribe to vehicle context results", second);
+                }
+            }
+        }
+    }
+
+    private ContextSubscriptionResults fetchContextResults() {
+        ensureContextSubscription();
+        try {
+            return Simulation.getAllContextSubscriptionResults();
+        } catch (Exception e) {
+            log.debug("Context subscription results unavailable", e);
+            return new ContextSubscriptionResults();
+        }
+    }
+
+    private SubscriptionResults extractVehicleResults(ContextSubscriptionResults contextResults) {
+        SubscriptionResults results = contextResults.get(SIM_CONTEXT_ID);
+        if (results != null) {
+            return results;
+        }
+        if (!contextResults.isEmpty()) {
+            return contextResults.entrySet().iterator().next().getValue();
+        }
+        return null;
+    }
+
+    private TraCIResults getVehicleResultsFromContext(String id) {
+        ContextSubscriptionResults contextResults = fetchContextResults();
+        SubscriptionResults vehicleResults = extractVehicleResults(contextResults);
+        if (vehicleResults == null) {
+            return null;
+        }
+        return vehicleResults.get(id);
+    }
+
+    private TraCIResult getResult(TraCIResults results, int varId) {
+        return (results != null) ? results.get(varId) : null;
+    }
+
+    private TraCIPosition getPositionResult(TraCIResults results) {
+        TraCIResult result = getResult(results, Constants.VAR_POSITION);
+        if (result == null) {
+            return null;
+        }
+        if (result instanceof TraCIPosition position) {
+            return position;
+        }
+        try {
+            return TraCIPosition.cast(result);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private double getDoubleResult(TraCIResults results, int varId, double fallback) {
+        TraCIResult result = getResult(results, varId);
+        if (result == null) {
+            return fallback;
+        }
+        if (result instanceof TraCIDouble doubleResult) {
+            return doubleResult.getValue();
+        }
+        if (result instanceof TraCIInt intResult) {
+            return intResult.getValue();
+        }
+        try {
+            return TraCIDouble.cast(result).getValue();
+        } catch (Exception e) {
+            try {
+                return Double.parseDouble(result.getString());
+            } catch (Exception ignore) {
+                return fallback;
+            }
+        }
+    }
+
+    private int getIntResult(TraCIResults results, int varId, int fallback) {
+        TraCIResult result = getResult(results, varId);
+        if (result == null) {
+            return fallback;
+        }
+        if (result instanceof TraCIInt intResult) {
+            return intResult.getValue();
+        }
+        try {
+            return TraCIInt.cast(result).getValue();
+        } catch (Exception e) {
+            try {
+                return Integer.parseInt(result.getString());
+            } catch (Exception ignore) {
+                return fallback;
+            }
+        }
+    }
+
+    private String getStringResult(TraCIResults results, int varId, String fallback) {
+        TraCIResult result = getResult(results, varId);
+        if (result == null) {
+            return fallback;
+        }
+        if (result instanceof TraCIString stringResult) {
+            return stringResult.getValue();
+        }
+        return result.getString();
+    }
+
+    private TraCIColor getColorResult(TraCIResults results, int varId) {
+        TraCIResult result = getResult(results, varId);
+        if (result == null) {
+            return null;
+        }
+        if (result instanceof TraCIColor color) {
+            return color;
+        }
+        try {
+            return TraCIColor.cast(result);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static IntVector buildContextSubscriptionVars() {
+        IntVector vars = new IntVector();
+        for (int varId : CONTEXT_VARS) {
+            vars.add(varId);
+        }
+        return vars;
     }
 }
