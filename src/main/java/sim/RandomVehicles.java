@@ -28,6 +28,9 @@ public class RandomVehicles {
     // Number of random vehicles to create
     private static int vehicleCount = 0;
 
+    //Amount of vehicles that have been spawned
+    private static int vehicleAmount = 0;
+
     // Cache for route ids found in routes.rou.xml
     private static List<String> routeIds = new ArrayList<>();
     private static final Map<String, String> routeIdToEdges = new HashMap<>();
@@ -385,8 +388,10 @@ public class RandomVehicles {
             
             String colorAttr = randomColors[rnd.nextInt(randomColors.length)];
 
-            vehicles.append("    <vehicle id=\"veh")
-                    .append(i)
+            vehicles.append("    <vehicle id=\"")
+                    .append(typeId)
+                    .append("_")
+                    .append(vehicleAmount++)
                     .append("\" route=\"")
                     .append(routeId)
                     .append("\" type=\"")
@@ -462,7 +467,7 @@ public class RandomVehicles {
         double depart = currentTime + 0.1;   // minimal in der Zukunft
 
         String typeId = "car";   // oder randomTypeId();
-        String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
+        String vehId = typeId + "_" + vehicleAmount++;
 
         // Wähle eine existierende, kompatible Route (statt hartkodiert "r0")
         String initialRouteId = pickCompatibleRouteId(typeId);
@@ -495,7 +500,7 @@ public class RandomVehicles {
             return;
         }
 
-        String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
+        String vehId = typeId + "_" + vehicleAmount++;
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
