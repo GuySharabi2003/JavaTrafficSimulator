@@ -10,7 +10,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -36,6 +38,7 @@ public class SimulationFrame {
     private final SimulationViewModel viewModel;
     private final SimulationPanel simulationPanel;
     private final ControlPanel controlPanel;
+    private final VehicleFilterPanel filterPanel;
     private final EdgeManager edgeManager = SimulationGUI.getController().getEdgeManager();
     private final VehicleManager vehicleManager = SimulationGUI.getController().getVehicleManager();
 
@@ -62,6 +65,8 @@ public class SimulationFrame {
         this.simulationPanel = new SimulationPanel(viewModel);
         // Use the provided control panel instance to ensure shared state and wiring
         this.controlPanel = controlPanel != null ? controlPanel : new ControlPanel(viewModel);
+        // Initialize filter panel
+        this.filterPanel = new VehicleFilterPanel(viewModel, simulationPanel);
 
         // Root grid
         this.root = new GridPane();
@@ -123,31 +128,56 @@ public class SimulationFrame {
         root.add(controlScroll, 0, 1, 2, 1);
         GridPane.setHgrow(controlScroll, Priority.ALWAYS);
 
-        // Load network and initial drawing based on selected map
-        try {
-            var simCfg = SimulationGUI.getConfig();
-            String netPath = resolveNetPathFromConfig(simCfg);
-            if (netPath == null) {
-                // fallback to legacy location
-                String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
-                String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
-                        ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
-                        : "SumoConfig";
-                netPath = baseDir + "/net.net.xml";
-                try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
-            }
-            simulationPanel.loadNetFile(netPath);
-            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
-            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
-            // Log which net was loaded for transparency
-            try { viewModel.log("Loaded net file: " + netPath); } catch (Exception ignored) {}
-        } catch (Exception ignored) {
-            simulationPanel.loadNetFile("SumoConfig/net.net.xml");
-            startEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
-            destinationEdgeCombo.getItems().setAll(simulationPanel.getAllStreetNames());
-            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
+        // Load network and initial drawing based on selected map (async to avoid UI freeze)
+        startEdgeCombo.setDisable(true);
+        destinationEdgeCombo.setDisable(true);
+        startEdgeCombo.getItems().setAll("⏳ Lade …");
+        destinationEdgeCombo.getItems().setAll("⏳ Lade …");
+
+        var simCfg = SimulationGUI.getConfig();
+        String netPath = resolveNetPathFromConfig(simCfg);
+        if (netPath == null) {
+            String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
+            String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
+                    ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
+                    : "SumoConfig";
+            netPath = baseDir + "/net.net.xml";
+            try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
         }
-        simulationPanel.redraw(null);
+        List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
+
+        final String resolvedNetPath = netPath;
+        try { viewModel.log("Loading map data …"); } catch (Exception ignored) {}
+        simulationPanel.showLoadingOverlay("Loading map …");
+        simulationPanel.loadNetAndPolysAsync(resolvedNetPath, polyPaths, simCfg, () -> {
+            startEdgeCombo.getItems().setAll("🎲 Random");
+            startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll("🎲 Random");
+            destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            startEdgeCombo.setDisable(false);
+            destinationEdgeCombo.setDisable(false);
+            simulationPanel.redraw(filterPanel.getFilteredVehicles());
+            SimulationGUI.getGUI().notifyMapLoaded();
+            try { viewModel.log("Map loaded successfully."); } catch (Exception ignored) {}
+            try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception ignored) {}
+            if (polyPaths != null) {
+                for (String polyPath : polyPaths) {
+                    try { viewModel.log("Loaded poly file: " + polyPath); } catch (Exception ignored) {}
+                }
+            }
+        }, ex -> {
+            try { viewModel.log("Map load failed; using fallback net file."); } catch (Exception ignored) {}
+            simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+            startEdgeCombo.getItems().setAll("🎲 Random");
+            startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll("🎲 Random");
+            destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            startEdgeCombo.setDisable(false);
+            destinationEdgeCombo.setDisable(false);
+            simulationPanel.redraw(filterPanel.getFilteredVehicles());
+            SimulationGUI.getGUI().notifyMapLoaded();
+            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
+        });
 
         // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {
@@ -160,7 +190,8 @@ public class SimulationFrame {
                 if (tick != lastTick) {
                     lastTick = tick;
                     SimulationGUI.getGUI().updateLaneSignalColors();
-                    simulationPanel.redraw(null);
+                    // Always use filtered vehicles (if no filter is active, returns all vehicles)
+                    simulationPanel.redraw(filterPanel.getFilteredVehicles());
                 }
             }
         }.start();
@@ -185,6 +216,41 @@ public class SimulationFrame {
             String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
             if (netName == null || netName.isEmpty()) return null;
             return baseDir + "/" + netName;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private List<String> resolvePolyPathsFromConfig(SimConfig config) {
+        try {
+            if (config == null) return null;
+            String cfgPath = config.getSumoConfigFile();
+            if (cfgPath == null || cfgPath.isEmpty()) return null;
+            int idx = cfgPath.lastIndexOf('/');
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+
+            javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+            javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
+            org.w3c.dom.Document doc = db.parse(new java.io.File(cfgPath));
+            org.w3c.dom.NodeList inputs = doc.getElementsByTagName("input");
+            if (inputs.getLength() == 0) return null;
+            org.w3c.dom.Element input = (org.w3c.dom.Element) inputs.item(0);
+            org.w3c.dom.NodeList adds = input.getElementsByTagName("additional-files");
+            if (adds.getLength() == 0) return null;
+            String addValue = ((org.w3c.dom.Element) adds.item(0)).getAttribute("value");
+            if (addValue == null || addValue.isEmpty()) return null;
+
+            String[] files = addValue.split(",");
+            List<String> polyPaths = new ArrayList<>();
+            for (String file : files) {
+                String trimmed = file.trim();
+                if (trimmed.isEmpty()) continue;
+                String lower = trimmed.toLowerCase();
+                if (lower.endsWith(".poly.xml") || lower.endsWith(".poly.xml.gz")) {
+                    polyPaths.add(baseDir + "/" + trimmed);
+                }
+            }
+            return polyPaths;
         } catch (Exception e) {
             return null;
         }
@@ -236,8 +302,8 @@ public class SimulationFrame {
                 viewModel.log("No edge found for street name: " + streetName);
             }
             var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
-            if (vehicles.isEmpty()) {
-                viewModel.log("No vehicles found on lane: " + streetName);
+            if (vehicles == null || vehicles.isEmpty()) {
+                viewModel.log("No vehicles found on lane: " + streetName + ". (Cache evtl. noch nicht initialisiert)");
                 return;
             }
             List<String> ids = new ArrayList<>();
@@ -260,10 +326,11 @@ public class SimulationFrame {
             String vehicleId = findVehicleField.getText().trim();
             if (vehicleId.isEmpty()) {
                 viewModel.log("No Vehicle ID enetered.");
+                return;
             }
             var veh = vehicleManager.getVehicleById(vehicleId);
             if (veh == null){
-                viewModel.log("Vehicle with ID " + vehicleId + " wasnt found.");
+                viewModel.log("Vehicle with ID " + vehicleId + " wasnt found. (Cache evtl. noch nicht initialisiert)");
             } else {
                 viewModel.log("Vehicle with ID " + vehicleId + " was found on Edge " + veh.getRoadId() + ".");
             }
@@ -280,10 +347,16 @@ public class SimulationFrame {
         amountField.setPromptText("Amount");
         amountField.getStyleClass().add("amount_field");
         amountField.setPrefWidth(120);
+
         HBox addVehicleRow = new HBox(8, addVehicleBtn, amountField);
 
+        // --- ComboBoxes (Color, Startstreet, Destination Street) ---
+        ComboBox<String> colorBox = new ComboBox<>();
+        colorBox.setPromptText("🎨 Color (Random if empty)");
+        colorBox.getStyleClass().add("param_field");
+        colorBox.setMaxWidth(Double.MAX_VALUE);
+        colorBox.getItems().addAll("🔴 Red", "🟡 Yellow", "🟢 Green", "🔵 Blue", "🟠 Orange");
 
-        // --- Street ComboBoxes (initialisierung, Listener wie gehabt) ---
         startEdgeCombo.setPromptText("🛤 Start Street:");
         startEdgeCombo.getStyleClass().add("param_field");
         startEdgeCombo.setMaxWidth(Double.MAX_VALUE);
@@ -318,13 +391,13 @@ public class SimulationFrame {
             }
             String fromStreet = startEdgeCombo.getValue();
             String fromEdge = null;
-            if (fromStreet != null && !fromStreet.isEmpty()) {
+            if (fromStreet != null && !fromStreet.isEmpty() && !fromStreet.equals("🎲 Random")) {
                 fromEdge = simulationPanel.getFirstEdgeIdForStreet(fromStreet);
             }
-            if (fromEdge == null || fromEdge.isEmpty()) {
+            if (fromEdge == null || fromEdge.isEmpty() || fromStreet.equals("🎲 Random")) {
                 var cachedEdges = edgeManager.getAllNormalEdgesCached();
                 if (cachedEdges.isEmpty()) {
-                    viewModel.log("❌ Edge list not initialized yet. Please try again after simulation starts.");
+                    viewModel.log("❌ Edge list not yet initialized. Please try again after the simulation start.");
                     return;
                 }
                 int idx = (int) (Math.random() * cachedEdges.size());
@@ -332,13 +405,13 @@ public class SimulationFrame {
             }
             String toStreet = destinationEdgeCombo.getValue();
             String toEdge = null;
-            if (toStreet != null && !toStreet.isEmpty()) {
+            if (toStreet != null && !toStreet.isEmpty() && !toStreet.equals("🎲 Random")) {
                 toEdge = simulationPanel.getFirstEdgeIdForStreet(toStreet);
             }
-            if (toEdge == null || toEdge.isEmpty()) {
+            if (toEdge == null || toEdge.isEmpty() || toStreet.equals("🎲 Random")) {
                 var cachedEdges = edgeManager.getAllNormalEdgesCached();
                 if (cachedEdges.isEmpty()) {
-                    viewModel.log("❌ Edge list not initialized yet. Please try again after simulation starts.");
+                    viewModel.log("❌ Edge list not yet initialized. Please try again after the simulation start.");
                     return;
                 }
                 int idx = (int) (Math.random() * cachedEdges.size());
@@ -357,12 +430,35 @@ public class SimulationFrame {
             // Enqueue live spawn requests to be processed on the simulation thread (avoids TraCI calls on UI threads)
             for (int i = 0; i < amount; i++) {
                 String typeId = RandomVehicles.pickRandomType(config);
-                controller.enqueueLiveSpawn(fromEdge, toEdge, typeId);
+                
+                // Parse selected color from colorBox (matching vehicleTypes.add.xml definitions)
+                org.eclipse.sumo.libtraci.TraCIColor color = null;
+                String selectedColor = colorBox.getValue();
+                if (selectedColor != null && !selectedColor.isEmpty()) {
+                    if (selectedColor.contains("Red")) {
+                        // Red = emergency (1,0,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 0, 0, 255);
+                    } else if (selectedColor.contains("Yellow")) {
+                        // Yellow = car (1,1,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 255, 0, 255);
+                    } else if (selectedColor.contains("Green")) {
+                        // Green = truck (0,1,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(0, 255, 0, 255);
+                    } else if (selectedColor.contains("Blue")) {
+                        // Blue = bus (0,0,1)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(0, 0, 255, 255);
+                    } else if (selectedColor.contains("Orange")) {
+                        // Orange = taxi (1,0.6,0)
+                        color = new org.eclipse.sumo.libtraci.TraCIColor(255, 153, 0, 255);
+                    }
+                }
+                
+                controller.enqueueLiveSpawn(fromEdge, toEdge, typeId, color);
             }
             viewModel.log("🚗 Requested spawn of " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
         });
 
-        VBox vehicleParameters = new VBox(4, addVehicleRow, startEdgeCombo, destinationEdgeCombo);
+        VBox vehicleParameters = new VBox(4, addVehicleRow, colorBox, startEdgeCombo, destinationEdgeCombo);
 
 
         // Selected vehicle controls
@@ -446,6 +542,10 @@ public class SimulationFrame {
                 return;
             }
             var vehiclesOnEdge = vehicleManager.getVehiclesOnEdge(edgeId);
+            if (vehiclesOnEdge == null || vehiclesOnEdge.isEmpty()) {
+                viewModel.log("No vehicles found on edge: " + edgeId + ". (Cache evtl. noch nicht initialisiert)");
+                return;
+            }
             viewModel.log("Found " + vehiclesOnEdge.size() + " vehicle(s) on edge " + edgeId + ".");
             for (var veh : vehiclesOnEdge) {
                 vehicleManager.removeVehicle(veh.getId());
@@ -468,6 +568,12 @@ public class SimulationFrame {
 
         SimulationGUI.getGUI().initLogComponents(logInfo, logScroll);
 
+        // Create collapsible filter panel
+        TitledPane filterTitledPane = new TitledPane("🔍 Vehicle Filter", filterPanel.getRoot());
+        filterTitledPane.setCollapsible(true);
+        filterTitledPane.setExpanded(false);
+        filterTitledPane.getStyleClass().add("titled_pane");
+
         sidebar.getChildren().addAll(
                 closeBox,
                 switchButton,
@@ -476,6 +582,8 @@ public class SimulationFrame {
                 vehicleParameters,
                 vehicleSelectBox,
                 filterFields,
+                new Separator(),
+                filterTitledPane,
                 logsLabel,
                 logScroll
         );

@@ -25,6 +25,14 @@ public class ControlPanel {
     private final Button startButton;
     private final Button stepButton;
     private final Button stopButton;
+    private final Button speed100m;
+    private final Button speed50m;
+    private final Button speed100p;
+    private final Button speed50p;
+    private final TextField speedField;
+    private final Button applySpeedBtn;
+    private final Button settingsButton;
+    private boolean startLocked = false;
 
     /**
      * Creates a new control panel that manages the given view model.
@@ -39,8 +47,15 @@ public class ControlPanel {
         this.statusValueLabel = new Label("Stopped");
         this.pauseButton = new Button("Pause");
         this.stepButton = new Button("Step");
-        this.stopButton = new Button("Stop");
+        this.stopButton = new Button("End");
         this.startButton = new Button("Start");
+        this.speed100m = new Button("⏩⏩");
+        this.speed50m = new Button("⏩");
+        this.speed100p = new Button("⏪⏪");
+        this.speed50p = new Button("⏪");
+        this.speedField = new TextField();
+        this.applySpeedBtn = new Button("Apply");
+        this.settingsButton = new Button("Settings");
 
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
@@ -49,6 +64,7 @@ public class ControlPanel {
         build();
 
         viewModel.addStateListener(this::updateButtonStates);
+        viewModel.addSpeedChangeListener(this::updateSpeedButtonStates);
         updateButtonStates(); // Initial update
 
     }
@@ -61,6 +77,11 @@ public class ControlPanel {
      */
     public HBox getRoot() {
         return root;
+    }
+
+    public void setStartLocked(boolean locked) {
+        this.startLocked = locked;
+        updateButtonStates();
     }
 
     /**
@@ -111,35 +132,41 @@ public class ControlPanel {
         statusBox.setPadding(new Insets(10, 40, 10, 40));
 
         // Speed control buttons
-        Button speed100m = new Button("⏩⏩");
         speed100m.getStyleClass().add("speed_button");
         speed100m.setMinWidth(90);
-        speed100m.setOnAction(e -> viewModel.setSimulationSpeed(false, 100));
+        speed100m.setOnAction(e -> {
+            viewModel.setSimulationSpeed(false, 100);
+            updateSpeedButtonStates();
+        });
 
-        Button speed50m = new Button("⏩");
         speed50m.getStyleClass().add("speed_button");
         speed50m.setMinWidth(90);
-        speed50m.setOnAction(e -> viewModel.setSimulationSpeed(false, 50));
+        speed50m.setOnAction(e -> {
+            viewModel.setSimulationSpeed(false, 50);
+            updateSpeedButtonStates();
+        });
 
-        Button speed100p = new Button("⏪⏪");
         speed100p.getStyleClass().add("speed_button");
         speed100p.setMinWidth(90);
-        speed100p.setOnAction(e -> viewModel.setSimulationSpeed(true, 100));
+        speed100p.setOnAction(e -> {
+            viewModel.setSimulationSpeed(true, 100);
+            updateSpeedButtonStates();
+        });
 
-        Button speed50p = new Button("⏪");
         speed50p.getStyleClass().add("speed_button");
         speed50p.setMinWidth(90);
-        speed50p.setOnAction(e -> viewModel.setSimulationSpeed(true, 50));
+        speed50p.setOnAction(e -> {
+            viewModel.setSimulationSpeed(true, 50);
+            updateSpeedButtonStates();
+        });
 
 
         // Text field for custom speed input
-        TextField speedField = new TextField();
         speedField.setPromptText("Tickspeed (ms)");
         speedField.getStyleClass().add("speed_field");
         speedField.setMinWidth(140);
         speedField.setPrefWidth(180);
 
-        Button applySpeedBtn = new Button("Apply");
         applySpeedBtn.getStyleClass().add("speed_button");
         applySpeedBtn.setMinWidth(90);
         applySpeedBtn.setOnAction(e -> {
@@ -147,6 +174,7 @@ public class ControlPanel {
             try {
                 int ms = Integer.parseInt(text);
                 viewModel.setSimulationSpeedFixed(ms);
+                updateSpeedButtonStates();
             } catch (NumberFormatException ex) {
                 viewModel.log("Invalid tickspeed value: " + text);
             }
@@ -162,7 +190,6 @@ public class ControlPanel {
         HBox.setHgrow(spacer2, Priority.ALWAYS);
 
         // Settings button
-        Button settingsButton = new Button("Settings");
         settingsButton.getStyleClass().add("settings_button");
         settingsButton.setMinWidth(120);
         settingsButton.setOnAction(e -> {
@@ -182,6 +209,19 @@ public class ControlPanel {
         root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, settingsButton, spacer2);
     }
 
+    private void updateSpeedButtonStates() {
+        Platform.runLater(() -> {
+            SimConfig config = SimulationGUI.getConfig();
+            if (config != null) {
+                long currentTickSleep = config.getTickSleepMillis();
+                // Disable 100ms decrease button if tickSleep < 400ms (300ms minimum + 100ms)
+                speed100m.setDisable(currentTickSleep < 400);
+                // Disable 50ms decrease button if tickSleep < 350ms (300ms minimum + 50ms)
+                speed50m.setDisable(currentTickSleep < 350);
+            }
+        });
+    }
+
     private void updateButtonStates() {
         Platform.runLater(() -> {
             boolean running = viewModel.isRunning();
@@ -189,22 +229,34 @@ public class ControlPanel {
             boolean notStarted = viewModel.isNotStarted();
             boolean stepping = viewModel.isSteppingMode();
 
+            // Update speed button states
+            if (!stopped){
+                updateSpeedButtonStates();
+            }
+
             // Remove all status style classes
             statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped", "status_stepping");
 
             if (notStarted) {
-                startButton.setDisable(false);
+                startButton.setDisable(startLocked);
                 pauseButton.setDisable(true);
                 stepButton.setDisable(true);
                 stopButton.setDisable(true);
-                statusValueLabel.setText("Not Started");
+                statusValueLabel.setText(startLocked ? "Preparing" : "Not Started");
                 statusValueLabel.getStyleClass().add("status_stopped");
             } else if (stopped) {
                 startButton.setDisable(true);
                 pauseButton.setDisable(true);
                 stepButton.setDisable(true);
                 stopButton.setDisable(true);
-                statusValueLabel.setText("Stopped");
+                speed100m.setDisable(true);
+                speed50m.setDisable(true);
+                speed100p.setDisable(true);
+                speed50p.setDisable(true);
+                speedField.setDisable(true);
+                applySpeedBtn.setDisable(true);
+                settingsButton.setDisable(true);
+                statusValueLabel.setText("Ended");
                 statusValueLabel.getStyleClass().add("status_stopped");
             } else if (stepping) {
                 startButton.setDisable(true);

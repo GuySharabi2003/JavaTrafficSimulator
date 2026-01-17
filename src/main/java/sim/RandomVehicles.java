@@ -1,18 +1,23 @@
 package sim;
-import java.util.List;
+import java.io.BufferedInputStream;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Random;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
+
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import sim.config.NetXmlCache;
 
 import sim.core.SimulationController;
 import sim.manager.RouteManager;
@@ -20,12 +25,17 @@ import sim.manager.VehicleManager;
 
 public class RandomVehicles {
     private static final Logger log = LoggerFactory.getLogger(RandomVehicles.class);
+    private static final int XML_BUFFER_SIZE = 1024 * 1024;
     // Global unique sequence for live vehicle IDs to avoid collisions across threads
     private static final java.util.concurrent.atomic.AtomicLong LIVE_SEQ =
             new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
 
+
     // Number of random vehicles to create
     private static int vehicleCount = 0;
+
+    //Amount of vehicles that have been spawned
+    private static int vehicleAmount = 0;
 
     // Cache for route ids found in routes.rou.xml
     private static List<String> routeIds = new ArrayList<>();
@@ -44,7 +54,7 @@ public class RandomVehicles {
     ));
 
     // Load all route ids from <baseDir>/routes.rou.xml
-    private static void loadRouteIds(sim.config.SimConfig cfg) {
+    private static synchronized void loadRouteIds(sim.config.SimConfig cfg) {
         if (!routeIds.isEmpty()) {
             return;
         }
@@ -54,7 +64,9 @@ public class RandomVehicles {
             // Basisverzeichnis aus der aktuell verwendeten .sumocfg ableiten
             String baseDir = getBaseDirFromConfig(cfg);
             log.info("[RV] Base dir for routes: {} (cfg={})", baseDir, cfg != null ? cfg.getSumoConfigFile() : "null");
-            var doc = builder.parse(baseDir + "/routes.rou.xml");
+            String routesPath = baseDir + "/routes.rou.xml";
+            try (InputStream in = new BufferedInputStream(new FileInputStream(routesPath), XML_BUFFER_SIZE)) {
+                var doc = builder.parse(in);
 
             // Lade Edge-IDs aus dem zum .sumocfg gehörigen .net.xml und filtere inkompatible Routen
             ensureNetEdgesLoaded(cfg);
@@ -64,8 +76,8 @@ public class RandomVehicles {
                 log.warn("[RV] Net edges could not be loaded; skipping route compatibility filtering");
             }
 
-            NodeList routes = doc.getElementsByTagName("route");
-            for (int i = 0; i < routes.getLength(); i++) {
+                NodeList routes = doc.getElementsByTagName("route");
+                for (int i = 0; i < routes.getLength(); i++) {
                 Element r = (Element) routes.item(i);
                 String id = r.getAttribute("id");
                 String edgesAttr = r.getAttribute("edges");
@@ -84,11 +96,12 @@ public class RandomVehicles {
                     baseRoutesCompatible = false; // mindestens eine Route passt nicht
                 }
             }
-            if (!routeIds.isEmpty()) {
-                log.info("Loaded {} compatible route ids from routes.rou.xml", routeIds.size());
-            } else {
-                log.warn("No compatible routes found for selected net; initial generation will create empty routes file.");
-                baseRoutesCompatible = false;
+                if (!routeIds.isEmpty()) {
+                    log.info("Loaded {} compatible route ids from routes.rou.xml", routeIds.size());
+                } else {
+                    log.warn("No compatible routes found for selected net; initial generation will create empty routes file.");
+                    baseRoutesCompatible = false;
+                }
             }
         } catch (Exception e) {
             log.error("Failed to load route ids from routes.rou.xml", e);
@@ -96,24 +109,27 @@ public class RandomVehicles {
         }
     }
 
-    private static void loadVehicleTypeAttributes(sim.config.SimConfig cfg) {
+    private static synchronized void loadVehicleTypeAttributes(sim.config.SimConfig cfg) {
         if (!vehicleTypeAttributes.isEmpty()) return;
         try {
             var factory = DocumentBuilderFactory.newInstance();
             var builder = factory.newDocumentBuilder();
             String baseDir = getBaseDirFromConfig(cfg);
-            var doc = builder.parse(baseDir + "/vehicleTypes.add.xml");
-            NodeList vTypes = doc.getElementsByTagName("vType");
-            for (int i = 0; i < vTypes.getLength(); i++) {
-                Element vType = (Element) vTypes.item(i);
-                String id = vType.getAttribute("id");
-                Map<String, String> attrs = new HashMap<>();
-                NamedNodeMap attrMap = vType.getAttributes();
-                for (int j = 0; j < attrMap.getLength(); j++) {
-                    Node attr = attrMap.item(j);
-                    attrs.put(attr.getNodeName(), attr.getNodeValue());
+            String typesPath = baseDir + "/vehicleTypes.add.xml";
+            try (InputStream in = new BufferedInputStream(new FileInputStream(typesPath), XML_BUFFER_SIZE)) {
+                var doc = builder.parse(in);
+                NodeList vTypes = doc.getElementsByTagName("vType");
+                for (int i = 0; i < vTypes.getLength(); i++) {
+                    Element vType = (Element) vTypes.item(i);
+                    String id = vType.getAttribute("id");
+                    Map<String, String> attrs = new HashMap<>();
+                    NamedNodeMap attrMap = vType.getAttributes();
+                    for (int j = 0; j < attrMap.getLength(); j++) {
+                        Node attr = attrMap.item(j);
+                        attrs.put(attr.getNodeName(), attr.getNodeValue());
+                    }
+                    vehicleTypeAttributes.put(id, attrs);
                 }
-                vehicleTypeAttributes.put(id, attrs);
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -121,67 +137,24 @@ public class RandomVehicles {
     }
     
     // Build edgeAllowedClasses map from the active net's lanes
-    private static void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
+    private static synchronized void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
         if (!edgeAllowedClasses.isEmpty()) return;
         try {
-            String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;
-            if (cfgPath == null || cfgPath.isEmpty()) return;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
-
-            // parse .sumocfg to get net-file
-            var dbf = DocumentBuilderFactory.newInstance();
-            var db = dbf.newDocumentBuilder();
-            var cfgDoc = db.parse(new java.io.File(cfgPath));
-            var inputNodes = cfgDoc.getElementsByTagName("input");
-            if (inputNodes.getLength() == 0) return;
-            var input = (Element) inputNodes.item(0);
-            var netFileNodes = input.getElementsByTagName("net-file");
-            if (netFileNodes.getLength() == 0) return;
-            String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-            if (netFileName == null || netFileName.isEmpty()) return;
-            String netPath = baseDir + "/" + netFileName;
-
-            var netDoc = db.parse(new java.io.File(netPath));
-            NodeList edgeList = netDoc.getElementsByTagName("edge");
-            for (int i = 0; i < edgeList.getLength(); i++) {
-                Element edge = (Element) edgeList.item(i);
-                String idAttr = edge.getAttribute("id");
-                String func = edge.getAttribute("function");
-                if (idAttr == null || idAttr.isEmpty()) continue;
-                if (idAttr.startsWith(":")) continue; // internal edges
-                if (func != null && !func.isEmpty() && func.equals("internal")) continue;
-
-                java.util.Set<String> allowed = new java.util.HashSet<>();
-                NodeList lanes = edge.getElementsByTagName("lane");
-                boolean hasExplicit = false;
-                for (int j = 0; j < lanes.getLength(); j++) {
-                    Element lane = (Element) lanes.item(j);
-                    String allow = lane.getAttribute("allow");
-                    String disallow = lane.getAttribute("disallow");
-                    if (allow != null && !allow.isEmpty()) {
-                        hasExplicit = true;
-                        for (String a : allow.split("\\s+")) {
-                            if (permittedClasses.contains(a)) allowed.add(a);
-                        }
-                    } else if (disallow != null && !disallow.isEmpty()) {
-                        hasExplicit = true;
-                        java.util.Set<String> laneAllowed = new java.util.HashSet<>(permittedClasses);
-                        for (String d : disallow.split("\\s+")) {
-                            laneAllowed.remove(d);
-                        }
-                        allowed.addAll(laneAllowed);
-                    }
-                }
-                if (!hasExplicit) {
-                    // No lane-level rules: assume all permitted classes allowed
-                    allowed.addAll(permittedClasses);
-                }
-                edgeAllowedClasses.put(idAttr, allowed);
-            }
+            edgeAllowedClasses.putAll(NetXmlCache.getEdgePermissionsForConfig(cfg, permittedClasses));
         } catch (Exception e) {
             // On failure, keep map empty (treated as permissive later)
         }
+    }
+
+    /**
+     * Preloads route-related data (routes, vehicle types, permissions) so that
+     * later vehicle generation starts faster. Safe to call from a background thread.
+     */
+    public static synchronized void preloadRouteData(sim.config.SimConfig cfg) {
+        if (cfg == null) return;
+        loadVehicleTypeAttributes(cfg);
+        ensureNetPermissionsLoaded(cfg);
+        loadRouteIds(cfg);
     }
 
     private static String getVClassForType(String typeId) {
@@ -334,7 +307,8 @@ public class RandomVehicles {
         StringBuilder vehicles = new StringBuilder();
         Random rnd = new Random();
 
-        // Create <vehicle> elements with random route and random type (compatible with net permissions)
+
+        // Restore simple vehicle generation loop (no static reachability check)
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
             String typeId = pickRandomType(config);
             String vClass = getVClassForType(typeId);
@@ -342,7 +316,6 @@ public class RandomVehicles {
             // try to pick a route compatible with the vehicle class
             String routeId = null;
             if (!routeIds.isEmpty()) {
-                // random starting point, then search sequentially
                 int startIdx = rnd.nextInt(routeIds.size());
                 for (int k = 0; k < routeIds.size(); k++) {
                     String candidate = routeIds.get((startIdx + k) % routeIds.size());
@@ -352,11 +325,10 @@ public class RandomVehicles {
                     }
                 }
                 if (routeId == null) {
-                    // fallback: pick any route to avoid empty result; SUMO may reject incompatible vehicles
                     routeId = routeIds.get(startIdx);
                 }
             } else {
-                routeId = "r0"; // minimal fallback, though generation should have ensured non-empty
+                routeId = "r0";
             }
 
             // Attribute aus vType (für Kommentar + color)
@@ -374,14 +346,21 @@ public class RandomVehicles {
                 vehicles.append("-->\n");
             }
 
-            // color-Attribut aus vType übernehmen (falls vorhanden)
-            String colorAttr = null;
-            if (attrs != null) {
-                colorAttr = attrs.get("color"); // z.B. "1,1,0"
-            }
+            // Random colors options (Blue, Red, Green, Yellow, Orange)
+            String[] randomColors = {
+                "0,0,1",      // Blue
+                "1,0,0",      // Red
+                "0,1,0",      // Green
+                "1,1,0",      // Yellow
+                "1,0.5,0"     // Orange
+            };
+            
+            String colorAttr = randomColors[rnd.nextInt(randomColors.length)];
 
-            vehicles.append("    <vehicle id=\"veh")
-                    .append(i)
+            vehicles.append("    <vehicle id=\"")
+                    .append(typeId)
+                    .append("_")
+                    .append(vehicleAmount++)
                     .append("\" route=\"")
                     .append(routeId)
                     .append("\" type=\"")
@@ -407,34 +386,7 @@ public class RandomVehicles {
     private static void ensureNetEdgesLoaded(sim.config.SimConfig cfg) {
         if (netEdgeIds != null) return;
         try {
-            String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;
-            if (cfgPath == null || cfgPath.isEmpty()) return;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
-
-            // parse .sumocfg to get net-file
-            var dbf = DocumentBuilderFactory.newInstance();
-            var db = dbf.newDocumentBuilder();
-            var cfgDoc = db.parse(new java.io.File(cfgPath));
-            var inputNodes = cfgDoc.getElementsByTagName("input");
-            if (inputNodes.getLength() == 0) return;
-            var input = (Element) inputNodes.item(0);
-            var netFileNodes = input.getElementsByTagName("net-file");
-            if (netFileNodes.getLength() == 0) return;
-            String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-            if (netFileName == null || netFileName.isEmpty()) return;
-            String netPath = baseDir + "/" + netFileName;
-
-            // parse .net.xml and collect edge ids
-            var netDoc = db.parse(new java.io.File(netPath));
-            NodeList edgeList = netDoc.getElementsByTagName("edge");
-            java.util.HashSet<String> ids = new java.util.HashSet<>();
-            for (int i = 0; i < edgeList.getLength(); i++) {
-                Element edge = (Element) edgeList.item(i);
-                String idAttr = edge.getAttribute("id");
-                if (idAttr != null && !idAttr.isEmpty()) ids.add(idAttr);
-            }
-            netEdgeIds = ids;
+            netEdgeIds = new java.util.HashSet<>(NetXmlCache.getEdgeIdsForConfig(cfg));
         } catch (Exception ignore) {
             netEdgeIds = null;
         }
@@ -457,7 +409,7 @@ public class RandomVehicles {
         double depart = currentTime + 0.1;   // minimal in der Zukunft
 
         String typeId = "car";   // oder randomTypeId();
-        String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
+        String vehId = typeId + "_" + vehicleAmount++;
 
         // Wähle eine existierende, kompatible Route (statt hartkodiert "r0")
         String initialRouteId = pickCompatibleRouteId(typeId);
@@ -472,12 +424,25 @@ public class RandomVehicles {
                                                String fromEdge,
                                                String toEdge,
                                                int index,
-                                               String typeId) {
+                                               String typeId,
+                                               org.eclipse.sumo.libtraci.TraCIColor color) {
 
         VehicleManager vehicleManager = controller.getVehicleManager();
         RouteManager routeManager = controller.getRouteManager();
 
-    String vehId = "live_" + typeId + "_" + LIVE_SEQ.incrementAndGet();
+        // Prüfe, ob eine Route zwischen fromEdge und toEdge existiert
+        boolean routeExists = false;
+        try {
+            routeExists = routeManager.routeExists(fromEdge, toEdge, typeId);
+        } catch (Exception e) { //Deutsche Fehler !
+            log.error("Fehler bei der Routenprüfung für {}: {}", typeId, e.getMessage(), e);
+        }
+        if (!routeExists) {
+            log.warn("Kein gültiger Pfad zwischen {} und {} für Fahrzeugtyp {}. Fahrzeug wird nicht erzeugt.", fromEdge, toEdge, typeId);
+            return;
+        }
+
+        String vehId = typeId + "_" + vehicleAmount++;
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
@@ -490,33 +455,40 @@ public class RandomVehicles {
         }
         vehicleManager.addLiveVehicle(vehId, initialRouteId, typeId, depart);
 
-                try {
+        try {
             boolean ok = routeManager.assignRouteToVehicle(vehId, fromEdge, toEdge, typeId);
             if (!ok) {
-                log.warn("No route assigned for {} from {} to {}", vehId, fromEdge, toEdge);
+                log.warn("No route assigned for {} from {} to {}. Vehicle will be removed to prevent simulation crash.", vehId, fromEdge, toEdge);
+                vehicleManager.removeVehicle(vehId);
                 return;
             }
         } catch (Exception e) {
-            log.error("Failed to assign route for {}: {}", vehId, e.getMessage(), e);
+            log.error("Failed to assign route for {}: {}. Vehicle will be removed to prevent simulation crash.", vehId, e.getMessage(), e);
+            vehicleManager.removeVehicle(vehId);
             return;
         }
 
-        // Farbwerte aus vehicleTypeAttributes lesen, falls vorhanden
-        double r = 1.0, g = 1.0, b = 0.0; // Default: car = gelb
-        Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
-        if (attrs != null && attrs.containsKey("color")) {
-            String[] colorParts = attrs.get("color").split(",");
-            try {
-                if (colorParts.length == 3) {
-                    r = Double.parseDouble(colorParts[0]);
-                    g = Double.parseDouble(colorParts[1]);
-                    b = Double.parseDouble(colorParts[2]);
+        // Setting the color 
+        if (color != null) {
+            vehicleManager.setVehicleColor(vehId, color.getR() / 255.0, color.getG() / 255.0, color.getB() / 255.0, 1.0);
+        } else {
+            // Farbwerte aus vehicleTypeAttributes lesen, falls vorhanden
+            double r = 1.0, g = 1.0, b = 0.0; // Default: car = gelb
+            Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
+            if (attrs != null && attrs.containsKey("color")) {
+                String[] colorParts = attrs.get("color").split(",");
+                try {
+                    if (colorParts.length == 3) {
+                        r = Double.parseDouble(colorParts[0]);
+                        g = Double.parseDouble(colorParts[1]);
+                        b = Double.parseDouble(colorParts[2]);
+                    }
+                } catch (Exception e) {
+                    // Fallback
                 }
-            } catch (Exception e) {
-                // Fallback
             }
+            vehicleManager.setVehicleColor(vehId, r, g, b, 1.0);
         }
-        vehicleManager.setVehicleColor(vehId, r, g, b, 1.0);
 
 
     }
@@ -579,7 +551,7 @@ public class RandomVehicles {
         // Resolve net.xml from selected .sumocfg
         String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;
         if (cfgPath == null || cfgPath.isEmpty()) {
-            throw new IllegalArgumentException("SimConfig without sumo config file");
+            throw new exceptdif.Exceptions.MissingSumoConfigFileException();
         }
         int idx = cfgPath.lastIndexOf('/');
         String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
@@ -588,12 +560,12 @@ public class RandomVehicles {
         var db = dbf.newDocumentBuilder();
         var cfgDoc = db.parse(new java.io.File(cfgPath));
         var inputNodes = cfgDoc.getElementsByTagName("input");
-        if (inputNodes.getLength() == 0) throw new IllegalStateException("sumocfg has no <input>");
+        if (inputNodes.getLength() == 0) throw new exceptdif.Exceptions.InvalidSumoConfigException("sumocfg has no <input>");
         var input = (Element) inputNodes.item(0);
         var netFileNodes = input.getElementsByTagName("net-file");
-        if (netFileNodes.getLength() == 0) throw new IllegalStateException("sumocfg has no <net-file>");
+        if (netFileNodes.getLength() == 0) throw new exceptdif.Exceptions.InvalidSumoConfigException("sumocfg has no <net-file>");
         String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-        if (netFileName == null || netFileName.isEmpty()) throw new IllegalStateException("<net-file> without value");
+        if (netFileName == null || netFileName.isEmpty()) throw new exceptdif.Exceptions.InvalidSumoConfigException("<net-file> without value");
         String netPath = baseDir + "/" + netFileName;
 
         // Parse net.xml and build adjacency from explicit <connection from= to=> entries
@@ -648,8 +620,8 @@ public class RandomVehicles {
                 candidateStarts.add(e.getKey());
             }
         }
-        if (candidateStarts.isEmpty()) throw new IllegalStateException("No connected edges to start routes");
-        if (candidateStarts.isEmpty()) throw new IllegalStateException("No non-deadend edges to start routes");
+        if (candidateStarts.isEmpty()) throw exceptdif.Exceptions.NoStartEdgesException.noConnectedEdges();
+        if (candidateStarts.isEmpty()) throw exceptdif.Exceptions.NoStartEdgesException.noNonDeadendEdges();
 
         // Random walks to generate routes
     java.util.Random rnd = new java.util.Random();

@@ -104,4 +104,20 @@ public interface SimulationViewModel {
 
     void removeStateListener(Runnable listener);
 
+
+    /**
+     * Adds a listener that will be notified when the simulation speed changes.
+     *
+     * @param listener The listener to be notified on speed changes
+     */
+    void addSpeedChangeListener(Runnable listener);
+
+
+    /**
+     * Removes a speed change listener.
+     *
+     * @param listener The listener to be removed
+     */
+    void removeSpeedChangeListener(Runnable listener);
+
 }

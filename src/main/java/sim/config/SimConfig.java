@@ -8,7 +8,7 @@ public class SimConfig {
 
     // --- 1. Simulation / Time control ---
     private double stepLengthSeconds = 1.0;   // --step-length
-    private long tickSleepMillis = 200;
+    private long tickSleepMillis = 1000;
     private double maxSimulationTime = 0.0;   // [s], 0 = unlimited
     private int initialRandomVehicles = 100;
 
@@ -37,7 +37,7 @@ public class SimConfig {
     // Cache mostly static vehicle properties (length/width/color) per vehicle to avoid repeated TraCI calls
     private boolean cacheVehicleStaticProps = true;
     // Update period for nextTLS info in ticks (>=1). Higher values reduce TraCI calls.
-    private int nextTlsInfoUpdatePeriod = 2;
+    private int nextTlsInfoUpdatePeriod = 20;
     // Update period for vehicle color (TraCIColor) in ticks (>=1). Allows occasional refresh when colors change.
     private int vehicleColorUpdatePeriod = 5;
 
@@ -77,6 +77,14 @@ public class SimConfig {
     private boolean logTlsStatesPerTick = false;
     private boolean logVehicleCountPerTick = false;
     private boolean logVehicleDetails = false;
+    private boolean logLiveSpawning = false;
+    private boolean logConfigChanges = false;
+
+    // --- 7. Dashboard emissions aggregation ---
+    // How often to refresh aggregated emissions (in ticks); higher = less overhead
+    private int emissionUpdatePeriodTicks = 30; // default ~ every 30 ticks
+    // Use vehicle-based aggregation (fewer TraCI calls) instead of summing all edges
+    private boolean aggregateEmissionsByVehicles = true;
 
     // getters + setters
     public boolean isCacheVehicleStaticProps() { return cacheVehicleStaticProps; }
@@ -382,6 +390,18 @@ public class SimConfig {
     public boolean isLogVehicleDetails() { return logVehicleDetails; }
     public void setLogVehicleDetails(boolean v) { this.logVehicleDetails = v; }
 
+    public boolean isLogLiveSpawning() { return logLiveSpawning; }
+    public void setLogLiveSpawning(boolean v) { this.logLiveSpawning = v; }
+
+    public boolean isLogConfigChanges() { return logConfigChanges; }
+    public void setLogConfigChanges(boolean v) { this.logConfigChanges = v; }
+
+    public int getEmissionUpdatePeriodTicks() { return Math.max(1, emissionUpdatePeriodTicks); }
+    public void setEmissionUpdatePeriodTicks(int v) { this.emissionUpdatePeriodTicks = Math.max(1, v); }
+
+    public boolean isAggregateEmissionsByVehicles() { return aggregateEmissionsByVehicles; }
+    public void setAggregateEmissionsByVehicles(boolean v) { this.aggregateEmissionsByVehicles = v; }
+
     /**
      * Adjusts the tick sleep time by adding or subtracting a given amount.
      * The value is clamped to a minimum of 100 ms; returns false if that limit was hit. 
@@ -398,7 +418,7 @@ public class SimConfig {
         } else {
             newMillis = current - amount;
         }
-        long minTickSpeed = 100;
+        long minTickSpeed = 300;
         if (newMillis < minTickSpeed) {
             setTickSleepMillis(minTickSpeed);
             return false;
@@ -409,13 +429,13 @@ public class SimConfig {
 
     /**
      * Sets the tick sleep time directly to a fixed value.
-     * Values below 100 ms are not allowed and will be corrected to the minimum.
+     * Values below 300 ms are not allowed and will be corrected to the minimum.
      *
      * @param newMillis Desired tick sleep in milliseconds.
      * @return true if the requested value was valid, false if it was corrected to the minimum.
      */
     public boolean adjustTickSleepMillisFixed(int newMillis) {
-        int minTickSpeed = 100;
+        int minTickSpeed = 300;
         if (newMillis < minTickSpeed) {
             setTickSleepMillis(minTickSpeed);
             return false;

@@ -80,6 +80,13 @@
       <version>2.7.2</version>
     </dependency>
 
+    <!-- StAX provider for streaming XML parsing -->
+    <dependency>
+      <groupId>com.fasterxml.woodstox</groupId>
+      <artifactId>woodstox-core</artifactId>
+      <version>6.6.2</version>
+    </dependency>
+
   </dependencies>
   
 

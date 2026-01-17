@@ -243,24 +243,7 @@ public class EdgeManager {
     private void ensureEdgeNamesLoaded(sim.config.SimConfig cfg) {
         if (!edgeIdToName.isEmpty()) return;
         try {
-            String cfgPath = (cfg != null) ? cfg.getSumoConfigFile() : null;
-            if (cfgPath == null || cfgPath.isEmpty()) return;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
-            javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
-            javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
-            org.w3c.dom.Document cfgDoc = db.parse(new java.io.File(cfgPath));
-            org.w3c.dom.NodeList inputNodes = cfgDoc.getElementsByTagName("input");
-            if (inputNodes.getLength() == 0) return;
-            org.w3c.dom.Element input = (org.w3c.dom.Element) inputNodes.item(0);
-            org.w3c.dom.NodeList netFileNodes = input.getElementsByTagName("net-file");
-            if (netFileNodes.getLength() == 0) return;
-            String netFileName = ((org.w3c.dom.Element) netFileNodes.item(0)).getAttribute("value");
-            if (netFileName == null || netFileName.isEmpty()) return;
-            String netPath = baseDir + "/" + netFileName;
-
-            // Nutze zentrale Utility-Methode
-            edgeIdToName.putAll(sim.config.XmlConfigParser.parseEdgeNames(netPath));
+            edgeIdToName.putAll(sim.config.NetXmlCache.getEdgeNamesForConfig(cfg));
         } catch (Exception ignore) {
             // If parsing fails, we keep the name map empty and fall back to ids
         }

@@ -1,21 +1,21 @@
 package gui;
 
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import csv.CsvExport;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.MenuItem;
 import javafx.stage.FileChooser;
-import csv.CsvExport;
 import pdf.MarkdownToPdfFop;
-import java.nio.file.Path;
-import java.util.ArrayList;
 
 /**
  * This Class represents the top panel of the simulation's dashboard GUI 

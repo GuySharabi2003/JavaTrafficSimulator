@@ -36,7 +36,7 @@ public class Main {
      */
     public static void main(String[] args) {
         log.info("Starting SUMO simulation");
-        // Legacy behavior: let the GUI ask for sumocfg and start SUMO
+        // let the GUI ask for sumocfg and start SUMO
         javafx.application.Application.launch(gui.SimulationGUI.class, args);
     }
 
@@ -224,9 +224,12 @@ public class Main {
                     fromEdge,
                     toEdge,
                     i,
-                    typeId
+                    typeId,
+                    null
             );
-            log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
+            if (config.isLogLiveSpawning()) {
+                log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
+            }
         }
     }
 
@@ -308,6 +311,9 @@ public class Main {
         } catch (Exception e) {
             log.warn("Could not add route-files override: {}", e.getMessage());
         }
+
+        // Add flag to ignore route errors (prevents SUMO crash on invalid routes)
+        cmd.add("--ignore-route-errors=true");
 
         cmd.add("--step-length");
         cmd.add(Double.toString(config.getStepLengthSeconds()));

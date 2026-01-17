@@ -193,14 +193,14 @@
 
 .dropdown, .combo-box {
     -fx-background-color: -bg-medium;
-    -fx-border-color: -gray-medium;
+    -fx-border-color: transparent;
     -fx-border-radius: 6;
     -fx-background-radius: 6;
     -fx-padding: 8 13;
     -fx-font-size: 13px;
 }
 .dropdown .list-cell, .combo-box .list-cell {
-    -fx-text-fill: -text-white;
+    -fx-text-fill: -gray-muted;
     -fx-background-color: transparent;
 }
 .dropdown .arrow, .combo-box .arrow {
@@ -214,7 +214,7 @@
 }
 
 .combo-box-popup .list-view .list-cell {
-    -fx-text-fill: -text-white;
+    -fx-text-fill: -gray-muted;
     -fx-background-color: -bg-control;
     -fx-padding: 8 13;
     -fx-font-size: 13px;
@@ -226,7 +226,35 @@
 
 .combo-box-popup .list-view .list-cell:filled:selected {
     -fx-background-color: -accent-purple-dark;
-    -fx-text-fill: -text-white;
+    -fx-text-fill: -gray-muted;
+}
+
+.titled_pane {
+    -fx-text-fill: -gray-muted;
+    -fx-background-color: -bg-sidebar;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.titled_pane > .title {
+    -fx-background-color: -bg-medium;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.titled_pane > .title .text {
+    -fx-fill: -gray-muted;
+    -fx-font-weight: bold;
+}
+
+.titled_pane > .content {
+    -fx-background-color: -bg-sidebar;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.slider .axis .tick-label {
+    -fx-fill: -gray-muted;
 }
 
 .logs_label {
@@ -590,6 +618,12 @@
 }
 .radio-green {
     -fx-text-fill: #4CAF50;
+}
+.radio-yellow {
+    -fx-text-fill: #dbce13;
+}
+.radio-orange {
+    -fx-text-fill: #ff9800;
 }
 
 

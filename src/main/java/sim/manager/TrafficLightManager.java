@@ -28,6 +28,9 @@ public class TrafficLightManager {
     // Stores the last phase index set per traffic light (for manual switching)
     private final Map<String, Integer> currentPhaseIndex = new HashMap<>();
 
+    // Stores the tick when the current phase started per traffic light
+    private final Map<String, Long> phaseStartTick = new HashMap<>();
+
     // Stores a user-forced phase that controllers can react to once
     private final Map<String, Integer> forcedPhaseIndex = new HashMap<>();
 
@@ -146,7 +149,28 @@ public class TrafficLightManager {
      * @throws Exception if the TraCI call fails
      */
     public void setPhase(String tlsId, int phaseIndex) throws Exception {
+        Integer prevPhase = currentPhaseIndex.get(tlsId);
         TrafficLight.setPhase(tlsId, phaseIndex);
+        currentPhaseIndex.put(tlsId, phaseIndex);
+        if (prevPhase == null || prevPhase != phaseIndex) {
+            phaseStartTick.put(tlsId, currentTick);
+        }
+    }
+
+    /**
+     * Returns how long the current phase has been active (in ticks).
+     *
+     * @param tlsId traffic light ID
+     * @return duration in ticks since the last phase change
+     */
+    public long getPhaseDurationTicks(String tlsId) {
+        if (tlsId == null) return 0;
+        Long start = phaseStartTick.get(tlsId);
+        if (start == null) {
+            phaseStartTick.put(tlsId, currentTick);
+            return 0;
+        }
+        return Math.max(0, currentTick - start);
     }
 
     /**
@@ -218,7 +242,7 @@ public class TrafficLightManager {
             return;
         }
 
-        int current = currentPhaseIndex.getOrDefault(tlsId, 0);
+        int current = getCurrentPhaseIndex(tlsId);
         int next = (current + 1) % phaseCount;
 
         setPhase(tlsId, next);
@@ -231,6 +255,23 @@ public class TrafficLightManager {
 
         // remember that this phase was chosen by the user
         forcePhase(tlsId, next);
+    }
+
+    /**
+     * Returns the current phase index as reported by SUMO, falling back to cached value.
+     *
+     * @param tlsId traffic light ID
+     * @return current phase index
+     */
+    public int getCurrentPhaseIndex(String tlsId) {
+        if (tlsId == null) return 0;
+        try {
+            int current = TrafficLight.getPhase(tlsId);
+            currentPhaseIndex.put(tlsId, current);
+            return current;
+        } catch (Exception ignored) {
+            return currentPhaseIndex.getOrDefault(tlsId, 0);
+        }
     }
 
     /**

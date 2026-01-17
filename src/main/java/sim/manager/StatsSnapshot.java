@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import sim.filter.VehicleFilter.ColorFilter;
+
 /**
  * Immutable snapshot of metrics needed by the dashboard.
  * Built on the simulation thread and read on the JavaFX UI thread.
@@ -11,6 +13,7 @@ import java.util.Map;
 public final class StatsSnapshot {
     public final long tick;
     public final double simTime;
+    public final double tickSpeed; // ticks per second
 
     public final double averageSpeed; // m/s
     public final double averageVehiclesPerEdge; // count
@@ -20,6 +23,8 @@ public final class StatsSnapshot {
     public final int trucks;
     public final int taxis;
     public final int emergency;
+
+    public final Map<ColorFilter, Integer> colorCounts; 
 
     public final Map<String, Integer> congestionHotspots; // edgeId -> count
     public final Map<String, Double> topFastestVehicles;  // vehId -> speed (m/s)
@@ -37,9 +42,11 @@ public final class StatsSnapshot {
     public StatsSnapshot(
             long tick,
             double simTime,
+            double tickSpeed,
             double averageSpeed,
             double averageVehiclesPerEdge,
             int cars, int buses, int trucks, int taxis, int emergency,
+            Map<ColorFilter, Integer> colorCounts,
             Map<String, Integer> congestionHotspots,
             Map<String, Double> topFastestVehicles,
             double totalCO2Emission,
@@ -51,6 +58,7 @@ public final class StatsSnapshot {
     ) {
         this.tick = tick;
         this.simTime = simTime;
+        this.tickSpeed = tickSpeed;
         this.averageSpeed = averageSpeed;
         this.averageVehiclesPerEdge = averageVehiclesPerEdge;
         this.cars = cars;
@@ -58,6 +66,9 @@ public final class StatsSnapshot {
         this.trucks = trucks;
         this.taxis = taxis;
         this.emergency = emergency;
+        this.colorCounts = (colorCounts != null)
+                ? Collections.unmodifiableMap(new LinkedHashMap<>(colorCounts))
+                : Collections.emptyMap();
         this.congestionHotspots = (congestionHotspots != null)
                 ? Collections.unmodifiableMap(new LinkedHashMap<>(congestionHotspots))
                 : Collections.emptyMap();

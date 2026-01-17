@@ -1,4 +1,3 @@
-
 # SUMO + Libtraci Java Demo
 
 ## Project Overview
@@ -112,6 +111,19 @@ This command will:
 mvn exec:java
 ```
 
+#### JVM-Startoptionen (Standard)
+
+Für schnellere und stabilere Starts sind die JVM-Optionen in `.mvn/jvm.config` hinterlegt und gelten automatisch bei `mvn exec:java`:
+
+```text
+-Xms2G
+-Xmx4G
+-XX:+UseG1GC
+-XX:MaxGCPauseMillis=200
+```
+
+**ParallelGCThreads (optional):** Die JVM wählt die Thread-Anzahl standardmäßig dynamisch anhand der verfügbaren CPU-Kerne. Wenn ihr das manuell überschreiben wollt (z. B. pro Rechner), könnt ihr in `.mvn/jvm.config` zusätzlich `-XX:ParallelGCThreads=<n>` setzen oder über eine lokale Umgebungsvariable (z. B. `MAVEN_OPTS` oder `JAVA_TOOL_OPTIONS`) konfigurieren.
+
 This will:
 
 1. Load the native `libtracijni` library (by default from `lib/libtracijni.jnilib`)
@@ -186,6 +198,20 @@ You can override this by setting the `SUMO_BINARY` environment variable:
   $env:SUMO_BINARY = "C:\\Path\\to\\sumo-gui.exe"
   mvn exec:java
   ```
+
+  ## Exception Handling
+
+The project includes a structured exception handling mechanism to manage domain-specific errors effectively. The following exceptions are defined:
+
+- **ProjectException**: Base class for all project-specific runtime errors.
+- **InitializationException**: Handles errors during the setup and initialization of components such as parsers and renderers.
+- **SumoConfigException**: Manages errors related to SUMO configuration, including missing files and invalid structures.
+- **MissingSumoConfigFileException**: Raised when the SUMO config file is missing or not set.
+- **InvalidSumoConfigException**: Indicates syntactical or structural issues in the SUMO configuration file.
+- **RouteGenerationException**: Captures errors during route generation, such as unsuitable networks or routing failures.
+- **NoStartEdgesException**: Specific case where no suitable start edges can be determined from the network.
+
+This structured approach allows for better error management and recovery strategies within the application.
 
 ## Logging
 

@@ -1,8 +1,8 @@
 <configuration>
   <input>
-    <net-file value="Frankfurt.net.xml"/>
-    <route-files value="routes.rou.gen.xml"/>
-    <additional-files value="vehicleTypes.add.xml"/>
+  <net-file value="Frankfurt.net.xml"/>
+  <route-files value="routes.rou.gen.xml"/>
+  <additional-files value="vehicleTypes.add.xml,Frankfurt.poly.xml"/>
   </input>
   <time>
     <begin value="0"/>

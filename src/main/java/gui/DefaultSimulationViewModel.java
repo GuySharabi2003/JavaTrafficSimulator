@@ -22,6 +22,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     private boolean stopped;
     private boolean notStarted;
     private final List<Runnable> stateListeners = new ArrayList<>();
+    private final List<Runnable> speedChangeListeners = new ArrayList<>();
 
     /**
      * Creates a new DefaultSimulationViewModel.
@@ -45,6 +46,9 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
      */
     @Override
     public List<SimVehicle> getVehicles() {
+        if (controller == null || !controller.isRunning()) {
+            return new ArrayList<>();
+        }
         try {
             // try cached list first (valid after first simulation step)
             return vehicleManager.getVehiclesCached();
@@ -212,13 +216,14 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         SimConfig config = SimulationGUI.getConfig();
         boolean success = config.adjustTickSleepMillis(increase, ms);
         if (!success) {
-            log("Tickspeed cant be set lower than 100ms.");
+            log("Tickspeed cant be set lower than 300ms.");
         } else {
             if (!increase) {
                 log("Tickspeed was decreased by " + ms + " ms.");
             } else {
                 log("Tickspeed was increased by " + ms + " ms.");
             }
+            notifySpeedChange();
         }
     }
 
@@ -233,9 +238,10 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         SimConfig config = SimulationGUI.getConfig();
         boolean success = config.adjustTickSleepMillisFixed(ms);
         if (!success) {
-            log("Tickspeed cant be set lower than 100ms.");
+            log("Tickspeed cant be set lower than 300ms.");
         } else {
             log("Tickspeed was set to " + ms + " ms.");
+            notifySpeedChange();
         }
     }
 
@@ -265,6 +271,22 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     private void notifyStateChange() {
         for (Runnable listener : stateListeners) {
+            listener.run();
+        }
+    }
+
+    @Override
+    public void addSpeedChangeListener(Runnable listener) {
+        speedChangeListeners.add(listener);
+    }
+
+    @Override
+    public void removeSpeedChangeListener(Runnable listener) {
+        speedChangeListeners.remove(listener);
+    }
+
+    private void notifySpeedChange() {
+        for (Runnable listener : speedChangeListeners) {
             listener.run();
         }
     }
