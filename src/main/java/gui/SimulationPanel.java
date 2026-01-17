@@ -141,6 +141,23 @@ public class SimulationPanel {
         return selectedEdgeId;
     }
 
+    public String getStreetByEdgeID(String edgeId) {
+        try{
+            for (String name : streetNameToLanes.keySet()) {
+                java.util.List<LaneShape> lanes = streetNameToLanes.get(name);
+                for (LaneShape lane : lanes) {
+                    if (lane.laneId.equals(edgeId)) {
+                        return name;
+                    }
+                }
+            }
+            return null;} 
+            catch (Exception e) {
+                e.printStackTrace();
+                return null;
+            }
+    }
+
     public List<List<javafx.geometry.Point2D>> getSelectedEdgePolylines() {
         return selectedEdgePolylines;
     }
@@ -257,7 +274,10 @@ public class SimulationPanel {
 
         backgroundCanvas.setManaged(false);
         canvas.setManaged(false);
-        edgeHighlightLayer.setManaged(false);
+        
+        edgeHighlightLayer.setManaged(true);
+        edgeHighlightLayer.setMouseTransparent(true);
+        edgeHighlightLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
         canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
@@ -1887,3 +1907,4 @@ public class SimulationPanel {
         gc.strokeRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
     }
 }
+
