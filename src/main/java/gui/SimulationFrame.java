@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -35,6 +36,7 @@ public class SimulationFrame {
     private final SimulationViewModel viewModel;
     private final SimulationPanel simulationPanel;
     private final ControlPanel controlPanel;
+    private final VehicleFilterPanel filterPanel;
     private final EdgeManager edgeManager = SimulationGUI.getController().getEdgeManager();
     private final VehicleManager vehicleManager = SimulationGUI.getController().getVehicleManager();
 
@@ -57,6 +59,8 @@ public class SimulationFrame {
         this.simulationPanel = new SimulationPanel(viewModel);
         // Use the provided control panel instance to ensure shared state and wiring
         this.controlPanel = controlPanel != null ? controlPanel : new ControlPanel(viewModel);
+        // Initialize filter panel
+        this.filterPanel = new VehicleFilterPanel(viewModel, simulationPanel);
 
         // Root grid
         this.root = new GridPane();
@@ -146,7 +150,7 @@ public class SimulationFrame {
             destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
         }
-        simulationPanel.redraw(null);
+        simulationPanel.redraw(filterPanel.getFilteredVehicles());
 
         // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {
@@ -159,7 +163,8 @@ public class SimulationFrame {
                 if (tick != lastTick) {
                     lastTick = tick;
                     SimulationGUI.getGUI().updateLaneSignalColors();
-                    simulationPanel.redraw(null);
+                    // Always use filtered vehicles (if no filter is active, returns all vehicles)
+                    simulationPanel.redraw(filterPanel.getFilteredVehicles());
                 }
             }
         }.start();
@@ -464,6 +469,8 @@ public class SimulationFrame {
                 vehicleParameters,
                 vehicleDeleteBox,
                 filterFields,
+                new Separator(),
+                filterPanel.getRoot(),
                 logsLabel,
                 logScroll
         );
