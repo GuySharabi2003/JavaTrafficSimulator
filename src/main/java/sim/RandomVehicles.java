@@ -14,6 +14,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
+import sim.config.NetXmlCache;
 
 import sim.core.SimulationController;
 import sim.manager.RouteManager;
@@ -129,25 +130,8 @@ public class RandomVehicles {
     private static void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
         if (!edgeAllowedClasses.isEmpty()) return;
         try {
-            String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;
-            if (cfgPath == null || cfgPath.isEmpty()) return;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
-
-            // parse .sumocfg to get net-file
-            var dbf = DocumentBuilderFactory.newInstance();
-            var db = dbf.newDocumentBuilder();
-            var cfgDoc = db.parse(new java.io.File(cfgPath));
-            var inputNodes = cfgDoc.getElementsByTagName("input");
-            if (inputNodes.getLength() == 0) return;
-            var input = (Element) inputNodes.item(0);
-            var netFileNodes = input.getElementsByTagName("net-file");
-            if (netFileNodes.getLength() == 0) return;
-            String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-            if (netFileName == null || netFileName.isEmpty()) return;
-            String netPath = baseDir + "/" + netFileName;
-
-            var netDoc = db.parse(new java.io.File(netPath));
+            var netDoc = NetXmlCache.getNetDocumentForConfig(cfg);
+            if (netDoc == null) return;
             NodeList edgeList = netDoc.getElementsByTagName("edge");
             for (int i = 0; i < edgeList.getLength(); i++) {
                 Element edge = (Element) edgeList.item(i);
@@ -418,26 +402,8 @@ public class RandomVehicles {
     private static void ensureNetEdgesLoaded(sim.config.SimConfig cfg) {
         if (netEdgeIds != null) return;
         try {
-            String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;
-            if (cfgPath == null || cfgPath.isEmpty()) return;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
-
-            // parse .sumocfg to get net-file
-            var dbf = DocumentBuilderFactory.newInstance();
-            var db = dbf.newDocumentBuilder();
-            var cfgDoc = db.parse(new java.io.File(cfgPath));
-            var inputNodes = cfgDoc.getElementsByTagName("input");
-            if (inputNodes.getLength() == 0) return;
-            var input = (Element) inputNodes.item(0);
-            var netFileNodes = input.getElementsByTagName("net-file");
-            if (netFileNodes.getLength() == 0) return;
-            String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-            if (netFileName == null || netFileName.isEmpty()) return;
-            String netPath = baseDir + "/" + netFileName;
-
-            // parse .net.xml and collect edge ids
-            var netDoc = db.parse(new java.io.File(netPath));
+            var netDoc = NetXmlCache.getNetDocumentForConfig(cfg);
+            if (netDoc == null) return;
             NodeList edgeList = netDoc.getElementsByTagName("edge");
             java.util.HashSet<String> ids = new java.util.HashSet<>();
             for (int i = 0; i < edgeList.getLength(); i++) {

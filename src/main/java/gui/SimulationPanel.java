@@ -34,6 +34,7 @@ import javafx.scene.paint.Color;
 import javafx.concurrent.Task;
 import java.util.function.Consumer;
 import sim.config.SimConfig;
+import sim.config.NetXmlCache;
 import sim.core.SimulationController;
 import sim.manager.StatsSnapshot;
 import sim.model.SimVehicle;
@@ -447,18 +448,21 @@ public class SimulationPanel {
         Task<ParsedMapData> task = new Task<>() {
             @Override
             protected ParsedMapData call() throws Exception {
-                updateMessage("Lade Straßennetz …");
+                updateMessage("Parsing net.xml …");
+                try { viewModel.log("Starting net.xml parsing …"); } catch (Exception ignored) {}
                 ParsedNetData netData = null;
                 if (netFilePath != null && !netFilePath.isEmpty()) {
-                    Document doc = parseXmlFile(new File(netFilePath));
+                    Document doc = NetXmlCache.getNetDocument(netFilePath);
                     netData = parseNetDocument(doc);
                 }
+                try { viewModel.log("Net.xml parsing finished."); } catch (Exception ignored) {}
 
                 List<ParsedPolyData> polys = new ArrayList<>();
                 if (polyPaths != null) {
                     for (String polyPath : polyPaths) {
                         if (polyPath == null || polyPath.isEmpty()) continue;
-                        updateMessage("Lade Polygone …");
+                        updateMessage("Parsing polygons …");
+                        try { viewModel.log("Starting polygon parsing …"); } catch (Exception ignored) {}
                         File polyFile = new File(polyPath);
                         if (!polyFile.exists()) continue;
                         try (InputStream in = openMaybeGzip(polyFile)) {
@@ -466,6 +470,7 @@ public class SimulationPanel {
                             ParsedPolyData polyData = parsePolyDocument(polyDoc);
                             if (polyData != null) polys.add(polyData);
                         }
+                        try { viewModel.log("Polygon parsing finished."); } catch (Exception ignored) {}
                     }
                 }
                 return new ParsedMapData(netData, polys);
@@ -507,7 +512,7 @@ public class SimulationPanel {
     public void loadNetFile(String netFilePath) {
         try {
             File f = new File(netFilePath);
-            Document doc = parseXmlFile(f);
+            Document doc = NetXmlCache.getNetDocument(f.getPath());
             resetNetPolylines(doc);
             clearPolyShapes();
             drawNetworkOnce();
@@ -548,11 +553,6 @@ public class SimulationPanel {
         dbf.setXIncludeAware(false);
         dbf.setExpandEntityReferences(false);
         return dbf.newDocumentBuilder();
-    }
-
-    private Document parseXmlFile(File file) throws Exception {
-        DocumentBuilder db = newDocumentBuilder();
-        return db.parse(file);
     }
 
     private Document parseXmlStream(InputStream in) throws Exception {

@@ -10,8 +10,13 @@ import java.util.*;
 public class XmlConfigParser {
     // Parse net.xml and return Map<edgeId, edgeName>
     public static Map<String, String> parseEdgeNames(String netXmlPath) throws Exception {
+        Document doc = NetXmlCache.getNetDocument(netXmlPath);
+        return parseEdgeNames(doc);
+    }
+
+    public static Map<String, String> parseEdgeNames(Document doc) {
         Map<String, String> edgeIdToName = new HashMap<>();
-        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File(netXmlPath));
+        if (doc == null) return edgeIdToName;
         NodeList edgeList = doc.getElementsByTagName("edge");
         for (int i = 0; i < edgeList.getLength(); i++) {
             Element edge = (Element) edgeList.item(i);

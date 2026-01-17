@@ -142,7 +142,8 @@ public class SimulationFrame {
         List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
 
         final String resolvedNetPath = netPath;
-        simulationPanel.showLoadingOverlay("Lade Karte …");
+        try { viewModel.log("Loading map data …"); } catch (Exception ignored) {}
+        simulationPanel.showLoadingOverlay("Loading map …");
         simulationPanel.loadNetAndPolysAsync(resolvedNetPath, polyPaths, () -> {
             startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
@@ -151,6 +152,7 @@ public class SimulationFrame {
             startEdgeCombo.setDisable(false);
             destinationEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
+            try { viewModel.log("Map loaded successfully."); } catch (Exception ignored) {}
             try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception ignored) {}
             if (polyPaths != null) {
                 for (String polyPath : polyPaths) {
@@ -158,7 +160,7 @@ public class SimulationFrame {
                 }
             }
         }, ex -> {
-            try { viewModel.log("Async map load failed; using fallback net."); } catch (Exception ignored) {}
+            try { viewModel.log("Map load failed; using fallback net file."); } catch (Exception ignored) {}
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
             startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());

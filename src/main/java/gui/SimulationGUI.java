@@ -173,24 +173,29 @@ public class SimulationGUI extends Application {
         });
         stage.show();
 
+    addLog("GUI started.");
+
         // Initial redraw
         simulationFrame.getSimulationPanel().redraw(null);
 
         // Generate vehicles + start SUMO in background, then unlock Start
         Thread prepareThread = new Thread(() -> {
             try {
+                Platform.runLater(() -> addLog("Preparing vehicles …"));
                 sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
             } catch (Throwable t) {
                 t.printStackTrace();
             }
 
             try {
+                Platform.runLater(() -> addLog("Starting SUMO …"));
                 Main.loadNativeLib();
                 String sumoBinary = Main.resolveSumoBinary(config);
                 org.eclipse.sumo.libtraci.StringVector cmd = Main.buildSumoCommand(config, sumoBinary);
                 controller.start(cmd);
                 if (!controller.isRunning()) {
                     Platform.runLater(() -> {
+                        addLog("SUMO failed to start.");
                         Platform.exit();
                         System.exit(0);
                     });
@@ -206,12 +211,12 @@ public class SimulationGUI extends Application {
                     updateLaneSignalColors();
                     simulationControlPanel.setStartLocked(false);
                     dashboardControlPanel.setStartLocked(false);
-                    addLog("✅ Fahrzeuge vorbereitet. Simulation bereit.");
+                    addLog("Vehicles ready. Simulation can start.");
                 });
             } catch (Throwable t) {
                 t.printStackTrace();
                 Platform.runLater(() -> {
-                    addLog("❌ SUMO konnte nicht gestartet werden.");
+                    addLog("SUMO could not be started.");
                     Platform.exit();
                     System.exit(1);
                 });
