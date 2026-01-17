@@ -1,9 +1,13 @@
 package gui;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -27,6 +31,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.StatsSnapshot;
 import sim.model.SimVehicle;
@@ -147,10 +152,11 @@ public class SimulationPanel {
     private double netMaxX = Double.NEGATIVE_INFINITY;
     private double netMaxY = Double.NEGATIVE_INFINITY;
 
-    // Zoom + panning
+    // Zoom + panning + rotation
     private double zoomFactor = 1.0;
     private double panX = 0;
     private double panY = 0;
+    private double cameraRotation = 0.0; 
     private double dragStartX;
     private double dragStartY;
     private double panStartX;
@@ -163,6 +169,28 @@ public class SimulationPanel {
         LaneShape(String laneId, List<Point2D> poly) {
             this.laneId = laneId;
             this.poly = poly;
+        }
+    }
+
+    // Polygon geometry (from .poly.xml)
+    private static class PolyShape {
+        final double[] xs;
+        final double[] ys;
+        final int n;
+        final Color color;
+        final boolean fill;
+        final Rectangle2D bounds;
+        final double layer;
+        int drawToken = 0;
+
+        PolyShape(double[] xs, double[] ys, int n, Color color, boolean fill, Rectangle2D bounds, double layer) {
+            this.xs = xs;
+            this.ys = ys;
+            this.n = n;
+            this.color = color;
+            this.fill = fill;
+            this.bounds = bounds;
+            this.layer = layer;
         }
     }
 
@@ -182,6 +210,12 @@ public class SimulationPanel {
     private final List<Rectangle2D> drawSignalBounds = new ArrayList<>();
 
     private final java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes = new java.util.HashMap<>();
+
+    // Polygons from SUMO .poly.xml additional files
+    private final List<PolyShape> polyShapes = new ArrayList<>();
+    private final Map<Long, List<PolyShape>> polyTileIndex = new HashMap<>();
+    private double polyTileSize = 600.0; // world units per tile for spatial culling
+    private int polyDrawToken = 1;
 
     /**
      * Creates a new simulation panel bound to the given view model.
@@ -246,7 +280,14 @@ public class SimulationPanel {
         Button zoomOut = new Button("−");
         zoomIn.getStyleClass().add("zoom_button");
         zoomOut.getStyleClass().add("zoom_button");
-        VBox zoomBox = new VBox(5, zoomIn, zoomOut);
+
+        // Rotation buttons (90°)
+        Button rotateLeft = new Button("↶");
+        Button rotateRight = new Button("↷");
+        rotateLeft.getStyleClass().add("zoom_button");
+        rotateRight.getStyleClass().add("zoom_button");
+
+        VBox zoomBox = new VBox(5, zoomIn, zoomOut, rotateLeft, rotateRight);
         zoomBox.setAlignment(Pos.TOP_RIGHT);
         StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
@@ -254,6 +295,8 @@ public class SimulationPanel {
 
         zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
         zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
+        rotateLeft.setOnAction(e -> rotateCameraLeft());
+        rotateRight.setOnAction(e -> rotateCameraRight());
 
         // Mouse wheel zoom
         canvas.addEventFilter(ScrollEvent.SCROLL, ev -> {
@@ -320,9 +363,36 @@ public class SimulationPanel {
             DocumentBuilder db = dbf.newDocumentBuilder();
             Document doc = db.parse(f);
             resetNetPolylines(doc);
+            clearPolyShapes();
             drawNetworkOnce();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Loads a SUMO polygon (.poly.xml or .poly.xml.gz) file and prepares polygon drawing.
+     * Polygons are drawn on the static background for performance.
+     *
+     * @param polyFilePath Path to the SUMO .poly.xml file.
+     */
+    public void loadPolyFile(String polyFilePath) {
+        if (polyFilePath == null || polyFilePath.isEmpty()) return;
+        try {
+            File f = new File(polyFilePath);
+            if (!f.exists()) {
+                log.warn("Poly file not found: {}", polyFilePath);
+                return;
+            }
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            try (InputStream in = openMaybeGzip(f)) {
+                Document doc = db.parse(in);
+                resetPolyShapes(doc);
+            }
+            drawNetworkOnce();
+        } catch (Exception e) {
+            log.warn("Failed to load poly file {}: {}", polyFilePath, e.getMessage());
         }
     }
 
@@ -417,6 +487,118 @@ public class SimulationPanel {
         }
     }
 
+    private void clearPolyShapes() {
+        polyShapes.clear();
+        polyTileIndex.clear();
+        polyDrawToken = 1;
+    }
+
+    private InputStream openMaybeGzip(File file) throws Exception {
+        InputStream in = new FileInputStream(file);
+        if (file.getName().endsWith(".gz")) {
+            return new GZIPInputStream(in);
+        }
+        return in;
+    }
+
+    private void resetPolyShapes(Document doc) {
+        try {
+            clearPolyShapes();
+            if (doc == null) return;
+            NodeList polyList = doc.getElementsByTagName("poly");
+            for (int i = 0; i < polyList.getLength(); i++) {
+                Element polyEl = (Element) polyList.item(i);
+                String shape = polyEl.getAttribute("shape");
+                if (shape == null || shape.isEmpty()) continue;
+                String[] points = shape.trim().split(" ");
+                if (points.length < 2) continue;
+
+                double[] xs = new double[points.length];
+                double[] ys = new double[points.length];
+                int n = 0;
+                double minX = Double.POSITIVE_INFINITY;
+                double minY = Double.POSITIVE_INFINITY;
+                double maxX = Double.NEGATIVE_INFINITY;
+                double maxY = Double.NEGATIVE_INFINITY;
+                for (String p : points) {
+                    String[] xy = p.split(",");
+                    if (xy.length < 2) continue;
+                    double x = Double.parseDouble(xy[0]);
+                    double y = Double.parseDouble(xy[1]);
+                    xs[n] = x;
+                    ys[n] = y;
+                    n++;
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
+                if (n < 2) continue;
+
+                String colorAttr = polyEl.getAttribute("color");
+                Color baseColor = parsePolyColor(colorAttr);
+                boolean fill = !"0".equals(polyEl.getAttribute("fill"));
+                double layer = 0.0;
+                try {
+                    String layerAttr = polyEl.getAttribute("layer");
+                    if (layerAttr != null && !layerAttr.isEmpty()) {
+                        layer = Double.parseDouble(layerAttr);
+                    }
+                } catch (Exception ignored) {}
+
+                Rectangle2D bounds = new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
+                PolyShape poly = new PolyShape(xs, ys, n, baseColor, fill, bounds, layer);
+                polyShapes.add(poly);
+                indexPolyShape(poly);
+            }
+            log.info("Loaded {} polygons from .poly.xml", polyShapes.size());
+        } catch (Exception e) {
+            log.warn("Failed parsing polygons: {}", e.getMessage());
+        }
+    }
+
+    private void indexPolyShape(PolyShape poly) {
+        Rectangle2D b = poly.bounds;
+        int minTx = worldToTile(b.getMinX());
+        int maxTx = worldToTile(b.getMaxX());
+        int minTy = worldToTile(b.getMinY());
+        int maxTy = worldToTile(b.getMaxY());
+        for (int tx = minTx; tx <= maxTx; tx++) {
+            for (int ty = minTy; ty <= maxTy; ty++) {
+                long key = tileKey(tx, ty);
+                polyTileIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(poly);
+            }
+        }
+    }
+
+    private int worldToTile(double v) {
+        return (int) Math.floor(v / polyTileSize);
+    }
+
+    private long tileKey(int tx, int ty) {
+        return (((long) tx) << 32) ^ (ty & 0xffffffffL);
+    }
+
+    private Color parsePolyColor(String colorAttr) {
+        if (colorAttr == null || colorAttr.isEmpty()) return Color.web("#d7d7d7");
+        String c = colorAttr.trim().toLowerCase();
+        if ("white".equals(c)) return Color.WHITE;
+        if ("black".equals(c)) return Color.BLACK;
+        if (c.contains(",")) {
+            String[] parts = c.split(",");
+            try {
+                int r = Integer.parseInt(parts[0].trim());
+                int g = Integer.parseInt(parts[1].trim());
+                int b = Integer.parseInt(parts[2].trim());
+                return Color.rgb(r, g, b);
+            } catch (Exception ignored) {}
+        }
+        try {
+            return Color.web(c);
+        } catch (Exception ignored) {}
+        return Color.web("#d7d7d7");
+    }
+
     /**
      * Returns a sorted list of all unique street names in the network.
      * Only names that are not empty, not purely numeric, and not internal (no ':') are included.
@@ -486,9 +668,20 @@ public class SimulationPanel {
 
     Map<String, javafx.scene.paint.Color> laneIdToFx =
         SimulationGUI.getGUI().getLaneIdToFxColor();
-        double signalSize = 6.0;
+    double signalSize = 6.0;
+    double signalHitSize = 14.0;
 
         // Draw signals (cull offscreen lanes)
+        java.util.Map<String, Point2D> tlsLabelPositions = new java.util.HashMap<>();
+        java.util.Map<String, Integer> tlsLabelCounts = new java.util.HashMap<>();
+        sim.manager.TrafficLightManager tlManager = null;
+        try {
+            var controller = SimulationGUI.getController();
+            if (controller != null) {
+                tlManager = controller.getTrafficLightManager();
+            }
+        } catch (Exception ignored) {}
+
         if (laneIdToFx != null) {
             Rectangle2D worldView = computeWorldViewportRect();
             for (int idx = 0; idx < laneShapes.size(); idx++) {
@@ -504,12 +697,58 @@ public class SimulationPanel {
 
                 double x = mapped.getX() - signalSize / 2;
                 double y = mapped.getY() - signalSize / 2;
+                double hitX = mapped.getX() - signalHitSize / 2;
+                double hitY = mapped.getY() - signalHitSize / 2;
 
                 gc.setFill(fxCol);
                 gc.fillRect(x, y, signalSize, signalSize);
 
                 drawSignalLaneIds.add(laneShape.laneId);
-                drawSignalBounds.add(new Rectangle2D(x, y, signalSize, signalSize));
+                drawSignalBounds.add(new Rectangle2D(hitX, hitY, signalHitSize, signalHitSize));
+
+                if (tlManager != null) {
+                    try {
+                        String tlsId = tlManager.getTlsIdForLane(laneShape.laneId);
+                        if (tlsId != null) {
+                            Point2D prev = tlsLabelPositions.get(tlsId);
+                            int count = tlsLabelCounts.getOrDefault(tlsId, 0);
+                            if (prev == null) {
+                                tlsLabelPositions.put(tlsId, mapped);
+                                tlsLabelCounts.put(tlsId, 1);
+                            } else {
+                                double nx = (prev.getX() * count + mapped.getX()) / (count + 1);
+                                double ny = (prev.getY() * count + mapped.getY()) / (count + 1);
+                                tlsLabelPositions.put(tlsId, new Point2D(nx, ny));
+                                tlsLabelCounts.put(tlsId, count + 1);
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        // Draw phase duration labels near each traffic light
+        if (tlManager != null && !tlsLabelPositions.isEmpty()) {
+            SimConfig config = SimulationGUI.getConfig();
+            double stepSeconds = 1.0;
+            if (config != null && config.getStepLengthSeconds() > 0) {
+                stepSeconds = config.getStepLengthSeconds();
+            }
+            gc.setFont(javafx.scene.text.Font.font("System", 10));
+            for (var entry : tlsLabelPositions.entrySet()) {
+                String tlsId = entry.getKey();
+                Point2D pos = entry.getValue();
+                long ticks = tlManager.getPhaseDurationTicks(tlsId);
+                double seconds = ticks * stepSeconds;
+                String label = String.format("⏱ %.1fs", seconds);
+                double lx = pos.getX() + signalSize + 4;
+                double ly = pos.getY() - signalSize - 2;
+
+                gc.setStroke(Color.BLACK);
+                gc.setLineWidth(2.0);
+                gc.strokeText(label, lx, ly);
+                gc.setFill(Color.WHITE);
+                gc.fillText(label, lx, ly);
             }
         }
 
@@ -570,7 +809,7 @@ public class SimulationPanel {
 
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
-                    gc.rotate(+(angle - 90));
+                    gc.rotate(+(angle - 90 + cameraRotation));
                     
                     // Draw detailed vehicle shape based on type
                     drawDetailedVehicle(gc, typeId, drawLength, drawWidth, fxColor);
@@ -618,11 +857,15 @@ public class SimulationPanel {
                     && netMaxX > netMinX
                     && netMaxY > netMinY) {
 
+                // Draw polygons first (background layers)
+                Rectangle2D worldView = computeWorldViewportRect();
+                drawPolygons(gc, worldView);
+
                 gc.setStroke(Color.web("#34332fff"));
                 gc.setLineWidth(2.7);
 
                 // Compute world-space viewport rectangle and cull lanes outside view
-                Rectangle2D worldView = computeWorldViewportRect();
+                worldView = computeWorldViewportRect();
                 for (int idx = 0; idx < laneShapes.size(); idx++) {
                     List<Point2D> poly = laneShapes.get(idx).poly;
                     Rectangle2D lb = (idx < laneBoundsWorld.size()) ? laneBoundsWorld.get(idx) : null;
@@ -658,11 +901,13 @@ public class SimulationPanel {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
         Point2D tl = canvasToWorld(0.0, 0.0, zoomFactor);
+        Point2D tr = canvasToWorld(w, 0.0, zoomFactor);
         Point2D br = canvasToWorld(w, h, zoomFactor);
-        double minX = Math.min(tl.getX(), br.getX());
-        double maxX = Math.max(tl.getX(), br.getX());
-        double minY = Math.min(tl.getY(), br.getY());
-        double maxY = Math.max(tl.getY(), br.getY());
+        Point2D bl = canvasToWorld(0.0, h, zoomFactor);
+        double minX = Math.min(Math.min(tl.getX(), tr.getX()), Math.min(br.getX(), bl.getX()));
+        double maxX = Math.max(Math.max(tl.getX(), tr.getX()), Math.max(br.getX(), bl.getX()));
+        double minY = Math.min(Math.min(tl.getY(), tr.getY()), Math.min(br.getY(), bl.getY()));
+        double maxY = Math.max(Math.max(tl.getY(), tr.getY()), Math.max(br.getY(), bl.getY()));
         return new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
     }
 
@@ -675,6 +920,59 @@ public class SimulationPanel {
               || a.getMinX() > b.getMaxX()
               || a.getMaxY() < b.getMinY()
               || a.getMinY() > b.getMaxY());
+    }
+
+    private void drawPolygons(GraphicsContext gc, Rectangle2D worldView) {
+        if (polyShapes.isEmpty() || worldView == null) return;
+
+        double scale = computeScale();
+        double minPixelSize = 2.0; // skip tiny polygons when zoomed out
+        int minTx = worldToTile(worldView.getMinX());
+        int maxTx = worldToTile(worldView.getMaxX());
+        int minTy = worldToTile(worldView.getMinY());
+        int maxTy = worldToTile(worldView.getMaxY());
+
+        int token = polyDrawToken++;
+        if (polyDrawToken == Integer.MAX_VALUE) polyDrawToken = 1;
+
+        for (int tx = minTx; tx <= maxTx; tx++) {
+            for (int ty = minTy; ty <= maxTy; ty++) {
+                List<PolyShape> bucket = polyTileIndex.get(tileKey(tx, ty));
+                if (bucket == null) continue;
+                for (PolyShape poly : bucket) {
+                    if (poly.drawToken == token) continue;
+                    poly.drawToken = token;
+
+                    if (!intersects(poly.bounds, worldView)) continue;
+
+                    double screenW = poly.bounds.getWidth() * scale;
+                    double screenH = poly.bounds.getHeight() * scale;
+                    if (screenW < minPixelSize && screenH < minPixelSize) continue;
+
+                    double[] xs = new double[poly.n];
+                    double[] ys = new double[poly.n];
+                    for (int i = 0; i < poly.n; i++) {
+                        Point2D mapped = mapToCanvas(poly.xs[i], poly.ys[i]);
+                        xs[i] = mapped.getX();
+                        ys[i] = mapped.getY();
+                    }
+
+                    if (poly.fill) {
+                        gc.setFill(withAlpha(poly.color, 0.75));
+                        gc.fillPolygon(xs, ys, poly.n);
+                    } else {
+                        gc.setStroke(withAlpha(poly.color, 0.75));
+                        gc.setLineWidth(Math.max(0.6, 1.0 / Math.max(0.5, scale)));
+                        gc.strokePolyline(xs, ys, poly.n);
+                    }
+                }
+            }
+        }
+    }
+
+    private Color withAlpha(Color color, double alpha) {
+        if (color == null) return Color.gray(0.7, alpha);
+        return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
     private void recomputeLaneEndPositions() {
@@ -722,7 +1020,20 @@ public class SimulationPanel {
     double cx = offsetX + (x - netMinX) * scale;
     double cy = h - (offsetY + (y - netMinY) * scale);
 
-    // Panning
+    // Rotation around canvas center
+    if (cameraRotation != 0.0) {
+        double centerX = w / 2.0;
+        double centerY = h / 2.0;
+        double angleRad = Math.toRadians(cameraRotation);
+        double dx = cx - centerX;
+        double dy = cy - centerY;
+        double rotatedX = dx * Math.cos(angleRad) - dy * Math.sin(angleRad);
+        double rotatedY = dx * Math.sin(angleRad) + dy * Math.cos(angleRad);
+        cx = rotatedX + centerX;
+        cy = rotatedY + centerY;
+    }
+
+    // Panning (screen-aligned)
     cx += panX;
     cy += panY;
 
@@ -760,9 +1071,22 @@ public class SimulationPanel {
         double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
         double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
-        // Remove panning
+        // Remove panning (screen-aligned)
         double cxNoPan = cx - panX;
         double cyNoPan = cy - panY;
+
+        // Inverse rotation
+        if (cameraRotation != 0.0) {
+            double centerX = w / 2.0;
+            double centerY = h / 2.0;
+            double angleRad = Math.toRadians(-cameraRotation);
+            double dx = cxNoPan - centerX;
+            double dy = cyNoPan - centerY;
+            double rotatedX = dx * Math.cos(angleRad) - dy * Math.sin(angleRad);
+            double rotatedY = dx * Math.sin(angleRad) + dy * Math.cos(angleRad);
+            cxNoPan = rotatedX + centerX;
+            cyNoPan = rotatedY + centerY;
+        }
 
         // Invert mapping
         double x = ((cxNoPan - offsetX) / scale) + netMinX;
@@ -806,7 +1130,12 @@ public class SimulationPanel {
                     gui.addLog("Signal clicked on lane: " + laneId + " (tls=" + tlsId + ")");
 
                     if (tlsId != null) {
-                        tlManager.switchToNextPhase(tlsId, currentTick);
+                        int phaseCount = tlManager.getPhaseCount(tlsId);
+                        if (phaseCount <= 1) {
+                            gui.addLog("TLS " + tlsId + " has " + phaseCount + " phase(s); cannot switch.");
+                        } else {
+                            tlManager.switchToNextPhase(tlsId, currentTick);
+                        }
                     } else {
                         System.out.println("No TLS for lane " + laneId);
                     }
@@ -836,7 +1165,7 @@ public class SimulationPanel {
     public void setZoomFactor(double zoomFactor) {
         // Center-screen zoom: adjust pan so the canvas center stays focused
         double oldZoom = this.zoomFactor;
-        double newZoom = Math.max(0.25, Math.min(12.0, zoomFactor));
+        double newZoom = Math.max(0.25, Math.min(70, zoomFactor));
 
         double centerX = canvas.getWidth() / 2.0;
         double centerY = canvas.getHeight() / 2.0;
@@ -858,6 +1187,57 @@ public class SimulationPanel {
         redraw(null);
         updateEdgeHighlightOverlay();
     }
+
+    /**
+     * Rotates the camera 90 degrees counter-clockwise (left).
+     */
+    public void rotateCameraLeft() {
+        double centerX = canvas.getWidth() / 2.0;
+        double centerY = canvas.getHeight() / 2.0;
+        Point2D worldCenter = canvasToWorld(centerX, centerY, zoomFactor);
+
+        cameraRotation = (cameraRotation + 90) % 360;
+
+        Point2D mappedNew = mapToCanvas(worldCenter.getX(), worldCenter.getY());
+        double dx = centerX - mappedNew.getX();
+        double dy = centerY - mappedNew.getY();
+        panX += dx;
+        panY += dy;
+
+        drawNetworkOnce();
+        redraw(null);
+        updateEdgeHighlightOverlay();
+    }
+
+    /**
+     * Rotates the camera 90 degrees clockwise (right).
+     */
+    public void rotateCameraRight() {
+        double centerX = canvas.getWidth() / 2.0;
+        double centerY = canvas.getHeight() / 2.0;
+        Point2D worldCenter = canvasToWorld(centerX, centerY, zoomFactor);
+
+        cameraRotation = (cameraRotation - 90) % 360;
+        if (cameraRotation < 0) cameraRotation += 360;
+
+        Point2D mappedNew = mapToCanvas(worldCenter.getX(), worldCenter.getY());
+        double dx = centerX - mappedNew.getX();
+        double dy = centerY - mappedNew.getY();
+        panX += dx;
+        panY += dy;
+
+        drawNetworkOnce();
+        redraw(null);
+        updateEdgeHighlightOverlay();
+    }
+
+    /**
+     * Returns the current camera rotation in degrees.
+     */
+    public double getCameraRotation() {
+        return cameraRotation;
+    }
+
     public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
         java.util.List<java.util.List<javafx.geometry.Point2D>> result = new java.util.ArrayList<>();
         java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);

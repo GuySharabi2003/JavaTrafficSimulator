@@ -137,6 +137,13 @@ public class SimulationFrame {
                 try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
             }
             simulationPanel.loadNetFile(netPath);
+            List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
+            if (polyPaths != null && !polyPaths.isEmpty()) {
+                for (String polyPath : polyPaths) {
+                    simulationPanel.loadPolyFile(polyPath);
+                    try { viewModel.log("Loaded poly file: " + polyPath); } catch (Exception ignored) {}
+                }
+            }
             startEdgeCombo.getItems().add("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().add("🎲 Random");
@@ -190,6 +197,41 @@ public class SimulationFrame {
             String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
             if (netName == null || netName.isEmpty()) return null;
             return baseDir + "/" + netName;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private List<String> resolvePolyPathsFromConfig(SimConfig config) {
+        try {
+            if (config == null) return null;
+            String cfgPath = config.getSumoConfigFile();
+            if (cfgPath == null || cfgPath.isEmpty()) return null;
+            int idx = cfgPath.lastIndexOf('/');
+            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+
+            javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+            javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
+            org.w3c.dom.Document doc = db.parse(new java.io.File(cfgPath));
+            org.w3c.dom.NodeList inputs = doc.getElementsByTagName("input");
+            if (inputs.getLength() == 0) return null;
+            org.w3c.dom.Element input = (org.w3c.dom.Element) inputs.item(0);
+            org.w3c.dom.NodeList adds = input.getElementsByTagName("additional-files");
+            if (adds.getLength() == 0) return null;
+            String addValue = ((org.w3c.dom.Element) adds.item(0)).getAttribute("value");
+            if (addValue == null || addValue.isEmpty()) return null;
+
+            String[] files = addValue.split(",");
+            List<String> polyPaths = new ArrayList<>();
+            for (String file : files) {
+                String trimmed = file.trim();
+                if (trimmed.isEmpty()) continue;
+                String lower = trimmed.toLowerCase();
+                if (lower.endsWith(".poly.xml") || lower.endsWith(".poly.xml.gz")) {
+                    polyPaths.add(baseDir + "/" + trimmed);
+                }
+            }
+            return polyPaths;
         } catch (Exception e) {
             return null;
         }
