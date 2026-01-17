@@ -4,7 +4,7 @@ package exceptdif;
  *
  * Kept minimal:
  * - Setup/initialization (e.g., FOP/Markdown)
- * - SUMO/sumocfg configuration & parsing
+ * - SUMO/sumocfg configuration and parsing
  * - Route generation (network unsuitable, no start edges, etc.)
  *
  * All are checked (extends Exception), so you can catch and handle them

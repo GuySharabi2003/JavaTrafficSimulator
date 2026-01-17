@@ -221,8 +221,8 @@ public class RandomVehicles {
      * Writes the final routes file with generated routes and vehicles.
      * If base routes are compatible, vehicles are appended to routes.rou.xml.
      *
-     * @param rRoutes generated <route> entries (may be empty)
-     * @param rVehicles generated <vehicle> entries
+    * @param rRoutes generated {@code <route>} entries (may be empty)
+    * @param rVehicles generated {@code <vehicle>} entries
      * @param cfg active simulation configuration
      */
     public static void wrapFinalFile(String rRoutes, String rVehicles, sim.config.SimConfig cfg) {

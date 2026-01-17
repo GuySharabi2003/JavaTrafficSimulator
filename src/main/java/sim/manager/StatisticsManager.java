@@ -629,7 +629,7 @@ public class StatisticsManager {
     /**
      * Returns a map of the top N lanes by vehicle count in the last simulation step.
      * 
-     * @param N number of the n most crowded lanes to return
+    * @param n number of the n most crowded lanes to return
      * @return map of n most crowded lanes to vehicle counts
      */
     public Map<String, Integer> getTopNLanesByVehicleCount(int n) {
@@ -1171,7 +1171,7 @@ public class StatisticsManager {
      *         - averageDistance_m: average distance per vehicle in meters
      *         - maxSpeed_ms: maximum speed in m/s
      *         - minSpeed_ms: minimum speed in m/s
-     *         - stoppedVehicles: number of vehicles with speed < 0.1 m/s
+    *         - stoppedVehicles: number of vehicles with speed {@code < 0.1 m/s}
      *         - fastestVehicles: Map of top 5 fastest vehicle IDs with their speeds in km/h
      *         - highestDistanceVehicles: Map of top 5 vehicles by distance with their distances in km
      */
