@@ -36,6 +36,9 @@ public class StatisticsManager {
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
     private double totalSimNoiseEmissions = 0.0; // total Noise emissions
 
+    // Cached simulation time (fallback when TraCI time is unavailable)
+    private volatile double cachedSimTimeSeconds = 0.0;
+
     // Cache edge ids once to avoid repeated Edge.getIDList() calls on large networks
     private volatile org.eclipse.sumo.libtraci.StringVector cachedEdgeIds = null;
     
@@ -168,7 +171,27 @@ public class StatisticsManager {
      * @return current simulation time from SUMO (in seconds)
      */
     public double getCurrentTime() {
-        return Simulation.getTime();
+        try {
+            double t = Simulation.getTime();
+            if (Double.isFinite(t) && t >= 0) {
+                cachedSimTimeSeconds = t;
+                return t;
+            }
+        } catch (Exception ignore) {
+            // Fallback below
+        }
+        return cachedSimTimeSeconds;
+    }
+
+    /**
+     * Updates the cached simulation time (used as a fallback if TraCI time is unavailable).
+     *
+     * @param simTimeSeconds simulation time in seconds
+     */
+    public void updateCurrentTime(double simTimeSeconds) {
+        if (Double.isFinite(simTimeSeconds) && simTimeSeconds >= 0) {
+            cachedSimTimeSeconds = simTimeSeconds;
+        }
     }
 
 

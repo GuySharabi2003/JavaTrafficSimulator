@@ -283,16 +283,11 @@ public class SimConfigDialog extends Stage {
         Button cancelBtn = new Button("Cancel");
 
         okBtn.setOnAction(e -> {
-            // Capture old strategy to detect if we need to reconfigure controller
-            String oldStrategy = config.getTlStrategy();
             if (applyChanges()) {
-                String newStrategy = config.getTlStrategy();
-                if (!newStrategy.equalsIgnoreCase(oldStrategy)) {
-                    // Apply TL strategy change immediately
-                    var controller = SimulationGUI.getController();
-                    if (controller != null) {
-                        controller.reconfigureTlController();
-                    }
+                // Always reconfigure to ensure the selected strategy is applied
+                var controller = SimulationGUI.getController();
+                if (controller != null) {
+                    controller.reconfigureTlController();
                 }
                 close();
             }

@@ -31,6 +31,9 @@ public class TrafficLightManager {
     // Stores the tick when the current phase started per traffic light
     private final Map<String, Long> phaseStartTick = new HashMap<>();
 
+    // Stores the last observed phase index per traffic light (for auto programs)
+    private final Map<String, Integer> lastObservedPhaseIndex = new HashMap<>();
+
     // Stores a user-forced phase that controllers can react to once
     private final Map<String, Integer> forcedPhaseIndex = new HashMap<>();
 
@@ -152,6 +155,7 @@ public class TrafficLightManager {
         Integer prevPhase = currentPhaseIndex.get(tlsId);
         TrafficLight.setPhase(tlsId, phaseIndex);
         currentPhaseIndex.put(tlsId, phaseIndex);
+        lastObservedPhaseIndex.put(tlsId, phaseIndex);
         if (prevPhase == null || prevPhase != phaseIndex) {
             phaseStartTick.put(tlsId, currentTick);
         }
@@ -165,6 +169,13 @@ public class TrafficLightManager {
      */
     public long getPhaseDurationTicks(String tlsId) {
         if (tlsId == null) return 0;
+        int currentIndex = getCurrentPhaseIndex(tlsId);
+        Integer lastIndex = lastObservedPhaseIndex.get(tlsId);
+        if (lastIndex == null || lastIndex != currentIndex) {
+            phaseStartTick.put(tlsId, currentTick);
+            lastObservedPhaseIndex.put(tlsId, currentIndex);
+            return 0;
+        }
         Long start = phaseStartTick.get(tlsId);
         if (start == null) {
             phaseStartTick.put(tlsId, currentTick);

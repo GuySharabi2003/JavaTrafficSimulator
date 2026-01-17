@@ -243,6 +243,10 @@ public class SimulationController {
             currentTick++; // advance tick
             trafficLightManager.setCurrentTick(currentTick);
 
+            // Update cached sim time for fallback (based on configured step length)
+            double simTimeFromTick = currentTick * config.getStepLengthSeconds();
+            statisticsManager.updateCurrentTime(simTimeFromTick);
+
             // Warm up edge cache on the simulation thread to avoid TraCI calls from UI thread
             try { edgeManager.prefetchAllNormalEdgesOnce(); } catch (Exception ignore) {}
 
