@@ -27,9 +27,9 @@ import sim.model.SimVehicle;
 public class VehicleManager {
     private static final Logger log = LoggerFactory.getLogger(VehicleManager.class);
     /**
-     * Setzt alle unterstützten Attribute für einen Fahrzeugtyp per TraCI, sofern sie in der Map vorhanden sind.
-     * @param typeId Fahrzeugtyp-ID
-     * @param attrs Map mit Attributnamen und -werten (z.B. aus vehicleTypes.add.xml)
+     * Sets all supported attributes for a vehicle type via TraCI, if they are present in the map.
+     * @param typeId Vehicle type ID
+     * @param attrs Map with attribute names and values (e.g. from vehicleTypes.add.xml)
      */
     public void setVehicleTypeAttributesFromMap(String typeId, java.util.Map<String, String> attrs) {
         if (attrs == null) return;
@@ -80,8 +80,8 @@ public class VehicleManager {
                 org.eclipse.sumo.libtraci.Vehicle.setShapeClass(typeId, attrs.get("shape"));
             }
             // Weitere Attribute können nach Bedarf ergänzt werden
-        } catch (Exception e) { //Deutsche fehler nachricht !
-            log.error("Fehler beim Setzen von Attributen für Typ {}: {}", typeId, e.getMessage());
+        } catch (Exception e) {
+            log.error("Could not set attributes for type {}: {}", typeId, e.getMessage());
         }
     }
 

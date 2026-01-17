@@ -52,10 +52,10 @@ public class SimulationPanel {
 
 
     /**
-     * Markiert eine Edge anhand ihrer ID (z.B. für Start/Destination/Streetname-Auswahl).
-     * Sucht die Polyline und ruft setSelectedEdge auf.
-     * @param edgeId Die zu markierende Edge-ID
-     * @return true, wenn die Edge gefunden und markiert wurde, sonst false
+     * Marks a lane/edge by its ID (e.g. for start/destination/streetname selection).
+     * Looks up the polyline and calls setSelectedEdge.
+     * @param edgeId The ID of the edge to highlight
+     * @return true, if the edge was found and highlighted, otherwise false
      */
     public boolean highlightEdgeById(String edgeId) {
         System.out.println("[DEBUG] highlightEdgeById called with edgeOrStreetName=" + edgeId);
@@ -92,7 +92,7 @@ public class SimulationPanel {
     }
 
     /**
-     * Entfernt die aktuelle Edge-Markierung (z.B. wenn Auswahl aufgehoben wird).
+     * Removes the current edge highlight (e.g. when selection is cleared).
      */
     public void clearEdgeHighlight() {
         clearSelectedEdge();
@@ -333,7 +333,7 @@ public class SimulationPanel {
         canvasContainer.getChildren().add(zoomBox);
 
         // Loading overlay (shown during async map parsing)
-        loadingLabel = new Label("Lade Karte …");
+        loadingLabel = new Label("Load Map …");
         loadingLabel.setStyle("-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"
             + "-fx-background-color: rgba(0,0,0,0.6); -fx-padding: 10 16 10 16; -fx-background-radius: 8;");
         loadingOverlay = new StackPane(loadingLabel);

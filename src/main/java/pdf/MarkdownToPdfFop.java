@@ -340,26 +340,7 @@ public class MarkdownToPdfFop {
     // Optional: small demo
     public static void main(String[] args) throws Exception {
         String md = """
-                # Titel
-
-                Das ist **fett**, das ist *kursiv*, und das ist `inline code`.
-
-                > Ein Zitat über mehrere
-                > Zeilen.
-
-                ## Liste
-                - Punkt 1
-                - Punkt 2
-
-                1. Eins
-                2. Zwei
-
-                ```java
-                System.out.println("Hello PDF via FOP!");
-                ```
-
-                ---
-                Link: [OpenAI](https://openai.com)
+                # Title
                 """;
 
         createPdf(md, "out/example.pdf");

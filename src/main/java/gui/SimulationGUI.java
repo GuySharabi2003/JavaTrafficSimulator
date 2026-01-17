@@ -69,21 +69,21 @@ public class SimulationGUI extends Application {
                 }
             }
             if (configNames.isEmpty()) {
-                Label errorLabel = new Label("Keine .sumocfg-Dateien gefunden!");
+                Label errorLabel = new Label("No .sumocfg-file found!");
                 VBox errorBox = new VBox(errorLabel);
                 Scene errorScene = new Scene(errorBox, 300, 100);
                 dialogStage.setScene(errorScene);
-                dialogStage.setTitle("Fehler");
+                dialogStage.setTitle("Error");
                 dialogStage.showAndWait();
                 Platform.exit();
                 System.exit(0);
                 return;
             }
-            Label label = new Label("Wähle eine Karte:");
+            Label label = new Label("Choose a map:");
             javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
             choiceBox.getItems().addAll(configNames);
             choiceBox.getSelectionModel().selectFirst();
-            Label vehicleLabel = new Label("Initialfahrzeuge:");
+            Label vehicleLabel = new Label("initialvehicles:");
             javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
             javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
             okButton.setOnAction(e -> {
@@ -99,7 +99,7 @@ public class SimulationGUI extends Application {
             vbox.setStyle("-fx-padding: 20;");
             Scene dialogScene = new Scene(vbox, 300, 200);
             dialogStage.setScene(dialogScene);
-            dialogStage.setTitle("Karten-Auswahl");
+            dialogStage.setTitle("Choose-Map");
             dialogStage.showAndWait();
 
             String selectedConfig = result[0];

@@ -16,14 +16,14 @@ public class SimConfig {
     private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
 
     /**
-     * Konstruktor, der den Pfad zur .sumocfg-Datei übernimmt.
+     * CConstructor that takes the path to the .sumocfg file.
      */
     public SimConfig(String sumoConfigFile) {
         this.sumoConfigFile = sumoConfigFile;
     }
 
     /**
-     * Standard-Konstruktor (nutzt Default-Pfad).
+     * Standard constructor (uses default path).
      */
     public SimConfig() {
         // Default bleibt erhalten

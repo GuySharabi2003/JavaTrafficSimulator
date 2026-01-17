@@ -61,14 +61,14 @@ public class RandomVehicles {
         try {
             var factory = DocumentBuilderFactory.newInstance();
             var builder = factory.newDocumentBuilder();
-            // Basisverzeichnis aus der aktuell verwendeten .sumocfg ableiten
+            // Basedirectory from the active .sumocfg
             String baseDir = getBaseDirFromConfig(cfg);
             log.info("[RV] Base dir for routes: {} (cfg={})", baseDir, cfg != null ? cfg.getSumoConfigFile() : "null");
             String routesPath = baseDir + "/routes.rou.xml";
             try (InputStream in = new BufferedInputStream(new FileInputStream(routesPath), XML_BUFFER_SIZE)) {
                 var doc = builder.parse(in);
 
-            // Lade Edge-IDs aus dem zum .sumocfg gehörigen .net.xml und filtere inkompatible Routen
+            // Load Edge-IDs from the .net.xml file associated with the .sumocfg and filter incompatible routes
             ensureNetEdgesLoaded(cfg);
             if (netEdgeIds != null) {
                 log.info("[RV] Loaded {} net edges from selected net-file", netEdgeIds.size());
@@ -93,7 +93,7 @@ public class RandomVehicles {
                     routeIds.add(id);
                     routeIdToEdges.put(id, edgesAttr);
                 } else {
-                    baseRoutesCompatible = false; // mindestens eine Route passt nicht
+                    baseRoutesCompatible = false; // at least one route does not match
                 }
             }
                 if (!routeIds.isEmpty()) {
@@ -293,7 +293,7 @@ public class RandomVehicles {
             }
         }
 
-        // Lade die Fahrzeugtypen-Attribute (inkl. color aus vehicleTypes.add.xml)
+        // Load the vehicle type attributes (including color from vehicleTypes.add.xml)
         loadVehicleTypeAttributes(config);
     ensureNetPermissionsLoaded(config);
 
@@ -331,10 +331,10 @@ public class RandomVehicles {
                 routeId = "r0";
             }
 
-            // Attribute aus vType (für Kommentar + color)
+            // Attribute from vType (for comment + color)
             Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
 
-            // Optional: Attribute als Kommentar einfügen (für Debugging)
+            // Optional: add atributes as comment (for Debugging)
             if (attrs != null) {
                 vehicles.append("    <!-- vType: ");
                 for (Map.Entry<String, String> entry : attrs.entrySet()) {
@@ -394,27 +394,27 @@ public class RandomVehicles {
 
 
     /**
-     * Erzeugt zur Laufzeit ein neues Fahrzeug.
+     * Creates a new vehicle at runtime.
      *
-     * @param controller   SimulationController für Zugriff auf SimTime
-     * @param vehicleManager VehicleManager, der das Fahrzeug in SUMO anlegt
-     * @param routeId      Route-ID (wird später aus GUI kommen)
-     * @param index        Nummer (für eindeutige ID)
+     * @param controller   SimulationController for accessing SimTime
+     * @param vehicleManager VehicleManager that creates the vehicle in SUMO
+     * @param routeId      Route-ID (will come from GUI later)
+     * @param index        Number (for unique ID)
      */
     public static void spawnLiveVehicle(SimulationController controller,
                                         VehicleManager vehicleManager,
                                         String routeId,
                                         int index) {
         double currentTime = controller.getStatisticsManager().getCurrentTime();
-        double depart = currentTime + 0.1;   // minimal in der Zukunft
+        double depart = currentTime + 0.1;   // minimal in the future
 
-        String typeId = "car";   // oder randomTypeId();
+        String typeId = "car";   // or randomTypeId();
         String vehId = typeId + "_" + vehicleAmount++;
 
-        // Wähle eine existierende, kompatible Route (statt hartkodiert "r0")
+        // Choose an existing, compatible route (instead of hardcoded "r0")
         String initialRouteId = pickCompatibleRouteId(typeId);
         if (initialRouteId == null) {
-            log.warn("Keine kompatible Route verfügbar für Live-Spawning (type={})", typeId);
+            log.warn("No compatible route available for Live-Spawning (type={})", typeId);
             return;
         }
         vehicleManager.addLiveVehicle(vehId, initialRouteId, typeId, depart);
@@ -434,11 +434,11 @@ public class RandomVehicles {
         boolean routeExists = false;
         try {
             routeExists = routeManager.routeExists(fromEdge, toEdge, typeId);
-        } catch (Exception e) { //Deutsche Fehler !
-            log.error("Fehler bei der Routenprüfung für {}: {}", typeId, e.getMessage(), e);
+        } catch (Exception e) {
+            log.error("Error trying to generate the routes {}: {}", typeId, e.getMessage(), e);
         }
         if (!routeExists) {
-            log.warn("Kein gültiger Pfad zwischen {} und {} für Fahrzeugtyp {}. Fahrzeug wird nicht erzeugt.", fromEdge, toEdge, typeId);
+            log.warn("No valid path between {} and {} for vehicle type {}. Vehicle will not be created.", fromEdge, toEdge, typeId);
             return;
         }
 
@@ -446,11 +446,11 @@ public class RandomVehicles {
         double currentTime = controller.getStatisticsManager().getCurrentTime();
         double depart = currentTime + 0.1;
 
-        // Für das initiale Anlegen braucht SUMO eine existierende Route-ID.
-        // Wähle eine kompatible vorhandene Route statt des Platzhalters "r0".
+        // For the initial creation, SUMO needs an existing route-ID.
+        // Choose a compatible existing route instead of the placeholder "r0".
         String initialRouteId = pickCompatibleRouteId(typeId);
         if (initialRouteId == null) {
-            log.warn("Keine kompatible Route verfügbar für Live-Spawning (type={})", typeId);
+            log.warn("No compatible route available for Live-Spawning (type={})", typeId);
             return;
         }
         vehicleManager.addLiveVehicle(vehId, initialRouteId, typeId, depart);
@@ -494,20 +494,20 @@ public class RandomVehicles {
     }
 
     /**
-     * Wählt eine kompatible Route-ID für den gegebenen Fahrzeugtyp.
-     * Berücksichtigt vClass und Lane-Permissions des aktuell gewählten Netzes.
+     * Chooses a compatible route-ID for the given vehicle type.
+     * Considers vClass and Lane-Permissions of the currently selected network.
      *
-     * @param typeId Fahrzeugtyp (z.B. "car", "bus")
-     * @return eine vorhandene Route-ID oder null, wenn keine gefunden wurde
+     * @param typeId Vehicle type (e.g. "car", "bus")
+     * @return an existing route-ID or null if none found
      */
     private static String pickCompatibleRouteId(String typeId) {
         try {
             sim.config.SimConfig cfg = gui.SimulationGUI.getConfig();
-            // stelle sicher, dass Lane-Permissions und Vehicle-Type-Attribute geladen sind
+            // ensure that Lane-Permissions and Vehicle-Type-Attributes are loaded
             loadVehicleTypeAttributes(cfg);
             ensureNetPermissionsLoaded(cfg);
 
-            // stelle sicher, dass bekannte Route-IDs geladen sind
+            // ensure that known Route-IDs are loaded
             loadRouteIds(cfg);
             if (routeIds.isEmpty() && !generatedRouteIds.isEmpty()) {
                 routeIds.addAll(generatedRouteIds);
@@ -522,7 +522,7 @@ public class RandomVehicles {
                     return candidate;
                 }
             }
-            // Fallback: nimm irgendeine Route, falls keine explizit kompatibel gefunden wurde
+            // Fallback: take any route, if no explicitly compatible one was found
             return routeIds.get(0);
         } catch (Exception e) {
             return null;
