@@ -16,7 +16,6 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -116,216 +115,83 @@ public class SimConfigDialog extends Stage {
 
         int row = 0;
 
-        // --- 1. Simulation / Time control ---
-        grid.add(sectionLabel("Simulation / Time"), 0, row++, 2, 1);
+        var timeSection = SimConfigDialogSections.buildTimeSection(grid, row, config);
+        stepLengthField = timeSection.stepLengthField();
+        tickSleepField = timeSection.tickSleepField();
+        maxSimTimeField = timeSection.maxSimTimeField();
+        initialRandomVehiclesField = timeSection.initialRandomVehiclesField();
+        row = timeSection.nextRow();
 
-        grid.add(new Label("Step length (s):"), 0, row);
-        stepLengthField = new TextField(String.valueOf(config.getStepLengthSeconds()));
-    stepLengthField.setEditable(false);
-        grid.add(stepLengthField, 1, row++);
+        var liveSpawnSection = SimConfigDialogSections.buildLiveSpawnSection(grid, row, config);
+        liveSpawnPerTickField = liveSpawnSection.liveSpawnPerTickField();
+        liveSpawnStartField = liveSpawnSection.liveSpawnStartField();
+        liveSpawnEndField = liveSpawnSection.liveSpawnEndField();
+        liveSpawnEveryTicksField = liveSpawnSection.liveSpawnEveryTicksField();
+        maxLiveVehiclesField = liveSpawnSection.maxLiveVehiclesField();
+        row = liveSpawnSection.nextRow();
 
-        grid.add(new Label("Tick sleep (ms):"), 0, row);
-        tickSleepField = new TextField(String.valueOf(config.getTickSleepMillis()));
-    tickSleepField.setEditable(false);
-        grid.add(tickSleepField, 1, row++);
+        var vehicleTypeSection = SimConfigDialogSections.buildVehicleTypeSection(grid, row, config);
+        probCarSlider = vehicleTypeSection.probCarSlider();
+        probBusSlider = vehicleTypeSection.probBusSlider();
+        probTruckSlider = vehicleTypeSection.probTruckSlider();
+        probTaxiSlider = vehicleTypeSection.probTaxiSlider();
+        probEmergencySlider = vehicleTypeSection.probEmergencySlider();
+        probCarValueLabel = vehicleTypeSection.probCarValueLabel();
+        probBusValueLabel = vehicleTypeSection.probBusValueLabel();
+        probTruckValueLabel = vehicleTypeSection.probTruckValueLabel();
+        probTaxiValueLabel = vehicleTypeSection.probTaxiValueLabel();
+        probEmergencyValueLabel = vehicleTypeSection.probEmergencyValueLabel();
+        row = vehicleTypeSection.nextRow();
 
-        grid.add(new Label("Max simulation time (s, 0 = unlimited):"), 0, row);
-        maxSimTimeField = new TextField(String.valueOf(config.getMaxSimulationTime()));
-    maxSimTimeField.setEditable(false);
-        grid.add(maxSimTimeField, 1, row++);
+        attachProbabilityListener(probCarSlider);
+        attachProbabilityListener(probBusSlider);
+        attachProbabilityListener(probTruckSlider);
+        attachProbabilityListener(probTaxiSlider);
+        attachProbabilityListener(probEmergencySlider);
+        normalizeProbabilitySliders(probCarSlider);
 
-        grid.add(new Label("Initial random vehicles:"), 0, row);
-        initialRandomVehiclesField = new TextField(String.valueOf(config.getInitialRandomVehicles()));
-    initialRandomVehiclesField.setEditable(false);
-        grid.add(initialRandomVehiclesField, 1, row++);
+        var trafficLightSection = SimConfigDialogSections.buildTrafficLightSection(grid, row, config);
+        userLockTicksField = trafficLightSection.userLockTicksField();
+        tlStrategyCombo = trafficLightSection.tlStrategyCombo();
+        minGreenField = trafficLightSection.minGreenField();
+        maxGreenField = trafficLightSection.maxGreenField();
+        randomTlProbField = trafficLightSection.randomTlProbField();
+        maxRedTicksField = trafficLightSection.maxRedTicksField();
+        hysteresisField = trafficLightSection.hysteresisField();
+        queueSpeedThresholdField = trafficLightSection.queueSpeedThresholdField();
+        maxQueueDistanceField = trafficLightSection.maxQueueDistanceField();
+        emergencyPriorityEnabledCheck = trafficLightSection.emergencyPriorityEnabledCheck();
+        emergencyBoostFactorField = trafficLightSection.emergencyBoostFactorField();
+        minQueueForSwitchField = trafficLightSection.minQueueForSwitchField();
+        logPhaseLaneMappingCheck = trafficLightSection.logPhaseLaneMappingCheck();
+        row = trafficLightSection.nextRow();
 
-        // --- 3. Live vehicle spawning ---
-        grid.add(sectionLabel("Live vehicle spawning"), 0, row++, 2, 1);
+        var loggingSection = SimConfigDialogSections.buildLoggingSection(grid, row, config);
+        logTrafficLightDecisionsCheck = loggingSection.logTrafficLightDecisionsCheck();
+        logTlsStatesPerTickCheck = loggingSection.logTlsStatesPerTickCheck();
+        logVehicleCountPerTickCheck = loggingSection.logVehicleCountPerTickCheck();
+        logVehicleDetailsCheck = loggingSection.logVehicleDetailsCheck();
+        logLiveSpawningCheck = loggingSection.logLiveSpawningCheck();
+        logConfigChangesCheck = loggingSection.logConfigChangesCheck();
+        row = loggingSection.nextRow();
 
-        grid.add(new Label("Spawns per tick:"), 0, row);
-        liveSpawnPerTickField = new TextField(String.valueOf(config.getLiveSpawnPerTick()));
-        grid.add(liveSpawnPerTickField, 1, row++);
+        var performanceSection = SimConfigDialogSections.buildPerformanceSection(grid, row, config);
+        cacheVehicleStaticPropsCheck = performanceSection.cacheVehicleStaticPropsCheck();
+        nextTlsInfoUpdatePeriodField = performanceSection.nextTlsInfoUpdatePeriodField();
+        vehicleColorUpdatePeriodField = performanceSection.vehicleColorUpdatePeriodField();
+        row = performanceSection.nextRow();
 
-        grid.add(new Label("Spawn start time (s):"), 0, row);
-        liveSpawnStartField = new TextField(String.valueOf(config.getLiveSpawnStartTime()));
-        grid.add(liveSpawnStartField, 1, row++);
+        var emissionsSection = SimConfigDialogSections.buildEmissionsSection(grid, row, config);
+        emissionUpdatePeriodField = emissionsSection.emissionUpdatePeriodField();
+        aggregateEmissionsByVehiclesCheck = emissionsSection.aggregateEmissionsByVehiclesCheck();
+        row = emissionsSection.nextRow();
 
-        grid.add(new Label("Spawn end time (s):"), 0, row);
-        liveSpawnEndField = new TextField(String.valueOf(config.getLiveSpawnEndTime()));
-        grid.add(liveSpawnEndField, 1, row++);
-
-        grid.add(new Label("Spawn every n ticks:"), 0, row);
-        liveSpawnEveryTicksField = new TextField(String.valueOf(config.getLiveSpawnEveryTicks()));
-        grid.add(liveSpawnEveryTicksField, 1, row++);
-
-        grid.add(new Label("Max live vehicles (0 = unlimited):"), 0, row);
-        maxLiveVehiclesField = new TextField(String.valueOf(config.getMaxLiveVehicles()));
-        grid.add(maxLiveVehiclesField, 1, row++);
-
-        // --- 4. Vehicle type distribution ---
-        grid.add(sectionLabel("Vehicle type distribution"), 0, row++, 2, 1);
-
-        grid.add(new Label("P(Car):"), 0, row);
-    probCarSlider = createProbabilitySlider(config.getProbCar());
-    probCarValueLabel = new Label();
-    grid.add(probabilityRow(probCarSlider, probCarValueLabel), 1, row++);
-
-        grid.add(new Label("P(Bus):"), 0, row);
-    probBusSlider = createProbabilitySlider(config.getProbBus());
-    probBusValueLabel = new Label();
-    grid.add(probabilityRow(probBusSlider, probBusValueLabel), 1, row++);
-
-        grid.add(new Label("P(Truck):"), 0, row);
-    probTruckSlider = createProbabilitySlider(config.getProbTruck());
-    probTruckValueLabel = new Label();
-    grid.add(probabilityRow(probTruckSlider, probTruckValueLabel), 1, row++);
-
-        grid.add(new Label("P(Taxi):"), 0, row);
-    probTaxiSlider = createProbabilitySlider(config.getProbTaxi());
-    probTaxiValueLabel = new Label();
-    grid.add(probabilityRow(probTaxiSlider, probTaxiValueLabel), 1, row++);
-
-        grid.add(new Label("P(Emergency):"), 0, row);
-    probEmergencySlider = createProbabilitySlider(config.getProbEmergency());
-    probEmergencyValueLabel = new Label();
-    grid.add(probabilityRow(probEmergencySlider, probEmergencyValueLabel), 1, row++);
-
-    attachProbabilityListener(probCarSlider);
-    attachProbabilityListener(probBusSlider);
-    attachProbabilityListener(probTruckSlider);
-    attachProbabilityListener(probTaxiSlider);
-    attachProbabilityListener(probEmergencySlider);
-    normalizeProbabilitySliders(probCarSlider);
-
-        // --- 5. Traffic light control ---
-        grid.add(sectionLabel("Traffic light control"), 0, row++, 2, 1);
-
-        grid.add(new Label("User lock ticks:"), 0, row);
-        userLockTicksField = new TextField(String.valueOf(config.getUserLockTicks()));
-        grid.add(userLockTicksField, 1, row++);
-
-    grid.add(new Label("Strategy:"), 0, row);
-    tlStrategyCombo = new ComboBox<>();
-    tlStrategyCombo.getItems().addAll("adaptive", "roundRobin", "random", "off");
-    tlStrategyCombo.setValue(config.getTlStrategy());
-    tlStrategyCombo.setMaxWidth(Double.MAX_VALUE);
-    grid.add(tlStrategyCombo, 1, row++);
-
-        grid.add(new Label("Min green (ticks):"), 0, row);
-        minGreenField = new TextField(String.valueOf(config.getMinGreenTicks()));
-        grid.add(minGreenField, 1, row++);
-
-        grid.add(new Label("Max green (ticks):"), 0, row);
-        maxGreenField = new TextField(String.valueOf(config.getMaxGreenTicks()));
-        grid.add(maxGreenField, 1, row++);
-
-        grid.add(new Label("Random switch p:"), 0, row);
-        randomTlProbField = new TextField(String.valueOf(config.getRandomTlSwitchProbability()));
-        grid.add(randomTlProbField, 1, row++);
-
-        grid.add(new Label("Max red (ticks):"), 0, row);
-        maxRedTicksField = new TextField(String.valueOf(config.getMaxRedTicks()));
-        grid.add(maxRedTicksField, 1, row++);
-
-        grid.add(new Label("Hysteresis:"), 0, row);
-        hysteresisField = new TextField(String.valueOf(config.getHysteresis()));
-        grid.add(hysteresisField, 1, row++);
-
-        grid.add(new Label("Queue speed threshold (m/s):"), 0, row);
-        queueSpeedThresholdField = new TextField(String.valueOf(config.getQueueSpeedThreshold()));
-        grid.add(queueSpeedThresholdField, 1, row++);
-
-        grid.add(new Label("Max queue distance (m):"), 0, row);
-        maxQueueDistanceField = new TextField(String.valueOf(config.getMaxQueueDistance()));
-        grid.add(maxQueueDistanceField, 1, row++);
-
-        emergencyPriorityEnabledCheck = new CheckBox("Enable emergency priority");
-        emergencyPriorityEnabledCheck.setSelected(config.isEmergencyPriorityEnabled());
-        grid.add(emergencyPriorityEnabledCheck, 0, row++, 2, 1);
-
-        grid.add(new Label("Emergency boost factor:"), 0, row);
-        emergencyBoostFactorField = new TextField(String.valueOf(config.getEmergencyBoostFactor()));
-        grid.add(emergencyBoostFactorField, 1, row++);
-
-        grid.add(new Label("Min queue for switch:"), 0, row);
-        minQueueForSwitchField = new TextField(String.valueOf(config.getMinQueueForSwitch()));
-        grid.add(minQueueForSwitchField, 1, row++);
-
-        logPhaseLaneMappingCheck = new CheckBox("Log phase-lane mapping");
-        logPhaseLaneMappingCheck.setSelected(config.isLogPhaseLaneMapping());
-        grid.add(logPhaseLaneMappingCheck, 0, row++, 2, 1);
-
-        // --- 6. Logging / Debug ---
-        grid.add(sectionLabel("Logging / Debug"), 0, row++, 2, 1);
-
-        logTrafficLightDecisionsCheck = new CheckBox("Log traffic light decisions");
-        logTrafficLightDecisionsCheck.setSelected(config.isLogTrafficLightDecisions());
-        grid.add(logTrafficLightDecisionsCheck, 0, row++, 2, 1);
-
-        logTlsStatesPerTickCheck = new CheckBox("Log TLS states per tick");
-        logTlsStatesPerTickCheck.setSelected(config.isLogTlsStatesPerTick());
-        grid.add(logTlsStatesPerTickCheck, 0, row++, 2, 1);
-
-        logVehicleCountPerTickCheck = new CheckBox("Log vehicle count per tick");
-        logVehicleCountPerTickCheck.setSelected(config.isLogVehicleCountPerTick());
-        grid.add(logVehicleCountPerTickCheck, 0, row++, 2, 1);
-
-        logVehicleDetailsCheck = new CheckBox("Log vehicle details");
-        logVehicleDetailsCheck.setSelected(config.isLogVehicleDetails());
-        grid.add(logVehicleDetailsCheck, 0, row++, 2, 1);
-
-    logLiveSpawningCheck = new CheckBox("Log live spawning");
-    logLiveSpawningCheck.setSelected(config.isLogLiveSpawning());
-    grid.add(logLiveSpawningCheck, 0, row++, 2, 1);
-
-    logConfigChangesCheck = new CheckBox("Log settings changes");
-    logConfigChangesCheck.setSelected(config.isLogConfigChanges());
-    grid.add(logConfigChangesCheck, 0, row++, 2, 1);
-
-    // --- 7. Performance / caching ---
-    grid.add(sectionLabel("Performance / Caching"), 0, row++, 2, 1);
-
-    cacheVehicleStaticPropsCheck = new CheckBox("Cache vehicle static properties");
-    cacheVehicleStaticPropsCheck.setSelected(config.isCacheVehicleStaticProps());
-    grid.add(cacheVehicleStaticPropsCheck, 0, row++, 2, 1);
-
-    grid.add(new Label("Next TLS update period (ticks):"), 0, row);
-    nextTlsInfoUpdatePeriodField = new TextField(String.valueOf(config.getNextTlsInfoUpdatePeriod()));
-    grid.add(nextTlsInfoUpdatePeriodField, 1, row++);
-
-    grid.add(new Label("Vehicle color update period (ticks):"), 0, row);
-    vehicleColorUpdatePeriodField = new TextField(String.valueOf(config.getVehicleColorUpdatePeriod()));
-    grid.add(vehicleColorUpdatePeriodField, 1, row++);
-
-    // --- 8. Emissions aggregation ---
-    grid.add(sectionLabel("Emissions aggregation"), 0, row++, 2, 1);
-
-    grid.add(new Label("Emissions update period (ticks):"), 0, row);
-    emissionUpdatePeriodField = new TextField(String.valueOf(config.getEmissionUpdatePeriodTicks()));
-    grid.add(emissionUpdatePeriodField, 1, row++);
-
-    aggregateEmissionsByVehiclesCheck = new CheckBox("Aggregate emissions by vehicles");
-    aggregateEmissionsByVehiclesCheck.setSelected(config.isAggregateEmissionsByVehicles());
-    grid.add(aggregateEmissionsByVehiclesCheck, 0, row++, 2, 1);
-
-        // --- 9. Dashboard refresh ---
-        grid.add(sectionLabel("Dashboard refresh"), 0, row++, 2, 1);
-
-        grid.add(new Label("Overall refresh period (ticks):"), 0, row);
-        dashboardRefreshPeriodField = new TextField(String.valueOf(config.getDashboardRefreshPeriodTicks()));
-        grid.add(dashboardRefreshPeriodField, 1, row++);
-
-        grid.add(new Label("Top panel refresh (ticks):"), 0, row);
-        dashboardTopRefreshPeriodField = new TextField(String.valueOf(config.getDashboardTopRefreshPeriodTicks()));
-        grid.add(dashboardTopRefreshPeriodField, 1, row++);
-
-        grid.add(new Label("Mid panel refresh (ticks):"), 0, row);
-        dashboardMidRefreshPeriodField = new TextField(String.valueOf(config.getDashboardMidRefreshPeriodTicks()));
-        grid.add(dashboardMidRefreshPeriodField, 1, row++);
-
-        grid.add(new Label("Bottom panel refresh (ticks):"), 0, row);
-        dashboardBottomRefreshPeriodField = new TextField(String.valueOf(config.getDashboardBottomRefreshPeriodTicks()));
-        grid.add(dashboardBottomRefreshPeriodField, 1, row++);
+        var dashboardRefreshSection = SimConfigDialogSections.buildDashboardRefreshSection(grid, row, config);
+        dashboardRefreshPeriodField = dashboardRefreshSection.dashboardRefreshPeriodField();
+        dashboardTopRefreshPeriodField = dashboardRefreshSection.dashboardTopRefreshPeriodField();
+        dashboardMidRefreshPeriodField = dashboardRefreshSection.dashboardMidRefreshPeriodField();
+        dashboardBottomRefreshPeriodField = dashboardRefreshSection.dashboardBottomRefreshPeriodField();
+        row = dashboardRefreshSection.nextRow();
 
         // Buttons
         Button okBtn = new Button("OK");
@@ -362,36 +228,6 @@ public class SimConfigDialog extends Stage {
         setScene(scene);
     }
 
-    /**
-     * Creates a bold section label for the form.
-     * This helps visually separate the different configuration groups. 
-     *
-     * @param text Text to display as the section title.
-     * @return A label node with bold styling applied.
-     */
-    private Label sectionLabel(String text) {
-        Label l = new Label(text);
-        l.setStyle("-fx-font-weight: bold;");
-        return l;
-    }
-
-    private Slider createProbabilitySlider(double value) {
-        Slider slider = new Slider(0.0, 1.0, clamp01(value));
-        slider.setBlockIncrement(0.01);
-        slider.setMajorTickUnit(0.25);
-        slider.setShowTickMarks(false);
-        slider.setShowTickLabels(false);
-        slider.setMaxWidth(Double.MAX_VALUE);
-        return slider;
-    }
-
-    private HBox probabilityRow(Slider slider, Label valueLabel) {
-        valueLabel.setMinWidth(50);
-        HBox box = new HBox(8, slider, valueLabel);
-        box.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(slider, Priority.ALWAYS);
-        return box;
-    }
 
     private void attachProbabilityListener(Slider slider) {
         slider.valueProperty().addListener((obs, oldV, newV) -> normalizeProbabilitySliders(slider));
