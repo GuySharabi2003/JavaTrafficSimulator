@@ -141,6 +141,23 @@ public class SimulationPanel {
         return selectedEdgeId;
     }
 
+    public String getStreetByEdgeID(String edgeId) {
+        try{
+            for (String name : streetNameToLanes.keySet()) {
+                java.util.List<LaneShape> lanes = streetNameToLanes.get(name);
+                for (LaneShape lane : lanes) {
+                    if (lane.laneId.equals(edgeId)) {
+                        return name;
+                    }
+                }
+            }
+            return null;} 
+            catch (Exception e) {
+                e.printStackTrace();
+                return null;
+            }
+    }
+
     public List<List<javafx.geometry.Point2D>> getSelectedEdgePolylines() {
         return selectedEdgePolylines;
     }
@@ -282,7 +299,10 @@ public class SimulationPanel {
 
         backgroundCanvas.setManaged(false);
         canvas.setManaged(false);
-        edgeHighlightLayer.setManaged(false);
+        
+        edgeHighlightLayer.setManaged(true);
+        edgeHighlightLayer.setMouseTransparent(true);
+        edgeHighlightLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
         canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
@@ -699,8 +719,9 @@ public class SimulationPanel {
                             String edgeId = reader.getAttributeValue(null, "id");
                             if (edgeId != null && !edgeId.isEmpty() && !edgeId.startsWith(":")) {
                                 String streetName = reader.getAttributeValue(null, "name");
-                                if (streetName == null || streetName.isEmpty()) streetName = edgeId;
-                                edgeIdToStreetName.put(edgeId, streetName);
+                                if (streetName != null && !streetName.isEmpty()) {
+                                    edgeIdToStreetName.put(edgeId, streetName);
+                                }
                             }
                         } else if ("lane".equals(name)) {
                             String laneId = reader.getAttributeValue(null, "id");
@@ -736,9 +757,11 @@ public class SimulationPanel {
                             if (underscoreIdx > 0) {
                                 edgeId = laneId.substring(0, underscoreIdx);
                             }
-                            String streetName = edgeIdToStreetName.getOrDefault(edgeId, edgeId);
-                            parsedStreetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>())
-                                    .add(new LaneShape(laneId, poly));
+                            String streetName = edgeIdToStreetName.get(edgeId);
+                            if (streetName != null && !streetName.isEmpty()) {
+                                parsedStreetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>())
+                                        .add(new LaneShape(laneId, poly));
+                            }
                         }
                     }
                 }
@@ -1974,3 +1997,4 @@ public class SimulationPanel {
         gc.strokeRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
     }
 }
+

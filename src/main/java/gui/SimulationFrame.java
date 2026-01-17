@@ -48,6 +48,7 @@ public class SimulationFrame {
     // --- Street ComboBoxes (initially empty, filled after net load) ---
     private final ComboBox<String> startEdgeCombo = new ComboBox<>();
     private final ComboBox<String> destinationEdgeCombo = new ComboBox<>();
+    private final ComboBox<String> rerouteToEdgeCombo = new ComboBox<>();
 
     // selected vehicles information
     private static Label selectedVehicleIDLabel;
@@ -131,8 +132,10 @@ public class SimulationFrame {
         // Load network and initial drawing based on selected map (async to avoid UI freeze)
         startEdgeCombo.setDisable(true);
         destinationEdgeCombo.setDisable(true);
+        rerouteToEdgeCombo.setDisable(true);
         startEdgeCombo.getItems().setAll("⏳ Lade …");
         destinationEdgeCombo.getItems().setAll("⏳ Lade …");
+        rerouteToEdgeCombo.getItems().setAll("⏳ Lade …");
 
         var simCfg = SimulationGUI.getConfig();
         String netPath = resolveNetPathFromConfig(simCfg);
@@ -154,8 +157,11 @@ public class SimulationFrame {
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().setAll("🎲 Random");
             destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            rerouteToEdgeCombo.getItems().setAll("🎲 Random");
+            rerouteToEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             startEdgeCombo.setDisable(false);
             destinationEdgeCombo.setDisable(false);
+            rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
             try { viewModel.log("Map loaded successfully."); } catch (Exception ignored) {}
@@ -172,8 +178,11 @@ public class SimulationFrame {
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().setAll("🎲 Random");
             destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            rerouteToEdgeCombo.getItems().setAll("🎲 Random");
+            rerouteToEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             startEdgeCombo.setDisable(false);
             destinationEdgeCombo.setDisable(false);
+            rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
             try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
@@ -292,26 +301,44 @@ public class SimulationFrame {
         findVehiclesOnStreetBtn.getStyleClass().add("standard_button");
         findVehiclesOnStreetBtn.setMaxWidth(Double.MAX_VALUE);
         findVehiclesOnStreetBtn.setOnAction(e -> { 
-            String streetName = findStreetField.getText().trim();
-            if (streetName.isEmpty()) {
+            String input = findStreetField.getText().trim();
+            if (input.isEmpty()) {
                 viewModel.log("No street name entered.");
                 return;
             }
+            String streetName = null;
+            for (String name : simulationPanel.getAllStreetNames()) {
+                if (name != null && name.equalsIgnoreCase(input)) {
+                    streetName = name;
+                    break;
+                }
+            }
+            if (streetName == null) {
+                streetName = input;
+            }
+
             boolean found = simulationPanel.highlightEdgeById(streetName);
             if (!found) {
                 viewModel.log("No edge found for street name: " + streetName);
             }
-            var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
+
+            String edgeId = simulationPanel.getFirstEdgeIdForStreet(streetName);
+            if (edgeId == null || edgeId.isEmpty()) {
+                edgeId = input;
+            }
+            var vehicles = vehicleManager.getVehiclesOnEdge(edgeId);
             if (vehicles == null || vehicles.isEmpty()) {
-                viewModel.log("No vehicles found on lane: " + streetName + ". (Cache evtl. noch nicht initialisiert)");
+                viewModel.log("No vehicles found on lane: " + edgeId + ". (Cache may not be initialized yet)");
                 return;
             }
             List<String> ids = new ArrayList<>();
             for (var v : vehicles) {
                 ids.add(v.getId());
             }
-            viewModel.log("Vehicles on lane '" + streetName + "': " + String.join(", ", ids));
+            viewModel.log("Vehicles on lane '" + edgeId + "': " + String.join(", ", ids));
         });
+
+        findStreetField.setOnAction(e -> findVehiclesOnStreetBtn.fire());
 
         VBox findStreetBox = new VBox(4, findStreetField, findVehiclesOnStreetBtn);
 
@@ -463,7 +490,7 @@ public class SimulationFrame {
 
         // Selected vehicle controls
 
-        Label selectedVehicleLabel = new Label("Selected Vehicle");
+        Label selectedVehicleLabel = new Label("🚗👆 Selected Vehicle");
         selectedVehicleLabel.getStyleClass().add("section_label");
         selectedVehicleLabel.setMaxWidth(Double.MAX_VALUE);
 
@@ -479,17 +506,27 @@ public class SimulationFrame {
         Button deleteVehicleButton = new Button("🗑 Delete Vehicle");
         deleteVehicleButton.getStyleClass().add("standard_button");
         deleteVehicleButton.setMaxWidth(Double.MAX_VALUE);
+        VBox.setMargin(deleteVehicleButton, new Insets(20, 0, 0, 0));
         HBox.setHgrow(deleteVehicleButton, Priority.ALWAYS);
         deleteVehicleButton.setOnAction(e -> {
             vehicleManager.removeVehicle(SimulationPanel.getSelectedVehicleID());
             viewModel.log("🗑 Deleted vehicle: " + SimulationPanel.getSelectedVehicleID());
+            selectedVehicleIDLabel.setText("ID: ----");
+            selectedVehicleTypeLabel.setText("Type: ----");
         });
 
         // Reroute vehicle controls
-       TextField rerouteToEdgeField = new TextField();
-        rerouteToEdgeField.setPromptText("To Edge");    
-        rerouteToEdgeField.getStyleClass().add("amount_field");
-        rerouteToEdgeField.setPrefWidth(120);
+        rerouteToEdgeCombo.setPromptText("🏁 to Street:");
+        rerouteToEdgeCombo.getStyleClass().add("param_field");
+        rerouteToEdgeCombo.setMaxWidth(Double.MAX_VALUE);
+        rerouteToEdgeCombo.setOnAction(e -> {
+            String rerouteToStreetName = rerouteToEdgeCombo.getValue();
+            if (rerouteToStreetName != null) {
+                simulationPanel.highlightEdgeById(rerouteToStreetName);
+            } else {
+                simulationPanel.clearEdgeHighlight();
+            }
+        });
 
         Button rerouteVehicleButton = new Button("🔀 Reroute Vehicle");
         rerouteVehicleButton.getStyleClass().add("standard_button");
@@ -498,21 +535,54 @@ public class SimulationFrame {
             try {
                 SimVehicle vehicle = vehicleManager.getVehicleById(SimulationPanel.getSelectedVehicleID());
 
+                // Street to Edge ID
+                String rerouteToStreetName = rerouteToEdgeCombo.getValue();
+                String rerouteToEdge = null;
+
+                if (rerouteToStreetName != null && !rerouteToStreetName.isEmpty() && !rerouteToStreetName.equals("🎲 Random")) {
+                rerouteToEdge = simulationPanel.getFirstEdgeIdForStreet(rerouteToStreetName);
+            }
+                if (rerouteToEdge == null || rerouteToEdge.isEmpty() || rerouteToStreetName.equals("🎲 Random")) {
+                    var cachedEdges = edgeManager.getAllNormalEdgesCached();
+                    if (cachedEdges.isEmpty()) {
+                        viewModel.log("❌ Edge list not yet initialized. Please try again after the simulation start.");
+                        return;
+                    }
+                    int idx = (int) (Math.random() * cachedEdges.size());
+                    rerouteToEdge = cachedEdges.get(idx);
+                }
+
                 if (vehicle == null) {
                     viewModel.log("❌ Reroute failed. No vehicle selected or vehicle not found.");
                 }
-                else if (rerouteToEdgeField.getText().trim().isEmpty()) {
-                    viewModel.log("❌ Reroute failed. Please enter a valid Edge ID");
+                else if (rerouteToEdgeCombo.getValue() == null) {
+                    viewModel.log("❌ Reroute failed. Please enter a valid Street name");
                 }
                 
                 else {
+                    String input = rerouteToEdgeField.getText().trim();
+                    String toEdge = simulationPanel.getFirstEdgeIdForStreet(input);
+                    if (toEdge == null) {
+                        // case-insensitive match against known street names
+                        for (String name : simulationPanel.getAllStreetNames()) {
+                            if (name != null && name.equalsIgnoreCase(input)) {
+                                toEdge = simulationPanel.getFirstEdgeIdForStreet(name);
+                                break;
+                            }
+                        }
+                    }
+                    if (toEdge == null) {
+                        // fallback: assume input is already an edge id
+                        toEdge = input;
+                    }
+
                     SimulationGUI.getController().getRouteManager().assignRouteToVehicle(
                             vehicle.getId(),
                             vehicle.getRoadId(), 
-                            rerouteToEdgeField.getText().trim(),
+                            rerouteToEdge,
                             vehicle.getTypeID()
                     );
-                    viewModel.log("Vehicle rerouted: " + vehicle.getId() + " to " + rerouteToEdgeField.getText().trim());
+                    viewModel.log("Vehicle rerouted: " + vehicle.getId() + " to " + rerouteToEdgeCombo.getValue());
             }
             } catch (Exception ex) {
                 viewModel.log("❌ Failed to reroute, error:" + ex.getMessage());
@@ -520,7 +590,7 @@ public class SimulationFrame {
         });
 
 
-        HBox rerouteBox = new HBox(4, rerouteVehicleButton, rerouteToEdgeField);
+        VBox rerouteBox = new VBox(4, rerouteVehicleButton, rerouteToEdgeCombo);
 
         VBox vehicleSelectBox = new VBox(4, selectedVehicleLabel, selectedVehicleIDLabel, selectedVehicleTypeLabel,
                 rerouteBox, deleteVehicleButton);

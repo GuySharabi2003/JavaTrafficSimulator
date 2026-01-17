@@ -220,7 +220,7 @@ public class DashboardMidPanel {
      */
     public void setupBarChart() {
         //Axes
-        xTravelTimeAxis.setLabel("Travel Time (s)");
+        xTravelTimeAxis.setLabel("Travel Time (minutes)");
         xTravelTimeAxis.setAnimated(false);
         xTravelTimeAxis.getStyleClass().add("chart");
 
@@ -258,19 +258,19 @@ public class DashboardMidPanel {
         travelTimesQueue.add(travelTime);
 
         // Update based on new route travel time
-        if (travelTime <= 10) {
+        if (travelTime <= 10 * 60) {
             travelTimeSeries.getData().get(0).setYValue((Integer)travelTimeSeries.getData().get(0).getYValue() + 1);
-        } else if (travelTime <= 20) {
+        } else if (travelTime <= 20 * 60) {
             travelTimeSeries.getData().get(1).setYValue((Integer)travelTimeSeries.getData().get(1).getYValue() + 1);
-        } else if (travelTime <= 30) {
+        } else if (travelTime <= 30 * 60) {
             travelTimeSeries.getData().get(2).setYValue((Integer)travelTimeSeries.getData().get(2).getYValue() + 1);
-        } else if (travelTime <= 40) {
+        } else if (travelTime <= 40 * 60) {
             travelTimeSeries.getData().get(3).setYValue((Integer)travelTimeSeries.getData().get(3).getYValue() + 1);
-        } else if (travelTime <= 50) {
+        } else if (travelTime <= 50 * 60) {
             travelTimeSeries.getData().get(4).setYValue((Integer)travelTimeSeries.getData().get(4).getYValue() + 1);
-        } else if (travelTime <= 60) {
+        } else if (travelTime <= 60 * 60) {
             travelTimeSeries.getData().get(5).setYValue((Integer)travelTimeSeries.getData().get(5).getYValue() + 1);
-        } else if (travelTime > 60) {
+        } else if (travelTime > 60 * 60) {
             travelTimeSeries.getData().get(6).setYValue((Integer)travelTimeSeries.getData().get(6).getYValue() + 1);
         }
 
@@ -279,17 +279,17 @@ public class DashboardMidPanel {
             // remove oldest data point to keep chart more recent
             double oldestTravelTime = travelTimesQueue.poll();
 
-            if (oldestTravelTime <= 10) {
+            if (oldestTravelTime <= 10 * 60) {
                 travelTimeSeries.getData().get(0).setYValue((Integer)travelTimeSeries.getData().get(0).getYValue() - 1);
-            } else if (oldestTravelTime <= 20) {
+            } else if (oldestTravelTime <= 20 * 60 ) {
                 travelTimeSeries.getData().get(1).setYValue((Integer)travelTimeSeries.getData().get(1).getYValue() - 1);
-            } else if (oldestTravelTime <= 30) {
+            } else if (oldestTravelTime <= 30 * 60) {
                 travelTimeSeries.getData().get(2).setYValue((Integer)travelTimeSeries.getData().get(2).getYValue() - 1);
-            } else if (oldestTravelTime <= 40) {
+            } else if (oldestTravelTime <= 40 * 60) {
                 travelTimeSeries.getData().get(3).setYValue((Integer)travelTimeSeries.getData().get(3).getYValue() - 1);
-            } else if (oldestTravelTime <= 50) {
+            } else if (oldestTravelTime <= 50 * 60) {
                 travelTimeSeries.getData().get(4).setYValue((Integer)travelTimeSeries.getData().get(4).getYValue() - 1);
-            } else if (oldestTravelTime <= 60) {
+            } else if (oldestTravelTime <= 60 * 60) {
                 travelTimeSeries.getData().get(5).setYValue((Integer)travelTimeSeries.getData().get(5).getYValue() - 1);
             } else {
                 travelTimeSeries.getData().get(6).setYValue((Integer)travelTimeSeries.getData().get(6).getYValue() - 1);
