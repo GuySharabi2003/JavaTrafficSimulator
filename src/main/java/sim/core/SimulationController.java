@@ -88,7 +88,7 @@ public class SimulationController {
         // Use default config when constructed without explicit SimConfig
         SimConfig cfg = new SimConfig();
         this.trafficLightManager = new TrafficLightManager(cfg);
-        this.statisticsManager = new StatisticsManager(this.vehicleManager);
+        this.statisticsManager = new StatisticsManager(this.vehicleManager, cfg);
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
         this.tlController = null;
@@ -109,7 +109,7 @@ public class SimulationController {
 
         this.vehicleManager = vehicleManager;
         this.trafficLightManager = tlManager;
-        this.statisticsManager = new StatisticsManager(vehicleManager);
+        this.statisticsManager = new StatisticsManager(vehicleManager, config);
         this.edgeManager = new EdgeManager();
         this.routeManager = new RouteManager();
 

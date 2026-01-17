@@ -301,26 +301,44 @@ public class SimulationFrame {
         findVehiclesOnStreetBtn.getStyleClass().add("standard_button");
         findVehiclesOnStreetBtn.setMaxWidth(Double.MAX_VALUE);
         findVehiclesOnStreetBtn.setOnAction(e -> { 
-            String streetName = findStreetField.getText().trim();
-            if (streetName.isEmpty()) {
+            String input = findStreetField.getText().trim();
+            if (input.isEmpty()) {
                 viewModel.log("No street name entered.");
                 return;
             }
+            String streetName = null;
+            for (String name : simulationPanel.getAllStreetNames()) {
+                if (name != null && name.equalsIgnoreCase(input)) {
+                    streetName = name;
+                    break;
+                }
+            }
+            if (streetName == null) {
+                streetName = input;
+            }
+
             boolean found = simulationPanel.highlightEdgeById(streetName);
             if (!found) {
                 viewModel.log("No edge found for street name: " + streetName);
             }
-            var vehicles = vehicleManager.getVehiclesOnEdge(streetName);
+
+            String edgeId = simulationPanel.getFirstEdgeIdForStreet(streetName);
+            if (edgeId == null || edgeId.isEmpty()) {
+                edgeId = input;
+            }
+            var vehicles = vehicleManager.getVehiclesOnEdge(edgeId);
             if (vehicles == null || vehicles.isEmpty()) {
-                viewModel.log("No vehicles found on lane: " + streetName + ". (Cache evtl. noch nicht initialisiert)");
+                viewModel.log("No vehicles found on lane: " + edgeId + ". (Cache may not be initialized yet)");
                 return;
             }
             List<String> ids = new ArrayList<>();
             for (var v : vehicles) {
                 ids.add(v.getId());
             }
-            viewModel.log("Vehicles on lane '" + streetName + "': " + String.join(", ", ids));
+            viewModel.log("Vehicles on lane '" + edgeId + "': " + String.join(", ", ids));
         });
+
+        findStreetField.setOnAction(e -> findVehiclesOnStreetBtn.fire());
 
         VBox findStreetBox = new VBox(4, findStreetField, findVehiclesOnStreetBtn);
 
@@ -542,6 +560,22 @@ public class SimulationFrame {
                 }
                 
                 else {
+                    String input = rerouteToEdgeField.getText().trim();
+                    String toEdge = simulationPanel.getFirstEdgeIdForStreet(input);
+                    if (toEdge == null) {
+                        // case-insensitive match against known street names
+                        for (String name : simulationPanel.getAllStreetNames()) {
+                            if (name != null && name.equalsIgnoreCase(input)) {
+                                toEdge = simulationPanel.getFirstEdgeIdForStreet(name);
+                                break;
+                            }
+                        }
+                    }
+                    if (toEdge == null) {
+                        // fallback: assume input is already an edge id
+                        toEdge = input;
+                    }
+
                     SimulationGUI.getController().getRouteManager().assignRouteToVehicle(
                             vehicle.getId(),
                             vehicle.getRoadId(), 

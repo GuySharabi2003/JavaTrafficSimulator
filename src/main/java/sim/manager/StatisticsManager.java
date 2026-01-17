@@ -12,6 +12,8 @@ import org.eclipse.sumo.libtraci.Lane;
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
 
+import sim.config.NetXmlCache;
+import sim.config.SimConfig;
 import sim.filter.VehicleFilter;
 import sim.filter.VehicleFilter.ColorFilter;
 import sim.filter.VehicleFilter.VehicleTypeFilter;
@@ -27,6 +29,7 @@ public class StatisticsManager {
     private final List<Double> averageSpeedHistory;
     private final int maxHistorySize;
     private final VehicleFilter vehicleFilter;
+    private final SimConfig config;
     
     // Track vehicle departure times to calculate travel time
     private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
@@ -38,6 +41,8 @@ public class StatisticsManager {
 
     // Cache edge ids once to avoid repeated Edge.getIDList() calls on large networks
     private volatile org.eclipse.sumo.libtraci.StringVector cachedEdgeIds = null;
+    private final Map<String, String> edgeIdToNameCache = new HashMap<>();
+    private volatile Map<String, String> edgeNameMap = null;
     
     private void ensureEdgeIdsCached() {
         if (cachedEdgeIds == null) {
@@ -47,6 +52,32 @@ public class StatisticsManager {
                 }
             }
         }
+    }
+
+    private void ensureEdgeNamesLoaded() {
+        if (edgeNameMap != null) return;
+        if (config == null) {
+            edgeNameMap = java.util.Collections.emptyMap();
+            return;
+        }
+        try {
+            edgeNameMap = NetXmlCache.getEdgeNamesForConfig(config);
+        } catch (Exception ignore) {
+            edgeNameMap = java.util.Collections.emptyMap();
+        }
+    }
+
+    private String getEdgeDisplayName(String edgeId) {
+        if (edgeId == null) return null;
+        String cached = edgeIdToNameCache.get(edgeId);
+        if (cached != null) return cached;
+        ensureEdgeNamesLoaded();
+        String name = edgeNameMap != null ? edgeNameMap.get(edgeId) : null;
+        if (name == null || name.isBlank() || name.startsWith(":")) {
+            name = edgeId;
+        }
+        edgeIdToNameCache.put(edgeId, name);
+        return name;
     }
     
     /**
@@ -61,10 +92,15 @@ public class StatisticsManager {
      * @param vehicleManager source for per-vehicle data
      */
     public StatisticsManager(VehicleManager vehicleManager) {
+        this(vehicleManager, null);
+    }
+
+    public StatisticsManager(VehicleManager vehicleManager, SimConfig config) {
         this.vehicleManager = vehicleManager;
         this.averageSpeedHistory = new ArrayList<>();
         this.maxHistorySize = 100;
         this.vehicleFilter = new VehicleFilter();
+        this.config = config;
     }
 
     // -------- Vehicle Filter Management --------
@@ -656,7 +692,8 @@ public class StatisticsManager {
             String edgeId = edgeIds.get(i);
             int count = Edge.getLastStepVehicleNumber(edgeId);
             if (count > threshold) {
-                congestionSpots.put(edgeId, count);
+                String displayName = getEdgeDisplayName(edgeId);
+                congestionSpots.put(displayName, congestionSpots.getOrDefault(displayName, 0) + count);
             }
         }
         
@@ -675,9 +712,14 @@ public class StatisticsManager {
             throw new IllegalArgumentException("Threshold must be an integer >= 0");
         }
         Map<String, Integer> counts = getVehicleCountsPerEdgeFromCache();
+        Map<String, Integer> aggregated = new HashMap<>();
+        for (Map.Entry<String, Integer> e : counts.entrySet()) {
+            String displayName = getEdgeDisplayName(e.getKey());
+            aggregated.put(displayName, aggregated.getOrDefault(displayName, 0) + e.getValue());
+        }
         Map<String, Integer> result = new LinkedHashMap<>();
         // Sort by count descending for stable UI lists (optional)
-        java.util.List<Map.Entry<String, Integer>> entries = new java.util.ArrayList<>(counts.entrySet());
+        java.util.List<Map.Entry<String, Integer>> entries = new java.util.ArrayList<>(aggregated.entrySet());
         entries.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
         for (Map.Entry<String, Integer> e : entries) {
             if (e.getValue() > threshold) {
