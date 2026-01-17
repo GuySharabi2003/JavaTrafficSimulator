@@ -12,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -461,6 +462,13 @@ public class SimulationFrame {
 
         SimulationGUI.getGUI().initLogComponents(logInfo, logScroll);
 
+        // Create collapsible filter panel
+        TitledPane filterTitledPane = new TitledPane("🔍 Vehicle Filter", filterPanel.getRoot());
+        filterTitledPane.setCollapsible(true);
+        filterTitledPane.setExpanded(false);
+        filterTitledPane.getStyleClass().add("titled_pane");
+        filterTitledPane.setStyle("-fx-text-fill: black; -fx-font-weight: bold;");
+
         sidebar.getChildren().addAll(
                 closeBox,
                 switchButton,
@@ -470,7 +478,7 @@ public class SimulationFrame {
                 vehicleDeleteBox,
                 filterFields,
                 new Separator(),
-                filterPanel.getRoot(),
+                filterTitledPane,
                 logsLabel,
                 logScroll
         );

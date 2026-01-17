@@ -69,10 +69,6 @@ public class VehicleFilterPanel {
      * Builds the filter UI with all controls.
      */
     private void buildFilterUI() {
-        // Title
-        Label titleLabel = new Label("🔍 Vehicle Filter");
-        titleLabel.getStyleClass().add("filter_title");
-
         // Color filter section
         Label colorLabel = new Label("Filter by Color:");
         colorLabel.getStyleClass().add("filter_section_title");
@@ -86,11 +82,10 @@ public class VehicleFilterPanel {
         setupColorCheckBox(greenCheckBox, "#00AA00");
         setupColorCheckBox(blueCheckBox, "#0000FF");
         setupColorCheckBox(orangeCheckBox, "#FF8800");
-        setupColorCheckBox(otherColorCheckBox, "#CCCCCC");
 
         colorBox.getChildren().addAll(
                 redCheckBox, yellowCheckBox, greenCheckBox,
-                blueCheckBox, orangeCheckBox, otherColorCheckBox
+                blueCheckBox, orangeCheckBox
         );
 
         // Vehicle type filter section
@@ -134,8 +129,6 @@ public class VehicleFilterPanel {
 
         // Assemble all sections
         root.getChildren().addAll(
-                titleLabel,
-                new Separator(),
                 colorLabel,
                 colorBox,
                 new Separator(),
