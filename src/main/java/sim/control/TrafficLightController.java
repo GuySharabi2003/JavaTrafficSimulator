@@ -66,6 +66,11 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 int phaseCount = trafficLightManager.getPhaseCount(tlsId);
                 if (phaseCount <= 0) continue;
 
+                // Prevent SUMO's internal program from switching early
+                double stepSeconds = Math.max(0.01, config.getStepLengthSeconds());
+                double holdSeconds = Math.max(1, config.getMaxGreenTicks()) * stepSeconds;
+                TrafficLight.setPhaseDuration(tlsId, holdSeconds);
+
                 // 1) User lock: if set, only count duration and skip automatic switching
                 if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
                     int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
@@ -82,7 +87,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     continue;
                 }
 
-                int current = currentPhaseIndex.getOrDefault(tlsId, 0);
+                int current = currentPhaseIndex.getOrDefault(tlsId, trafficLightManager.getCurrentPhaseIndex(tlsId));
+                currentPhaseIndex.put(tlsId, current);
                 int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                 phaseDurationTicks.put(tlsId, duration);
 
@@ -156,9 +162,13 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     continue;
                 }
 
+                int minQueueForSwitch = Math.max(0, config.getMinQueueForSwitch());
+                boolean maxGreenReached = duration >= config.getMaxGreenTicks();
+                boolean queueStrongEnough = bestQueue >= minQueueForSwitch;
+
                 // 4. Hysteresis: only switch if best phase is clearly better or maxGreen is reached
-                if (bestQueue >= currentQueue + config.getHysteresis()
-                        || duration >= config.getMaxGreenTicks()) {
+                if ((queueStrongEnough && bestQueue >= currentQueue + config.getHysteresis())
+                        || maxGreenReached) {
                     if (bestPhase != current) {
                         trafficLightManager.setPhase(tlsId, bestPhase);
                         currentPhaseIndex.put(tlsId, bestPhase);
@@ -279,6 +289,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
             return info;
         }
 
+        int emergencyBoost = Math.max(1, (int) Math.round(config.getEmergencyBoostFactor()));
+
         for (SimVehicle v : vehicles) {
             String laneId = v.getLaneId();
             if (laneId == null) continue;
@@ -293,13 +305,14 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 continue;
             }
 
-            // Slow or standing vehicles are counted as part of the queue
-            if (v.getSpeed() < config.getQueueSpeedThreshold()) {
-                info.queueLength++;
+            boolean isEmergency = "emergency".equals(v.getTypeID());
+            if (isEmergency) {
+                info.hasEmergency = true;
             }
 
-            if ("emergency".equals(v.getTypeID())) {
-                info.hasEmergency = true;
+            // Slow or standing vehicles are counted as part of the queue
+            if (v.getSpeed() < config.getQueueSpeedThreshold()) {
+                info.queueLength += isEmergency ? emergencyBoost : 1;
             }
         }
         return info;

@@ -128,7 +128,14 @@ public class SimulationController {
      */
     public synchronized void reconfigureTlController() {
         String strategy = config.getTlStrategy();
-        log.info("(Re)configuring traffic light strategy: {}", strategy);
+    log.info("(Re)configuring traffic light strategy: {}", strategy);
+    log.info("TLS config: minGreen={}, maxGreen={}, maxRed={}, hysteresis={}, randomP={}, stepLength={}s",
+        config.getMinGreenTicks(),
+        config.getMaxGreenTicks(),
+        config.getMaxRedTicks(),
+        config.getHysteresis(),
+        config.getRandomTlSwitchProbability(),
+        config.getStepLengthSeconds());
         if ("off".equalsIgnoreCase(strategy)) {
             // Manual mode: no automatic traffic light controller
             this.tlController = null;
