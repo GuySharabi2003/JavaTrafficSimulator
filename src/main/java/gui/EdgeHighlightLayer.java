@@ -33,12 +33,18 @@ public class EdgeHighlightLayer extends Pane {
         redraw();
     }
 
+    /**
+     * Clears the current edge selection and removes the highlight.
+     */
     public void clearSelection() {
         this.selectedEdgeId = null;
         this.selectedEdgePolylines = null;
         redraw();
     }
 
+    /**
+     * Redraws the highlight overlay based on the current selection.
+     */
     public void redraw() {
         GraphicsContext gc = overlayCanvas.getGraphicsContext2D();
         double w = overlayCanvas.getWidth();

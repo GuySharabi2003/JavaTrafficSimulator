@@ -209,6 +209,9 @@ public class ControlPanel {
         root.getChildren().addAll(controlBtns, spacer1, statusBox, speedBox, settingsButton, spacer2);
     }
 
+    /**
+     * Updates speed control button enabled states based on current tick delay.
+     */
     private void updateSpeedButtonStates() {
         Platform.runLater(() -> {
             SimConfig config = SimulationGUI.getConfig();
@@ -222,6 +225,9 @@ public class ControlPanel {
         });
     }
 
+    /**
+     * Updates control button states and status label based on view model state.
+     */
     private void updateButtonStates() {
         Platform.runLater(() -> {
             boolean running = viewModel.isRunning();

@@ -351,12 +351,24 @@ public final class SimConfigDialogSections {
                 row);
     }
 
+    /**
+     * Creates a bold section label for the config dialog.
+     *
+     * @param text label text
+     * @return configured label
+     */
     private static Label sectionLabel(String text) {
         Label l = new Label(text);
         l.setStyle("-fx-font-weight: bold;");
         return l;
     }
 
+    /**
+     * Creates a probability slider in the [0,1] range.
+     *
+     * @param value initial value
+     * @return configured slider
+     */
     private static Slider createProbabilitySlider(double value) {
         Slider slider = new Slider(0.0, 1.0, clamp01(value));
         slider.setBlockIncrement(0.01);
@@ -367,6 +379,13 @@ public final class SimConfigDialogSections {
         return slider;
     }
 
+    /**
+     * Creates a row for a probability slider and its numeric label.
+     *
+     * @param slider probability slider
+     * @param valueLabel label showing the numeric value
+     * @return composed row
+     */
     private static HBox probabilityRow(Slider slider, Label valueLabel) {
         valueLabel.setMinWidth(50);
         HBox box = new HBox(8, slider, valueLabel);
@@ -375,6 +394,12 @@ public final class SimConfigDialogSections {
         return box;
     }
 
+    /**
+     * Clamps a value into the [0,1] range.
+     *
+     * @param value input value
+     * @return clamped value
+     */
     private static double clamp01(double value) {
         return Math.max(0.0, Math.min(1.0, value));
     }

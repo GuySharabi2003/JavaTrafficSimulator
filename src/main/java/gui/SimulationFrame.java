@@ -188,6 +188,11 @@ public class SimulationFrame {
         // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {
             private long lastTick = -1;
+            /**
+             * Periodic UI update loop triggered by JavaFX animation timer.
+             *
+             * @param now current timestamp in nanoseconds
+             */
             @Override
             public void handle(long now) {
                 var controller = SimulationGUI.getController();
@@ -203,6 +208,12 @@ public class SimulationFrame {
         }.start();
     }
 
+    /**
+     * Resolves the net.xml path from a sumocfg configuration.
+     *
+     * @param config simulation configuration
+     * @return net.xml path or null if unavailable
+     */
     private String resolveNetPathFromConfig(SimConfig config) {
         try {
             if (config == null) return null;
@@ -227,6 +238,12 @@ public class SimulationFrame {
         }
     }
 
+    /**
+     * Resolves additional polygon file paths from a sumocfg configuration.
+     *
+     * @param config simulation configuration
+     * @return list of polygon file paths or null if unavailable
+     */
     private List<String> resolvePolyPathsFromConfig(SimConfig config) {
         try {
             if (config == null) return null;

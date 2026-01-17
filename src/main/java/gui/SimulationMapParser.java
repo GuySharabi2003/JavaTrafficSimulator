@@ -40,6 +40,15 @@ public class SimulationMapParser {
         this.polyTileSize = polyTileSize;
     }
 
+    /**
+     * Parses the net file and polygon files in parallel and returns combined data.
+     *
+     * @param netFilePath path to net.xml
+     * @param polyPaths list of polygon file paths
+     * @param config simulation config for route preloading
+     * @return parsed map data
+     * @throws Exception if parsing fails
+     */
     public ParsedMapData parseNetAndPolys(String netFilePath, List<String> polyPaths, SimConfig config) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(3);
         try {
@@ -69,6 +78,13 @@ public class SimulationMapParser {
         }
     }
 
+    /**
+     * Streams and parses the net.xml file to extract lane polylines and bounds.
+     *
+     * @param netFilePath path to net.xml
+     * @return parsed net data
+     * @throws Exception if parsing fails
+     */
     public ParsedNetData parseNetFileStreaming(String netFilePath) throws Exception {
         if (netFilePath == null || netFilePath.isEmpty()) return null;
 
@@ -160,6 +176,13 @@ public class SimulationMapParser {
                 parsedStreetNameToLanes, parsedMinX, parsedMinY, parsedMaxX, parsedMaxY);
     }
 
+    /**
+     * Parses multiple polygon files in parallel.
+     *
+     * @param polyPaths list of polygon file paths
+     * @return parsed polygon data list
+     * @throws Exception if parsing fails
+     */
     public List<ParsedPolyData> parsePolyFilesStreaming(List<String> polyPaths) throws Exception {
         List<ParsedPolyData> polys = new ArrayList<>();
         if (polyPaths == null) return polys;
@@ -188,6 +211,13 @@ public class SimulationMapParser {
         return polys;
     }
 
+    /**
+     * Streams and parses a polygon file.
+     *
+     * @param polyFilePath path to polygon file
+     * @return parsed polygon data
+     * @throws Exception if parsing fails
+     */
     public ParsedPolyData parsePolyFileStreaming(String polyFilePath) throws Exception {
         if (polyFilePath == null || polyFilePath.isEmpty()) return null;
 
@@ -234,6 +264,13 @@ public class SimulationMapParser {
         return new ParsedPolyData(parsedPolys, parsedIndex);
     }
 
+    /**
+     * Opens a buffered (and optionally gzipped) input stream for the given file.
+     *
+     * @param file input file
+     * @return input stream
+     * @throws Exception if file cannot be opened
+     */
     private InputStream openBufferedStream(File file) throws Exception {
         InputStream in = new BufferedInputStream(new FileInputStream(file), xmlBufferSize);
         if (file.getName().endsWith(".gz")) {
@@ -242,6 +279,11 @@ public class SimulationMapParser {
         return in;
     }
 
+    /**
+     * Creates an XMLInputFactory, preferring Woodstox when available.
+     *
+     * @return XMLInputFactory instance
+     */
     private XMLInputFactory newXmlInputFactory() {
         try {
             return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
@@ -257,6 +299,12 @@ public class SimulationMapParser {
         }
     }
 
+    /**
+     * Parses a SUMO shape string into coordinate arrays and bounds.
+     *
+     * @param shape shape attribute string
+     * @return parsed shape result
+     */
     private ShapeParseResult parseShape(String shape) {
         int len = shape.length();
         int i = 0;
@@ -302,6 +350,14 @@ public class SimulationMapParser {
         return new ShapeParseResult(xs, ys, n, minX, minY, maxX, maxY);
     }
 
+    /**
+     * Parses a substring as a double without allocations.
+     *
+     * @param s input string
+     * @param start start index
+     * @param end end index
+     * @return parsed double
+     */
     private double parseDoubleFast(String s, int start, int end) {
         if (start >= end) return 0.0;
         int i = start;
@@ -334,6 +390,12 @@ public class SimulationMapParser {
         return negative ? -value : value;
     }
 
+    /**
+     * Parses a polygon color attribute to a JavaFX color.
+     *
+     * @param colorAttr color attribute string
+     * @return parsed color or fallback
+     */
     private Color parsePolyColor(String colorAttr) {
         if (colorAttr == null || colorAttr.isEmpty()) return Color.web("#d7d7d7");
         String c = colorAttr.trim().toLowerCase();
@@ -354,6 +416,12 @@ public class SimulationMapParser {
         return Color.web("#d7d7d7");
     }
 
+    /**
+     * Inserts a polygon shape into the tile index for fast spatial lookup.
+     *
+     * @param poly polygon shape
+     * @param index tile index map
+     */
     private void indexPolyShape(PolyShape poly, Map<Long, List<PolyShape>> index) {
         Rectangle2D b = poly.bounds;
         int minTx = worldToTile(b.getMinX());
@@ -368,10 +436,23 @@ public class SimulationMapParser {
         }
     }
 
+    /**
+     * Converts a world coordinate to a tile index.
+     *
+     * @param v world coordinate
+     * @return tile index
+     */
     private int worldToTile(double v) {
         return (int) Math.floor(v / polyTileSize);
     }
 
+    /**
+     * Builds a hashable tile key from tile coordinates.
+     *
+     * @param tx tile x index
+     * @param ty tile y index
+     * @return packed tile key
+     */
     private long tileKey(int tx, int ty) {
         return (((long) tx) << 32) ^ (ty & 0xffffffffL);
     }

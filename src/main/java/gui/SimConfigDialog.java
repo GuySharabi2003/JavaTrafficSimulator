@@ -229,10 +229,20 @@ public class SimConfigDialog extends Stage {
     }
 
 
+    /**
+     * Attaches a listener to normalize probability sliders when one changes.
+     *
+     * @param slider slider to observe
+     */
     private void attachProbabilityListener(Slider slider) {
         slider.valueProperty().addListener((obs, oldV, newV) -> normalizeProbabilitySliders(slider));
     }
 
+    /**
+     * Normalizes all probability sliders so their sum remains 1.0.
+     *
+     * @param changed slider that triggered the update
+     */
     private void normalizeProbabilitySliders(Slider changed) {
         if (updatingProbSliders) {
             return;
@@ -282,6 +292,9 @@ public class SimConfigDialog extends Stage {
         }
     }
 
+    /**
+     * Updates the displayed probability labels next to the sliders.
+     */
     private void updateProbabilityLabels() {
         probCarValueLabel.setText(String.format("%.2f", probCarSlider.getValue()));
         probBusValueLabel.setText(String.format("%.2f", probBusSlider.getValue()));
@@ -290,6 +303,12 @@ public class SimConfigDialog extends Stage {
         probEmergencyValueLabel.setText(String.format("%.2f", probEmergencySlider.getValue()));
     }
 
+    /**
+     * Clamps a value into the [0,1] range.
+     *
+     * @param value input value
+     * @return clamped value
+     */
     private double clamp01(double value) {
         return Math.max(0.0, Math.min(1.0, value));
     }
@@ -513,6 +532,15 @@ public class SimConfigDialog extends Stage {
         return true;
     }
 
+    /**
+     * Parses an integer field and collects validation errors.
+     *
+     * @param field input field
+     * @param label field label for error messages
+     * @param fallback fallback value when empty
+     * @param errors error list to append to
+     * @return parsed integer or null when invalid
+     */
     private Integer parseIntField(TextField field, String label, int fallback, List<String> errors) {
         String text = field.getText().trim();
         if (text.isEmpty()) {
@@ -526,6 +554,15 @@ public class SimConfigDialog extends Stage {
         }
     }
 
+    /**
+     * Parses a double field and collects validation errors.
+     *
+     * @param field input field
+     * @param label field label for error messages
+     * @param fallback fallback value when empty
+     * @param errors error list to append to
+     * @return parsed value or null when invalid
+     */
     private Double parseDoubleField(TextField field, String label, double fallback, List<String> errors) {
         String text = field.getText().trim();
         if (text.isEmpty()) {
@@ -540,6 +577,11 @@ public class SimConfigDialog extends Stage {
         }
     }
 
+    /**
+     * Shows a modal dialog containing validation errors.
+     *
+     * @param errors validation errors to display
+     */
     private void showValidationErrors(List<String> errors) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.initOwner(getOwner());
@@ -549,6 +591,14 @@ public class SimConfigDialog extends Stage {
         alert.showAndWait();
     }
 
+    /**
+     * Adds a formatted change entry if the value changed.
+     *
+     * @param changes list of change descriptions
+     * @param label change label
+     * @param oldValue previous value
+     * @param newValue new value
+     */
     private void addChange(List<String> changes, String label, Object oldValue, Object newValue) {
         if (!java.util.Objects.equals(oldValue, newValue)) {
             changes.add(label + ": " + oldValue + " → " + newValue);

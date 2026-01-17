@@ -273,23 +273,37 @@ public class VehicleFilterPanel {
         return speed >= minSpeed && speed <= maxSpeed;
     }
 
-    // Color detection helper methods
+    /**
+     * Checks whether an RGB color is considered red.
+     */
     private boolean isRed(double r, double g, double b) {
         return r > 0.8 && g < 0.2 && b < 0.2;
     }
 
+    /**
+     * Checks whether an RGB color is considered yellow.
+     */
     private boolean isYellow(double r, double g, double b) {
         return r > 0.8 && g > 0.8 && b < 0.2;
     }
 
+    /**
+     * Checks whether an RGB color is considered green.
+     */
     private boolean isGreen(double r, double g, double b) {
         return r < 0.2 && g > 0.6 && b < 0.2;
     }
 
+    /**
+     * Checks whether an RGB color is considered blue.
+     */
     private boolean isBlue(double r, double g, double b) {
         return r < 0.2 && g < 0.2 && b > 0.8;
     }
 
+    /**
+     * Checks whether an RGB color is considered orange.
+     */
     private boolean isOrange(double r, double g, double b) {
         return r > 0.8 && g > 0.4 && g < 0.9 && b < 0.2;
     }

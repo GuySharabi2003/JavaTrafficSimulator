@@ -135,6 +135,11 @@ public class DashboardFrame {
 
 
         new AnimationTimer() {
+            /**
+             * Periodic UI update loop for dashboard panels.
+             *
+             * @param now current timestamp in nanoseconds
+             */
             @Override
             public void handle(long now) {
                 if (viewModel.isRunning()) {                

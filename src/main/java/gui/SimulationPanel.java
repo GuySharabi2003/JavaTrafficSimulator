@@ -103,6 +103,9 @@ public class SimulationPanel {
         updateEdgeHighlightOverlay();
     }
 
+    /**
+     * Updates the edge highlight overlay with the currently selected polylines.
+     */
     private void updateEdgeHighlightOverlay() {
         if (selectedEdgePolylinesWorld == null) {
             edgeHighlightLayer.clearSelection();
@@ -119,6 +122,9 @@ public class SimulationPanel {
         edgeHighlightLayer.setSelectedEdge(selectedEdgeId, canvasPolylines);
     }
 
+    /**
+     * Clears the current edge selection and highlight.
+     */
     public void clearSelectedEdge() {
         this.selectedEdgeId = null;
         this.selectedEdgePolylinesWorld = null;
@@ -129,6 +135,12 @@ public class SimulationPanel {
         return selectedEdgeId;
     }
 
+    /**
+     * Resolves a street name for the given edge ID if available.
+     *
+     * @param edgeId edge identifier
+     * @return street name or null if unknown
+     */
     public String getStreetByEdgeID(String edgeId) {
         try{
             for (String name : streetNameToLanes.keySet()) {
@@ -415,20 +427,39 @@ public class SimulationPanel {
         return canvas;
     }
 
+    /**
+     * Shows the loading overlay with the given message.
+     *
+     * @param message text to display
+     */
     public void showLoadingOverlay(String message) {
         setLoadingOverlay(true, message);
     }
 
+    /**
+     * Hides the loading overlay.
+     */
     public void hideLoadingOverlay() {
         setLoadingOverlay(false, null);
     }
 
+    /**
+     * Updates the loading overlay message, if visible.
+     *
+     * @param message new message text
+     */
     public void updateLoadingMessage(String message) {
         if (message != null && !message.isEmpty()) {
             loadingLabel.setText(message);
         }
     }
 
+    /**
+     * Toggles the loading overlay visibility and message.
+     *
+     * @param visible true to show the overlay
+     * @param message optional message
+     */
     private void setLoadingOverlay(boolean visible, String message) {
         if (message != null && !message.isEmpty()) {
             loadingLabel.setText(message);
@@ -527,6 +558,11 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Applies parsed net data to internal structures.
+     *
+     * @param data parsed net data
+     */
     private void applyParsedNet(SimulationMapParser.ParsedNetData data) {
         if (data == null) return;
         netPolylines.clear();
@@ -552,6 +588,9 @@ public class SimulationPanel {
         netMaxY = data.netMaxY();
     }
 
+    /**
+     * Centers the view on the network bounds.
+     */
     private void centerOnMap() {
         if (netMaxX <= netMinX || netMaxY <= netMinY) return;
         double worldCenterX = (netMinX + netMaxX) / 2.0;
@@ -568,6 +607,9 @@ public class SimulationPanel {
         clampPanToMap();
     }
 
+    /**
+     * Clamps the panning offsets so the map remains within view.
+     */
     private void clampPanToMap() {
         if (netMaxX <= netMinX || netMaxY <= netMinY) return;
         double w = canvas.getWidth();
@@ -589,12 +631,20 @@ public class SimulationPanel {
         if (maxY < h) panY += (h - maxY);
     }
 
+    /**
+     * Clears loaded polygon shapes and resets the tile index.
+     */
     private void clearPolyShapes() {
         polyShapes.clear();
         polyTileIndex.clear();
         polyDrawToken = 1;
     }
 
+    /**
+     * Applies parsed polygon data to internal structures.
+     *
+     * @param data parsed polygon data
+     */
     private void applyParsedPoly(SimulationMapParser.ParsedPolyData data) {
         clearPolyShapes();
         if (data == null) return;
@@ -611,10 +661,23 @@ public class SimulationPanel {
         log.info("Loaded {} polygons from .poly.xml", polyShapes.size());
     }
 
+    /**
+     * Converts a world coordinate to a polygon tile index.
+     *
+     * @param v world coordinate
+     * @return tile index
+     */
     private int worldToTile(double v) {
         return (int) Math.floor(v / polyTileSize);
     }
 
+    /**
+     * Builds a tile key for polygon indexing.
+     *
+     * @param tx tile x index
+     * @param ty tile y index
+     * @return packed key
+     */
     private long tileKey(int tx, int ty) {
         return (((long) tx) << 32) ^ (ty & 0xffffffffL);
     }
@@ -873,6 +936,11 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Computes the current world-to-canvas scale based on zoom and canvas size.
+     *
+     * @return scale factor
+     */
     private double computeScale() {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
@@ -977,6 +1045,12 @@ public class SimulationPanel {
               || a.getMinY() > b.getMaxY());
     }
 
+    /**
+     * Draws polygon layers for the current world viewport.
+     *
+     * @param gc graphics context
+     * @param worldView world-space viewport rectangle
+     */
     private void drawPolygons(GraphicsContext gc, Rectangle2D worldView) {
         if (polyShapes.isEmpty() || worldView == null) return;
 
@@ -1025,11 +1099,21 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Returns a color with a forced alpha value.
+     *
+     * @param color base color
+     * @param alpha alpha value
+     * @return adjusted color
+     */
     private Color withAlpha(Color color, double alpha) {
         if (color == null) return Color.gray(0.7, alpha);
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
+    /**
+     * Recomputes lane end positions for traffic light signal drawing.
+     */
     private void recomputeLaneEndPositions() {
         laneEndPosCanvas.clear();
         for (LaneShape laneShape : laneShapes) {
@@ -1300,6 +1384,9 @@ public class SimulationPanel {
         return cameraRotation;
     }
 
+    /**
+     * Updates zoom button enabled states based on current zoom factor.
+     */
     private void updateZoomButtonState() {
         if (zoomInButton == null || zoomOutButton == null) return;
         double z = getZoomFactor();
@@ -1366,6 +1453,9 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Draws a detailed car glyph.
+     */
     private void drawCar(GraphicsContext gc, double length, double width, Color color) {
         // Main body
         gc.setFill(color);
@@ -1413,6 +1503,9 @@ public class SimulationPanel {
         gc.strokeRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
     }
 
+    /**
+     * Draws a detailed bus glyph.
+     */
     private void drawBus(GraphicsContext gc, double length, double width, Color color) {
         // Main body
         gc.setFill(color);
@@ -1462,6 +1555,9 @@ public class SimulationPanel {
         }
     }
 
+    /**
+     * Draws a detailed truck glyph.
+     */
     private void drawTruck(GraphicsContext gc, double length, double width, Color color) {
         double cargoLength = length * 0.55;
         double cabinLength = length * 0.45;
@@ -1515,6 +1611,9 @@ public class SimulationPanel {
         gc.strokeRect(-length / 2 + cargoLength, -width / 2, cabinLength, width);
     }
 
+    /**
+     * Draws a detailed emergency vehicle glyph.
+     */
     private void drawEmergency(GraphicsContext gc, double length, double width, Color color) {
         // Main body
         gc.setFill(color);
@@ -1571,6 +1670,9 @@ public class SimulationPanel {
         gc.strokeRect(-length * 0.25, -width * 0.65, length * 0.5, width * 0.2);
     }
 
+    /**
+     * Draws a detailed taxi glyph.
+     */
     private void drawTaxi(GraphicsContext gc, double length, double width, Color color) {
         // Main body
         gc.setFill(color);

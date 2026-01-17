@@ -267,6 +267,12 @@ public class VehicleManager {
     // =============== TRAFFIC LIGHT INFORMATION ============
     // =====================================================
 
+    /**
+     * Formats the next traffic light info result into a readable string.
+     *
+     * @param result TraCI result for next TLS
+     * @return formatted summary or null
+     */
     private String formatNextTlsInfo(TraCIResult result) {
         if (result instanceof TraCINextTLSDataVectorWrapped wrapped) {
             TraCINextTLSVector tlsVec = wrapped.getValue();
@@ -605,6 +611,11 @@ public class VehicleManager {
         return cachedVehiclesView;
     }
 
+    /**
+     * Removes vehicles from the pool that have not been seen within the grace period.
+     *
+     * @param seenTick current tick used for staleness comparison
+     */
     private void removeStaleVehicles(long seenTick) {
         if (vehiclePool.isEmpty()) {
             return;
@@ -625,6 +636,9 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Ensures a context subscription is registered for vehicle data.
+     */
     private void ensureContextSubscription() {
         if (contextSubscribed) {
             return;
@@ -653,6 +667,11 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Fetches context subscription results from TraCI.
+     *
+     * @return context subscription results (empty on error)
+     */
     private ContextSubscriptionResults fetchContextResults() {
         ensureContextSubscription();
         try {
@@ -663,6 +682,12 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Extracts vehicle subscription results from the context map.
+     *
+     * @param contextResults context subscription results
+     * @return vehicle results or null if absent
+     */
     private SubscriptionResults extractVehicleResults(ContextSubscriptionResults contextResults) {
         SubscriptionResults results = contextResults.get(SIM_CONTEXT_ID);
         if (results != null) {
@@ -674,6 +699,12 @@ public class VehicleManager {
         return null;
     }
 
+    /**
+     * Returns TraCI results for a given vehicle ID from context results.
+     *
+     * @param id vehicle ID
+     * @return TraCI results or null
+     */
     private TraCIResults getVehicleResultsFromContext(String id) {
         ContextSubscriptionResults contextResults = fetchContextResults();
         SubscriptionResults vehicleResults = extractVehicleResults(contextResults);
@@ -683,10 +714,23 @@ public class VehicleManager {
         return vehicleResults.get(id);
     }
 
+    /**
+     * Gets a specific TraCI variable result by ID.
+     *
+     * @param results TraCI result set
+     * @param varId variable ID
+     * @return TraCI result or null
+     */
     private TraCIResult getResult(TraCIResults results, int varId) {
         return (results != null) ? results.get(varId) : null;
     }
 
+    /**
+     * Extracts a position result from TraCI results.
+     *
+     * @param results TraCI results
+     * @return TraCI position or null
+     */
     private TraCIPosition getPositionResult(TraCIResults results) {
         TraCIResult result = getResult(results, Constants.VAR_POSITION);
         if (result == null) {
@@ -702,6 +746,14 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Extracts a double value from TraCI results with fallback.
+     *
+     * @param results TraCI results
+     * @param varId variable ID
+     * @param fallback fallback value
+     * @return resolved double value
+     */
     private double getDoubleResult(TraCIResults results, int varId, double fallback) {
         TraCIResult result = getResult(results, varId);
         if (result == null) {
@@ -724,6 +776,14 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Extracts an integer value from TraCI results with fallback.
+     *
+     * @param results TraCI results
+     * @param varId variable ID
+     * @param fallback fallback value
+     * @return resolved integer value
+     */
     private int getIntResult(TraCIResults results, int varId, int fallback) {
         TraCIResult result = getResult(results, varId);
         if (result == null) {
@@ -743,6 +803,14 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Extracts a string value from TraCI results with fallback.
+     *
+     * @param results TraCI results
+     * @param varId variable ID
+     * @param fallback fallback value
+     * @return resolved string value
+     */
     private String getStringResult(TraCIResults results, int varId, String fallback) {
         TraCIResult result = getResult(results, varId);
         if (result == null) {
@@ -754,6 +822,13 @@ public class VehicleManager {
         return result.getString();
     }
 
+    /**
+     * Extracts a color value from TraCI results.
+     *
+     * @param results TraCI results
+     * @param varId variable ID
+     * @return TraCI color or null
+     */
     private TraCIColor getColorResult(TraCIResults results, int varId) {
         TraCIResult result = getResult(results, varId);
         if (result == null) {
@@ -769,6 +844,11 @@ public class VehicleManager {
         }
     }
 
+    /**
+     * Builds the list of TraCI variables for context subscriptions.
+     *
+     * @return vector of variable IDs
+     */
     private static IntVector buildContextSubscriptionVars() {
         IntVector vars = new IntVector();
         for (int varId : CONTEXT_VARS) {

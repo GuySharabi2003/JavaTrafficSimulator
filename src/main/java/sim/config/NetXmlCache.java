@@ -21,6 +21,11 @@ public final class NetXmlCache {
 
     private NetXmlCache() {}
 
+    /**
+     * Creates an XMLInputFactory, preferring Woodstox when available.
+     *
+     * @return configured XMLInputFactory
+     */
     private static XMLInputFactory newXmlInputFactory() {
         try {
             return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
@@ -48,6 +53,13 @@ public final class NetXmlCache {
         }
     }
 
+    /**
+     * Resolves the net.xml path referenced by the given sumocfg file.
+     *
+     * @param cfg simulation configuration
+     * @return absolute/relative net.xml path or null if missing
+     * @throws Exception if parsing fails
+     */
     public static String resolveNetPathFromConfig(SimConfig cfg) throws Exception {
         if (cfg == null) return null;
         String cfgPath = cfg.getSumoConfigFile();
@@ -75,36 +87,88 @@ public final class NetXmlCache {
         return null;
     }
 
+    /**
+     * Returns edge names parsed from the given net.xml path.
+     *
+     * @param netPath net.xml path
+     * @return map of edge ID to display name
+     * @throws Exception if parsing fails
+     */
     public static synchronized Map<String, String> getEdgeNames(String netPath) throws Exception {
         NetSummary summary = getOrParseSummary(netPath, null);
         return summary != null ? summary.edgeNames : Collections.emptyMap();
     }
 
+    /**
+     * Returns all edge IDs parsed from the given net.xml path.
+     *
+     * @param netPath net.xml path
+     * @return set of edge IDs
+     * @throws Exception if parsing fails
+     */
     public static synchronized Set<String> getEdgeIds(String netPath) throws Exception {
         NetSummary summary = getOrParseSummary(netPath, null);
         return summary != null ? summary.edgeIds : Collections.emptySet();
     }
 
+    /**
+     * Returns edge-to-allowed-classes mapping for a given net.xml.
+     *
+     * @param netPath net.xml path
+     * @param permittedClasses set of allowed classes to consider
+     * @return map of edge ID to permitted classes
+     * @throws Exception if parsing fails
+     */
     public static synchronized Map<String, Set<String>> getEdgePermissions(String netPath, Set<String> permittedClasses) throws Exception {
         NetSummary summary = getOrParseSummary(netPath, permittedClasses);
         return summary != null ? summary.edgePermissions : Collections.emptyMap();
     }
 
+    /**
+     * Convenience helper to load edge names for a given configuration.
+     *
+     * @param cfg simulation configuration
+     * @return map of edge ID to display name
+     * @throws Exception if parsing fails
+     */
     public static Map<String, String> getEdgeNamesForConfig(SimConfig cfg) throws Exception {
         String netPath = resolveNetPathFromConfig(cfg);
         return netPath != null ? getEdgeNames(netPath) : Collections.emptyMap();
     }
 
+    /**
+     * Convenience helper to load edge IDs for a given configuration.
+     *
+     * @param cfg simulation configuration
+     * @return set of edge IDs
+     * @throws Exception if parsing fails
+     */
     public static Set<String> getEdgeIdsForConfig(SimConfig cfg) throws Exception {
         String netPath = resolveNetPathFromConfig(cfg);
         return netPath != null ? getEdgeIds(netPath) : Collections.emptySet();
     }
 
+    /**
+     * Convenience helper to load edge permissions for a given configuration.
+     *
+     * @param cfg simulation configuration
+     * @param permittedClasses set of allowed classes to consider
+     * @return map of edge ID to permitted classes
+     * @throws Exception if parsing fails
+     */
     public static Map<String, Set<String>> getEdgePermissionsForConfig(SimConfig cfg, Set<String> permittedClasses) throws Exception {
         String netPath = resolveNetPathFromConfig(cfg);
         return netPath != null ? getEdgePermissions(netPath, permittedClasses) : Collections.emptyMap();
     }
 
+    /**
+     * Returns a cached net summary or parses it if missing.
+     *
+     * @param netPath net.xml path
+     * @param permittedClasses set of allowed classes to consider
+     * @return cached or parsed summary
+     * @throws Exception if parsing fails
+     */
     private static NetSummary getOrParseSummary(String netPath, Set<String> permittedClasses) throws Exception {
         if (netPath == null || netPath.isEmpty()) return null;
         NetSummary cached = NET_SUMMARY_CACHE.get(netPath);
@@ -116,6 +180,14 @@ public final class NetXmlCache {
         return parsed;
     }
 
+    /**
+     * Parses net.xml into a summary of edge names, IDs, and permissions.
+     *
+     * @param netPath net.xml path
+     * @param permittedClasses set of allowed classes to consider
+     * @return parsed summary
+     * @throws Exception if parsing fails
+     */
     private static NetSummary parseNetSummary(String netPath, Set<String> permittedClasses) throws Exception {
         Map<String, String> edgeNames = new HashMap<>();
         Set<String> edgeIds = new HashSet<>();
@@ -197,6 +269,9 @@ public final class NetXmlCache {
         return new NetSummary(edgeNames, edgeIds, edgePermissions);
     }
 
+    /**
+     * Clears the in-memory net summary cache.
+     */
     public static synchronized void clear() {
         NET_SUMMARY_CACHE.clear();
     }

@@ -25,6 +25,11 @@ public class SimTrafficLight {
         return currentPhase;
     }
 
+    /**
+     * Returns a compact string representation with id and phase.
+     *
+     * @return formatted traffic light snapshot
+     */
     @Override
     public String toString() {
         return "SimTrafficLight{id='%s', phase='%s'}".formatted(id, currentPhase);

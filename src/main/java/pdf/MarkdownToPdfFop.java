@@ -200,7 +200,12 @@ public class MarkdownToPdfFop {
             }
         }
 
-        private void renderHeading(Heading h) {
+    /**
+     * Renders a Markdown heading to XSL-FO.
+     *
+     * @param h heading node
+     */
+    private void renderHeading(Heading h) {
             int level = Math.max(1, Math.min(6, h.getLevel()));
             String size;
             String spaceBefore;
@@ -220,20 +225,35 @@ public class MarkdownToPdfFop {
             sb.append("</fo:block>\n");
         }
 
-        private void renderParagraph(Paragraph p) {
+    /**
+     * Renders a paragraph block.
+     *
+     * @param p paragraph node
+     */
+    private void renderParagraph(Paragraph p) {
             sb.append("<fo:block space-before=\"3pt\" space-after=\"6pt\">");
             renderChildren(p);
             sb.append("</fo:block>\n");
         }
 
-        private void renderBlockQuote(BlockQuote bq) {
+    /**
+     * Renders a block quote with a left border.
+     *
+     * @param bq block quote node
+     */
+    private void renderBlockQuote(BlockQuote bq) {
             sb.append("<fo:block space-before=\"6pt\" space-after=\"6pt\" ")
               .append("border-left=\"2pt solid #cccccc\" padding-left=\"8pt\" color=\"#444444\">");
             renderChildren(bq);
             sb.append("</fo:block>\n");
         }
 
-        private void renderBulletList(BulletList bl) {
+    /**
+     * Renders a bullet list.
+     *
+     * @param bl bullet list node
+     */
+    private void renderBulletList(BulletList bl) {
             sb.append("<fo:list-block provisional-distance-between-starts=\"14pt\" ")
               .append("provisional-label-separation=\"6pt\" space-before=\"4pt\" space-after=\"6pt\">\n");
             Node n = bl.getFirstChild();
@@ -244,7 +264,12 @@ public class MarkdownToPdfFop {
             sb.append("</fo:list-block>\n");
         }
 
-        private void renderOrderedList(OrderedList ol) {
+    /**
+     * Renders an ordered list.
+     *
+     * @param ol ordered list node
+     */
+    private void renderOrderedList(OrderedList ol) {
             int start = ol.getStartNumber();
             sb.append("<fo:list-block provisional-distance-between-starts=\"18pt\" ")
               .append("provisional-label-separation=\"6pt\" space-before=\"4pt\" space-after=\"6pt\">\n");
@@ -261,7 +286,13 @@ public class MarkdownToPdfFop {
             sb.append("</fo:list-block>\n");
         }
 
-        private void renderListItem(String label, ListItem li) {
+    /**
+     * Renders a single list item with the provided label.
+     *
+     * @param label list item label text
+     * @param li list item node
+     */
+    private void renderListItem(String label, ListItem li) {
             sb.append("  <fo:list-item>\n")
               .append("    <fo:list-item-label end-indent=\"label-end()\">\n")
               .append("      <fo:block>").append(escapeXml(label)).append("</fo:block>\n")
@@ -277,7 +308,12 @@ public class MarkdownToPdfFop {
               .append("  </fo:list-item>\n");
         }
 
-        private void renderCodeBlock(String code) {
+    /**
+     * Renders a code block using monospace styling.
+     *
+     * @param code raw code text
+     */
+    private void renderCodeBlock(String code) {
             sb.append("<fo:block space-before=\"6pt\" space-after=\"8pt\" ")
               .append("font-family=\"monospace\" font-size=\"9.5pt\" ")
               .append("background-color=\"#f4f4f4\" padding=\"6pt\" ")
@@ -288,13 +324,21 @@ public class MarkdownToPdfFop {
               .append("</fo:block>\n");
         }
 
-        private void renderHorizontalRule() {
+    /**
+     * Renders a horizontal rule separator.
+     */
+    private void renderHorizontalRule() {
             sb.append("<fo:block space-before=\"8pt\" space-after=\"8pt\">")
               .append("<fo:leader leader-length=\"100%\" rule-thickness=\"0.5pt\" rule-style=\"solid\" color=\"#cccccc\"/>")
               .append("</fo:block>\n");
         }
 
-        private void renderLink(Link link) {
+    /**
+     * Renders a hyperlink.
+     *
+     * @param link link node
+     */
+    private void renderLink(Link link) {
             String url = link.getUrl().toString();
             // Basic external-link
             sb.append("<fo:basic-link external-destination=\"url('")
@@ -304,7 +348,12 @@ public class MarkdownToPdfFop {
             sb.append("</fo:basic-link>");
         }
 
-        private void renderImageAsTextFallback(Image img) {
+    /**
+     * Renders an image as a text fallback containing alt text and URL.
+     *
+     * @param img image node
+     */
+    private void renderImageAsTextFallback(Image img) {
             // Embedding images in FOP requires resolvers and path handling.
             // As a simple fallback render the alt text together with the image URL.
             String alt = img.getText().toString();
@@ -316,7 +365,13 @@ public class MarkdownToPdfFop {
               .append("]</fo:inline>");
         }
 
-        private static String escapeXml(String s) {
+    /**
+     * Escapes XML special characters in a string.
+     *
+     * @param s input string
+     * @return escaped XML string
+     */
+    private static String escapeXml(String s) {
             if (s == null || s.isEmpty()) return "";
             StringBuilder out = new StringBuilder(s.length() + 16);
             for (int i = 0; i < s.length(); i++) {
@@ -334,10 +389,22 @@ public class MarkdownToPdfFop {
         }
     }
 
+    /**
+     * Generates a PDF file from Markdown input.
+     *
+     * @param markdown markdown content
+     * @param outputPdfPath output PDF path
+     * @throws Exception if rendering fails
+     */
     public static void createPdf(String markdown, String outputPdfPath) throws Exception {
         new MarkdownToPdfFop().generatePdf(markdown, outputPdfPath);
     }
-    // Optional: small demo
+    /**
+     * Small demo entrypoint for manual testing.
+     *
+     * @param args CLI args (unused)
+     * @throws Exception if rendering fails
+     */
     public static void main(String[] args) throws Exception {
         String md = """
                 # Title

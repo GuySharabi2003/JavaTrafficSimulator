@@ -149,6 +149,15 @@ public class RouteManager {
         log.info("Route set for {}: {}", vehId, edges);
     }
 
+    /**
+     * Returns a cached route for the given endpoints and vehicle type, computing it if needed.
+     *
+     * @param fromEdge start edge
+     * @param toEdge destination edge
+     * @param vType vehicle type
+     * @return edge sequence representing the route
+     * @throws Exception if route computation fails
+     */
     private StringVector getCachedRoute(String fromEdge, String toEdge, String vType) throws Exception {
         RouteKey key = new RouteKey(fromEdge, toEdge, vType);
         try {
@@ -164,6 +173,13 @@ public class RouteManager {
         }
     }
 
+    /**
+     * Computes a route using SUMO's route finder for the given key.
+     *
+     * @param key route key containing endpoints and type
+     * @return edge sequence for the computed route
+     * @throws Exception if TraCI route finding fails
+     */
     private StringVector computeRoute(RouteKey key) throws Exception {
         synchronized (TRACI_LOCK) {
             var result = Simulation.findRoute(key.from(), key.to(), key.type());

@@ -260,32 +260,58 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         }
     }
 
+    /**
+     * Registers a listener for simulation state changes.
+     *
+     * @param listener callback to invoke when state changes
+     */
     @Override
     public void addStateListener(Runnable listener) {
         stateListeners.add(listener);
     }
 
+    /**
+     * Removes a previously registered state listener.
+     *
+     * @param listener listener to remove
+     */
     @Override
     public void removeStateListener(Runnable listener) {
         stateListeners.remove(listener);
     }
 
+    /**
+     * Notifies all registered state listeners.
+     */
     private void notifyStateChange() {
         for (Runnable listener : stateListeners) {
             listener.run();
         }
     }
 
+    /**
+     * Registers a listener for speed changes.
+     *
+     * @param listener callback to invoke when speed changes
+     */
     @Override
     public void addSpeedChangeListener(Runnable listener) {
         speedChangeListeners.add(listener);
     }
 
+    /**
+     * Removes a previously registered speed listener.
+     *
+     * @param listener listener to remove
+     */
     @Override
     public void removeSpeedChangeListener(Runnable listener) {
         speedChangeListeners.remove(listener);
     }
 
+    /**
+     * Notifies all registered speed listeners.
+     */
     private void notifySpeedChange() {
         for (Runnable listener : speedChangeListeners) {
             listener.run();

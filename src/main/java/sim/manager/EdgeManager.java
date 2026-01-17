@@ -42,6 +42,11 @@ public class EdgeManager {
             this.id = id;
             this.name = name;
         }
+        /**
+         * Returns the display name when available, otherwise the edge id.
+         *
+         * @return display label for UI lists
+         */
         @Override
         public String toString() {
             return (name != null && !name.isEmpty()) ? name : id;

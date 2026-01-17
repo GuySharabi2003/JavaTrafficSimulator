@@ -56,6 +56,9 @@ public class DashboardTopPanel {
 
 
 
+    /**
+     * Builds the top dashboard panel UI and initializes labels.
+     */
     private void build() {
         // Set styles and padding for the root HBox
         root.getStyleClass().add("dashboard-background");
@@ -173,6 +176,13 @@ public class DashboardTopPanel {
         return rows;
     }
 
+    /**
+     * Attaches a context menu to export the given statistics section.
+     *
+     * @param node UI node to attach the menu to
+     * @param title export title used for filenames
+     * @param rowsProvider provider for export rows
+     */
     private void addExportContextMenu(javafx.scene.Node node, String title, RowsProvider rowsProvider) {
         ContextMenu menu = new ContextMenu();
         MenuItem csvItem = new MenuItem("Export as CSV");

@@ -8,12 +8,24 @@ import java.io.File;
 import java.util.*;
 
 public class XmlConfigParser {
-    // Parse net.xml and return Map<edgeId, edgeName>
+    /**
+     * Parses net.xml and returns a map of edge IDs to edge names.
+     *
+     * @param netXmlPath path to the net.xml file
+     * @return map of edge IDs to display names
+     * @throws Exception if parsing fails
+     */
     public static Map<String, String> parseEdgeNames(String netXmlPath) throws Exception {
         return NetXmlCache.getEdgeNames(netXmlPath);
     }
 
-    // Parse routes.rou.xml and return List<routeId>
+    /**
+     * Parses routes.rou.xml and returns a list of route IDs.
+     *
+     * @param routesXmlPath path to the routes file
+     * @return list of route IDs
+     * @throws Exception if parsing fails
+     */
     public static List<String> parseRouteIds(String routesXmlPath) throws Exception {
         List<String> routeIds = new ArrayList<>();
         Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File(routesXmlPath));
@@ -28,7 +40,13 @@ public class XmlConfigParser {
         return routeIds;
     }
 
-    // Parse vehicleTypes.add.xml and return Map<typeId, vClass>
+    /**
+     * Parses vehicleTypes.add.xml and returns a map of type IDs to vClass.
+     *
+     * @param vehicleTypesXmlPath path to the vehicle types file
+     * @return map of type IDs to vClass values
+     * @throws Exception if parsing fails
+     */
     public static Map<String, String> parseVehicleTypes(String vehicleTypesXmlPath) throws Exception {
         Map<String, String> typeIdToVClass = new HashMap<>();
         Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File(vehicleTypesXmlPath));
