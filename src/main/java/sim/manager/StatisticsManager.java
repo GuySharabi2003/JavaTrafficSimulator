@@ -11,6 +11,7 @@ import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.Lane;
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
+import org.eclipse.sumo.libtraci.Vehicle;
 
 import sim.filter.VehicleFilter;
 import sim.filter.VehicleFilter.ColorFilter;
@@ -45,6 +46,19 @@ public class StatisticsManager {
                     cachedEdgeIds = Edge.getIDList();
                 }
             }
+        }
+    }
+
+    private java.util.Set<String> getActiveVehicleIdSet() {
+        try {
+            StringVector ids = Vehicle.getIDList();
+            java.util.Set<String> result = new java.util.HashSet<>(Math.max(16, ids.size() * 2));
+            for (int i = 0; i < ids.size(); i++) {
+                result.add(ids.get(i));
+            }
+            return result;
+        } catch (Exception ignore) {
+            return java.util.Collections.emptySet();
         }
     }
     
@@ -767,7 +781,14 @@ public class StatisticsManager {
     // Faster alternative using vehicles (fewer TraCI calls than all edges on big maps)
     public double getTotalCO2EmissionByVehicles(VehicleManager vm) {
         double sum = 0.0;
+        java.util.Set<String> activeIds = getActiveVehicleIdSet();
+        if (activeIds.isEmpty()) {
+            return 0.0;
+        }
         for (SimVehicle v : vm.getVehiclesCached()) {
+            if (!activeIds.contains(v.getId())) {
+                continue;
+            }
             try {
                 sum += org.eclipse.sumo.libtraci.Vehicle.getCO2Emission(v.getId());
             } catch (Exception ignore) {}
@@ -777,7 +798,14 @@ public class StatisticsManager {
 
     public double getTotalNoiseEmissionByVehicles(VehicleManager vm) {
         double sum = 0.0;
+        java.util.Set<String> activeIds = getActiveVehicleIdSet();
+        if (activeIds.isEmpty()) {
+            return 0.0;
+        }
         for (SimVehicle v : vm.getVehiclesCached()) {
+            if (!activeIds.contains(v.getId())) {
+                continue;
+            }
             try {
                 sum += org.eclipse.sumo.libtraci.Vehicle.getNoiseEmission(v.getId());
             } catch (Exception ignore) {}

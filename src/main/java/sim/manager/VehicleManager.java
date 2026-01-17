@@ -40,7 +40,7 @@ public class VehicleManager {
     private static final Logger log = LoggerFactory.getLogger(VehicleManager.class);
     private static final String SIM_CONTEXT_ID = "sim";
     private static final double CONTEXT_RADIUS = 1.0e9;
-    private static final long STALE_TICK_GRACE = 1L;
+    private static final long STALE_TICK_GRACE = 5L;
     private static final int[] CONTEXT_VARS = {
             Constants.VAR_POSITION,
             Constants.VAR_SPEED,
@@ -126,8 +126,7 @@ public class VehicleManager {
      * Cached list of vehicles for the current simulation tick.
      * This avoids expensive repeated libtraci calls.
      */
-    private final ArrayList<SimVehicle> vehicleBuffer = new ArrayList<>();
-    private final List<SimVehicle> cachedVehiclesView = Collections.unmodifiableList(vehicleBuffer);
+    private volatile List<SimVehicle> cachedVehiclesView = Collections.emptyList();
 
     private final Map<String, SimVehicle> vehiclePool = new java.util.HashMap<>(16384);
     private long updateSequence = 0L;
@@ -162,7 +161,6 @@ public class VehicleManager {
 
     /**
      * Returns the cached vehicle list of the current simulation step.
-     * If the cache was not initialized yet, a direct query is performed.
      *
      * @return snapshot list of vehicles (never null)
      */
@@ -175,7 +173,7 @@ public class VehicleManager {
      * Can be used when restarting or resetting the simulation.
      */
     public synchronized void clearCache() {
-        vehicleBuffer.clear();
+        cachedVehiclesView = Collections.emptyList();
         vehiclePool.clear();
         vehicleColorCache.clear();
         vehicleColorLastTick.clear();
@@ -193,16 +191,12 @@ public class VehicleManager {
     // =====================================================
 
     /**
-     * Queries libtraci for all currently active vehicles and returns
-     * lightweight {@link SimVehicle} objects.
-     * 
-     * This method performs direct TraCI access and should therefore
-     * not be called repeatedly within a single simulation tick.
+     * Returns the cached vehicle list of the current simulation step.
+     * The cache is refreshed exclusively via {@link #updateCache()}.
      *
      * @return list of vehicles for the current simulation step
      */
     public List<SimVehicle> getVehicles() {
-        getVehiclesFromContextResults(-1L, null);
         return cachedVehiclesView;
     }
 
@@ -459,13 +453,13 @@ public class VehicleManager {
             return cachedVehiclesView;
         }
 
-        vehicleBuffer.clear();
-        vehicleBuffer.ensureCapacity(vehicleResults.size());
+        ArrayList<SimVehicle> vehicleBuffer = new ArrayList<>(vehicleResults.size());
         updateSequence = (currentTick >= 0) ? currentTick : (updateSequence + 1);
         boolean cacheStatics = config != null && config.isCacheVehicleStaticProps();
         int tlsPeriod = config != null ? config.getNextTlsInfoUpdatePeriod() : 1;
         int colorPeriod = config != null ? config.getVehicleColorUpdatePeriod() : 1;
-    long tick = Math.max(0L, updateSequence);
+        long tick = Math.max(0L, updateSequence);
+        java.util.Set<String> seenIds = new java.util.HashSet<>(Math.max(16, vehicleResults.size() * 2));
 
         for (Map.Entry<String, TraCIResults> entry : vehicleResults.entrySet()) {
             String id = entry.getKey();
@@ -473,6 +467,7 @@ public class VehicleManager {
             if (results == null) {
                 continue;
             }
+            seenIds.add(id);
 
             TraCIPosition pos = getPositionResult(results);
             if (pos == null) {
@@ -595,7 +590,18 @@ public class VehicleManager {
             vehicleBuffer.add(v);
         }
 
+        if (STALE_TICK_GRACE > 0) {
+            for (Map.Entry<String, SimVehicle> entry : vehiclePool.entrySet()) {
+                String id = entry.getKey();
+                SimVehicle v = entry.getValue();
+                if (!seenIds.contains(id) && (updateSequence - v.getLastSeenTick()) <= STALE_TICK_GRACE) {
+                    vehicleBuffer.add(v);
+                }
+            }
+        }
+
         removeStaleVehicles(updateSequence);
+        cachedVehiclesView = Collections.unmodifiableList(vehicleBuffer);
         return cachedVehiclesView;
     }
 
