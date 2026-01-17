@@ -3,6 +3,10 @@ package gui;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import java.util.ArrayList;
+import java.util.List;
+
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -64,6 +68,8 @@ public class SimConfigDialog extends Stage {
     private CheckBox logTlsStatesPerTickCheck;
     private CheckBox logVehicleCountPerTickCheck;
     private CheckBox logVehicleDetailsCheck;
+    private CheckBox logLiveSpawningCheck;
+    private CheckBox logConfigChangesCheck;
 
     /**
      * Creates a new simulation configuration dialog.
@@ -225,6 +231,14 @@ public class SimConfigDialog extends Stage {
         logVehicleDetailsCheck.setSelected(config.isLogVehicleDetails());
         grid.add(logVehicleDetailsCheck, 0, row++, 2, 1);
 
+    logLiveSpawningCheck = new CheckBox("Log live spawning");
+    logLiveSpawningCheck.setSelected(config.isLogLiveSpawning());
+    grid.add(logLiveSpawningCheck, 0, row++, 2, 1);
+
+    logConfigChangesCheck = new CheckBox("Log settings changes");
+    logConfigChangesCheck.setSelected(config.isLogConfigChanges());
+    grid.add(logConfigChangesCheck, 0, row++, 2, 1);
+
         // Buttons
         Button okBtn = new Button("OK");
         Button cancelBtn = new Button("Cancel");
@@ -285,51 +299,128 @@ public class SimConfigDialog extends Stage {
      * @return true if all values were parsed and stored successfully, false otherwise.
      */
     private boolean applyChanges() {
-        try {
-            // 1. Simulation / Time control
-            config.setStepLengthSeconds(Double.parseDouble(stepLengthField.getText().trim()));
-            config.adjustTickSleepMillisFixed(Integer.parseInt(tickSleepField.getText().trim()));
-            config.setMaxSimulationTime(Double.parseDouble(maxSimTimeField.getText().trim()));
-            config.setInitialRandomVehicles(Integer.parseInt(initialRandomVehiclesField.getText().trim()));
+        List<String> errors = new ArrayList<>();
 
-            // 3. Live vehicle spawning
-            config.setLiveSpawnPerTick(Integer.parseInt(liveSpawnPerTickField.getText().trim()));
-            config.setLiveSpawnStartTime(Double.parseDouble(liveSpawnStartField.getText().trim()));
-            config.setLiveSpawnEndTime(Double.parseDouble(liveSpawnEndField.getText().trim()));
-            config.setLiveSpawnEveryTicks(Integer.parseInt(liveSpawnEveryTicksField.getText().trim()));
-            config.setMaxLiveVehicles(Integer.parseInt(maxLiveVehiclesField.getText().trim()));
+        // 1. Simulation / Time control
+        Double stepLength = parseDoubleField(stepLengthField, "Step length (s)", config.getStepLengthSeconds(), errors);
+        Integer tickSleep = parseIntField(tickSleepField, "Tick sleep (ms)", (int) config.getTickSleepMillis(), errors);
+        Double maxSimTime = parseDoubleField(maxSimTimeField, "Max simulation time (s)", config.getMaxSimulationTime(), errors);
+        Integer initialVehicles = parseIntField(initialRandomVehiclesField, "Initial random vehicles", config.getInitialRandomVehicles(), errors);
 
-            // 4. Vehicle type distribution
-            config.setProbCar(Double.parseDouble(probCarField.getText().trim()));
-            config.setProbBus(Double.parseDouble(probBusField.getText().trim()));
-            config.setProbTruck(Double.parseDouble(probTruckField.getText().trim()));
-            config.setProbTaxi(Double.parseDouble(probTaxiField.getText().trim()));
-            config.setProbEmergency(Double.parseDouble(probEmergencyField.getText().trim()));
+        // 3. Live vehicle spawning
+        Integer liveSpawnPerTick = parseIntField(liveSpawnPerTickField, "Spawns per tick", config.getLiveSpawnPerTick(), errors);
+        Double liveSpawnStart = parseDoubleField(liveSpawnStartField, "Spawn start time (s)", config.getLiveSpawnStartTime(), errors);
+        Double liveSpawnEnd = parseDoubleField(liveSpawnEndField, "Spawn end time (s)", config.getLiveSpawnEndTime(), errors);
+        Integer liveSpawnEveryTicks = parseIntField(liveSpawnEveryTicksField, "Spawn every n ticks", config.getLiveSpawnEveryTicks(), errors);
+        Integer maxLiveVehicles = parseIntField(maxLiveVehiclesField, "Max live vehicles", config.getMaxLiveVehicles(), errors);
 
-            // 5. Traffic light control
-            config.setUserLockTicks(Integer.parseInt(userLockTicksField.getText().trim()));
-            config.setTlStrategy(tlStrategyField.getText().trim());
-            config.setMinGreenTicks(Integer.parseInt(minGreenField.getText().trim()));
-            config.setMaxGreenTicks(Integer.parseInt(maxGreenField.getText().trim()));
-            config.setRandomTlSwitchProbability(Double.parseDouble(randomTlProbField.getText().trim()));
-            config.setMaxRedTicks(Integer.parseInt(maxRedTicksField.getText().trim()));
-            config.setHysteresis(Integer.parseInt(hysteresisField.getText().trim()));
-            config.setQueueSpeedThreshold(Double.parseDouble(queueSpeedThresholdField.getText().trim()));
-            config.setMaxQueueDistance(Double.parseDouble(maxQueueDistanceField.getText().trim()));
-            config.setEmergencyPriorityEnabled(emergencyPriorityEnabledCheck.isSelected());
-            config.setEmergencyBoostFactor(Double.parseDouble(emergencyBoostFactorField.getText().trim()));
-            config.setMinQueueForSwitch(Integer.parseInt(minQueueForSwitchField.getText().trim()));
-            config.setLogPhaseLaneMapping(logPhaseLaneMappingCheck.isSelected());
+        // 4. Vehicle type distribution
+        Double probCar = parseDoubleField(probCarField, "P(Car)", config.getProbCar(), errors);
+        Double probBus = parseDoubleField(probBusField, "P(Bus)", config.getProbBus(), errors);
+        Double probTruck = parseDoubleField(probTruckField, "P(Truck)", config.getProbTruck(), errors);
+        Double probTaxi = parseDoubleField(probTaxiField, "P(Taxi)", config.getProbTaxi(), errors);
+        Double probEmergency = parseDoubleField(probEmergencyField, "P(Emergency)", config.getProbEmergency(), errors);
 
-            // 6. Logging / Debug
-            config.setLogTrafficLightDecisions(logTrafficLightDecisionsCheck.isSelected());
-            config.setLogTlsStatesPerTick(logTlsStatesPerTickCheck.isSelected());
-            config.setLogVehicleCountPerTick(logVehicleCountPerTickCheck.isSelected());
-            config.setLogVehicleDetails(logVehicleDetailsCheck.isSelected());
+        // 5. Traffic light control
+        Integer userLockTicks = parseIntField(userLockTicksField, "User lock ticks", config.getUserLockTicks(), errors);
+        String tlStrategy = tlStrategyField.getText().trim();
+        Integer minGreen = parseIntField(minGreenField, "Min green (ticks)", config.getMinGreenTicks(), errors);
+        Integer maxGreen = parseIntField(maxGreenField, "Max green (ticks)", config.getMaxGreenTicks(), errors);
+        Double randomTlProb = parseDoubleField(randomTlProbField, "Random switch p", config.getRandomTlSwitchProbability(), errors);
+        Integer maxRed = parseIntField(maxRedTicksField, "Max red (ticks)", config.getMaxRedTicks(), errors);
+        Integer hysteresis = parseIntField(hysteresisField, "Hysteresis", config.getHysteresis(), errors);
+        Double queueSpeedThreshold = parseDoubleField(queueSpeedThresholdField, "Queue speed threshold (m/s)", config.getQueueSpeedThreshold(), errors);
+        Double maxQueueDistance = parseDoubleField(maxQueueDistanceField, "Max queue distance (m)", config.getMaxQueueDistance(), errors);
+        Double emergencyBoostFactor = parseDoubleField(emergencyBoostFactorField, "Emergency boost factor", config.getEmergencyBoostFactor(), errors);
+        Integer minQueueForSwitch = parseIntField(minQueueForSwitchField, "Min queue for switch", config.getMinQueueForSwitch(), errors);
 
-            return true;
-        } catch (NumberFormatException ex) {
+        if (!errors.isEmpty()) {
+            showValidationErrors(errors);
             return false;
         }
+
+        config.setStepLengthSeconds(stepLength);
+        config.adjustTickSleepMillisFixed(tickSleep);
+        config.setMaxSimulationTime(maxSimTime);
+        config.setInitialRandomVehicles(initialVehicles);
+
+        config.setLiveSpawnPerTick(liveSpawnPerTick);
+        config.setLiveSpawnStartTime(liveSpawnStart);
+        config.setLiveSpawnEndTime(liveSpawnEnd);
+        config.setLiveSpawnEveryTicks(liveSpawnEveryTicks);
+        config.setMaxLiveVehicles(maxLiveVehicles);
+
+        config.setProbCar(probCar);
+        config.setProbBus(probBus);
+        config.setProbTruck(probTruck);
+        config.setProbTaxi(probTaxi);
+        config.setProbEmergency(probEmergency);
+
+        config.setUserLockTicks(userLockTicks);
+        config.setTlStrategy(tlStrategy);
+        config.setMinGreenTicks(minGreen);
+        config.setMaxGreenTicks(maxGreen);
+        config.setRandomTlSwitchProbability(randomTlProb);
+        config.setMaxRedTicks(maxRed);
+        config.setHysteresis(hysteresis);
+        config.setQueueSpeedThreshold(queueSpeedThreshold);
+        config.setMaxQueueDistance(maxQueueDistance);
+        config.setEmergencyPriorityEnabled(emergencyPriorityEnabledCheck.isSelected());
+        config.setEmergencyBoostFactor(emergencyBoostFactor);
+        config.setMinQueueForSwitch(minQueueForSwitch);
+        config.setLogPhaseLaneMapping(logPhaseLaneMappingCheck.isSelected());
+
+        // 6. Logging / Debug
+        config.setLogTrafficLightDecisions(logTrafficLightDecisionsCheck.isSelected());
+        config.setLogTlsStatesPerTick(logTlsStatesPerTickCheck.isSelected());
+        config.setLogVehicleCountPerTick(logVehicleCountPerTickCheck.isSelected());
+        config.setLogVehicleDetails(logVehicleDetailsCheck.isSelected());
+        config.setLogLiveSpawning(logLiveSpawningCheck.isSelected());
+        config.setLogConfigChanges(logConfigChangesCheck.isSelected());
+
+        if (config.isLogConfigChanges()) {
+            SimulationGUI gui = SimulationGUI.getGUI();
+            if (gui != null) {
+                gui.addLog("✅ Settings updated from Simulation Settings.");
+            }
+        }
+
+        return true;
+    }
+
+    private Integer parseIntField(TextField field, String label, int fallback, List<String> errors) {
+        String text = field.getText().trim();
+        if (text.isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException ex) {
+            errors.add(label + " must be an integer.");
+            return null;
+        }
+    }
+
+    private Double parseDoubleField(TextField field, String label, double fallback, List<String> errors) {
+        String text = field.getText().trim();
+        if (text.isEmpty()) {
+            return fallback;
+        }
+        text = text.replace(',', '.');
+        try {
+            return Double.parseDouble(text);
+        } catch (NumberFormatException ex) {
+            errors.add(label + " must be a number.");
+            return null;
+        }
+    }
+
+    private void showValidationErrors(List<String> errors) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.initOwner(getOwner());
+        alert.setTitle("Invalid settings");
+        alert.setHeaderText("Please fix the highlighted values");
+        alert.setContentText(String.join("\n", errors));
+        alert.showAndWait();
     }
 }

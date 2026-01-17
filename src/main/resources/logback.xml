@@ -27,8 +27,9 @@
     <appender-ref ref="CONSOLE"/>
   </root>
 
-  <!-- Reduce default verbosity for sim.* to INFO to avoid heavy per-tick logging on large maps -->
+  <!-- Emit sim.* debug logs so GUI log flags can surface detail when enabled -->
   <logger name="sim" level="INFO"/>
+  <!--  change to <logger name="sim" level="DEBUG"/>  for more logs-->
   <!-- Enable detailed per-tick performance tracing in SimulationController -->
   <logger name="sim.core.SimulationController" level="DEBUG"/>
 </configuration>

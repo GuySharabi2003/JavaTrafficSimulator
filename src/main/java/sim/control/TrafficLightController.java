@@ -250,6 +250,10 @@ public class TrafficLightController implements InterfaceTrafficLightController {
             phaseToLanes.put(p, greenLanes);
         }
 
+        if (config.isLogPhaseLaneMapping()) {
+            log.debug("TLS {} phase-lane mapping: {}", tlsId, phaseToLanes);
+        }
+
         return phaseToLanes;
     }
 

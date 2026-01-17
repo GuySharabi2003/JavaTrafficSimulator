@@ -227,7 +227,9 @@ public class Main {
                     typeId,
                     null
             );
-            log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
+            if (config.isLogLiveSpawning()) {
+                log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
+            }
         }
     }
 

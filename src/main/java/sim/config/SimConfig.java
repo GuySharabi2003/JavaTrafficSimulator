@@ -77,6 +77,8 @@ public class SimConfig {
     private boolean logTlsStatesPerTick = false;
     private boolean logVehicleCountPerTick = false;
     private boolean logVehicleDetails = false;
+    private boolean logLiveSpawning = false;
+    private boolean logConfigChanges = false;
 
     // --- 7. Dashboard emissions aggregation ---
     // How often to refresh aggregated emissions (in ticks); higher = less overhead
@@ -387,6 +389,12 @@ public class SimConfig {
 
     public boolean isLogVehicleDetails() { return logVehicleDetails; }
     public void setLogVehicleDetails(boolean v) { this.logVehicleDetails = v; }
+
+    public boolean isLogLiveSpawning() { return logLiveSpawning; }
+    public void setLogLiveSpawning(boolean v) { this.logLiveSpawning = v; }
+
+    public boolean isLogConfigChanges() { return logConfigChanges; }
+    public void setLogConfigChanges(boolean v) { this.logConfigChanges = v; }
 
     public int getEmissionUpdatePeriodTicks() { return Math.max(1, emissionUpdatePeriodTicks); }
     public void setEmissionUpdatePeriodTicks(int v) { this.emissionUpdatePeriodTicks = Math.max(1, v); }
