@@ -201,7 +201,7 @@ public class StatisticsManager {
         double currentTime = getCurrentTime();
         List<SimVehicle> currentVehicles = vehicleManager.getVehiclesCached();
         // Speed up membership checks by using a set of current vehicle IDs
-        java.util.Set<String> currentIds = new java.util.HashSet<>();
+        java.util.Set<String> currentIds = new java.util.HashSet<>(Math.max(16, currentVehicles.size() * 2));
         for (SimVehicle v : currentVehicles) currentIds.add(v.getId());
         
         // Track new vehicles by recording their start time
@@ -213,20 +213,15 @@ public class StatisticsManager {
         }
 
         
-        // Check for vehicles no longer in simulation
-        List<String> departedVehicles = new ArrayList<>();
-        for (String vehicleId : vehicleDepartureTimes.keySet()) {
-            // Fast membership check via set
-            if (!currentIds.contains(vehicleId)) {
-                departedVehicles.add(vehicleId);
+        // Check for vehicles no longer in simulation and remove in one pass
+        java.util.Iterator<Map.Entry<String, Double>> it = vehicleDepartureTimes.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, Double> entry = it.next();
+            if (!currentIds.contains(entry.getKey())) {
+                double travelTime = currentTime - entry.getValue();
+                completedRouteTravelTimes.push(travelTime);
+                it.remove();
             }
-        }
-        
-        // Calculate travel times for departed vehicles
-        for (String vehicleId : departedVehicles) {
-            double departureTime = vehicleDepartureTimes.remove(vehicleId); // remove from departure times map and get departure time
-            double travelTime = currentTime - departureTime; // calculate travel time
-            completedRouteTravelTimes.push(travelTime); // add travel time to completed list
         }
     }
     
