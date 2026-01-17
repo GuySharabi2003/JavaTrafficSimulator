@@ -9,6 +9,7 @@ import java.util.List;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -50,7 +51,7 @@ public class SimConfigDialog extends Stage {
 
     // --- 5. Traffic light control ---
     private TextField userLockTicksField;
-    private TextField tlStrategyField;
+    private ComboBox<String> tlStrategyCombo;
     private TextField minGreenField;
     private TextField maxGreenField;
     private TextField randomTlProbField;
@@ -70,6 +71,15 @@ public class SimConfigDialog extends Stage {
     private CheckBox logVehicleDetailsCheck;
     private CheckBox logLiveSpawningCheck;
     private CheckBox logConfigChangesCheck;
+
+    // --- 7. Performance / caching ---
+    private CheckBox cacheVehicleStaticPropsCheck;
+    private TextField nextTlsInfoUpdatePeriodField;
+    private TextField vehicleColorUpdatePeriodField;
+
+    // --- 8. Emissions aggregation ---
+    private TextField emissionUpdatePeriodField;
+    private CheckBox aggregateEmissionsByVehiclesCheck;
 
     /**
      * Creates a new simulation configuration dialog.
@@ -164,9 +174,12 @@ public class SimConfigDialog extends Stage {
         userLockTicksField = new TextField(String.valueOf(config.getUserLockTicks()));
         grid.add(userLockTicksField, 1, row++);
 
-        grid.add(new Label("Strategy:"), 0, row);
-        tlStrategyField = new TextField(config.getTlStrategy());
-        grid.add(tlStrategyField, 1, row++);
+    grid.add(new Label("Strategy:"), 0, row);
+    tlStrategyCombo = new ComboBox<>();
+    tlStrategyCombo.getItems().addAll("adaptive", "roundRobin", "random", "off");
+    tlStrategyCombo.setValue(config.getTlStrategy());
+    tlStrategyCombo.setMaxWidth(Double.MAX_VALUE);
+    grid.add(tlStrategyCombo, 1, row++);
 
         grid.add(new Label("Min green (ticks):"), 0, row);
         minGreenField = new TextField(String.valueOf(config.getMinGreenTicks()));
@@ -238,6 +251,32 @@ public class SimConfigDialog extends Stage {
     logConfigChangesCheck = new CheckBox("Log settings changes");
     logConfigChangesCheck.setSelected(config.isLogConfigChanges());
     grid.add(logConfigChangesCheck, 0, row++, 2, 1);
+
+    // --- 7. Performance / caching ---
+    grid.add(sectionLabel("Performance / Caching"), 0, row++, 2, 1);
+
+    cacheVehicleStaticPropsCheck = new CheckBox("Cache vehicle static properties");
+    cacheVehicleStaticPropsCheck.setSelected(config.isCacheVehicleStaticProps());
+    grid.add(cacheVehicleStaticPropsCheck, 0, row++, 2, 1);
+
+    grid.add(new Label("Next TLS update period (ticks):"), 0, row);
+    nextTlsInfoUpdatePeriodField = new TextField(String.valueOf(config.getNextTlsInfoUpdatePeriod()));
+    grid.add(nextTlsInfoUpdatePeriodField, 1, row++);
+
+    grid.add(new Label("Vehicle color update period (ticks):"), 0, row);
+    vehicleColorUpdatePeriodField = new TextField(String.valueOf(config.getVehicleColorUpdatePeriod()));
+    grid.add(vehicleColorUpdatePeriodField, 1, row++);
+
+    // --- 8. Emissions aggregation ---
+    grid.add(sectionLabel("Emissions aggregation"), 0, row++, 2, 1);
+
+    grid.add(new Label("Emissions update period (ticks):"), 0, row);
+    emissionUpdatePeriodField = new TextField(String.valueOf(config.getEmissionUpdatePeriodTicks()));
+    grid.add(emissionUpdatePeriodField, 1, row++);
+
+    aggregateEmissionsByVehiclesCheck = new CheckBox("Aggregate emissions by vehicles");
+    aggregateEmissionsByVehiclesCheck.setSelected(config.isAggregateEmissionsByVehicles());
+    grid.add(aggregateEmissionsByVehiclesCheck, 0, row++, 2, 1);
 
         // Buttons
         Button okBtn = new Button("OK");
@@ -323,7 +362,9 @@ public class SimConfigDialog extends Stage {
 
         // 5. Traffic light control
         Integer userLockTicks = parseIntField(userLockTicksField, "User lock ticks", config.getUserLockTicks(), errors);
-        String tlStrategy = tlStrategyField.getText().trim();
+    String tlStrategy = tlStrategyCombo.getValue() != null
+        ? tlStrategyCombo.getValue().trim()
+        : config.getTlStrategy();
         Integer minGreen = parseIntField(minGreenField, "Min green (ticks)", config.getMinGreenTicks(), errors);
         Integer maxGreen = parseIntField(maxGreenField, "Max green (ticks)", config.getMaxGreenTicks(), errors);
         Double randomTlProb = parseDoubleField(randomTlProbField, "Random switch p", config.getRandomTlSwitchProbability(), errors);
@@ -333,6 +374,10 @@ public class SimConfigDialog extends Stage {
         Double maxQueueDistance = parseDoubleField(maxQueueDistanceField, "Max queue distance (m)", config.getMaxQueueDistance(), errors);
         Double emergencyBoostFactor = parseDoubleField(emergencyBoostFactorField, "Emergency boost factor", config.getEmergencyBoostFactor(), errors);
         Integer minQueueForSwitch = parseIntField(minQueueForSwitchField, "Min queue for switch", config.getMinQueueForSwitch(), errors);
+
+    Integer nextTlsInfoPeriod = parseIntField(nextTlsInfoUpdatePeriodField, "Next TLS update period", config.getNextTlsInfoUpdatePeriod(), errors);
+    Integer vehicleColorPeriod = parseIntField(vehicleColorUpdatePeriodField, "Vehicle color update period", config.getVehicleColorUpdatePeriod(), errors);
+    Integer emissionUpdatePeriod = parseIntField(emissionUpdatePeriodField, "Emissions update period", config.getEmissionUpdatePeriodTicks(), errors);
 
         if (!errors.isEmpty()) {
             showValidationErrors(errors);
@@ -377,6 +422,12 @@ public class SimConfigDialog extends Stage {
         config.setLogVehicleDetails(logVehicleDetailsCheck.isSelected());
         config.setLogLiveSpawning(logLiveSpawningCheck.isSelected());
         config.setLogConfigChanges(logConfigChangesCheck.isSelected());
+
+    config.setCacheVehicleStaticProps(cacheVehicleStaticPropsCheck.isSelected());
+    config.setNextTlsInfoUpdatePeriod(nextTlsInfoPeriod);
+    config.setVehicleColorUpdatePeriod(vehicleColorPeriod);
+    config.setEmissionUpdatePeriodTicks(emissionUpdatePeriod);
+    config.setAggregateEmissionsByVehicles(aggregateEmissionsByVehiclesCheck.isSelected());
 
         if (config.isLogConfigChanges()) {
             SimulationGUI gui = SimulationGUI.getGUI();
