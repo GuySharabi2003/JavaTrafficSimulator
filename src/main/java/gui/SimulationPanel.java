@@ -154,6 +154,8 @@ public class SimulationPanel {
     private final Label hudLabel;
     private final StackPane loadingOverlay;
     private final Label loadingLabel;
+    private Button zoomInButton;
+    private Button zoomOutButton;
     private static final int XML_BUFFER_SIZE = 1024 * 1024;
 
     // Network shapes loaded from SUMO .net.xml
@@ -164,9 +166,9 @@ public class SimulationPanel {
     private double netMaxY = Double.NEGATIVE_INFINITY;
 
     // Zoom + panning + rotation
-    private double zoomFactor = 4.0;
-    private static final double MIN_ZOOM = 3.0;
-    private static final double MAX_ZOOM = 70.0;
+    private double zoomFactor = 6.0;
+    private static final double MIN_ZOOM = 3.5;
+    private static final double MAX_ZOOM = 60.0;
     private double panX = 0;
     private double panY = 0;
     private double cameraRotation = 0.0; 
@@ -313,10 +315,10 @@ public class SimulationPanel {
         canvasContainer.getChildren().add(hudLabel);
 
         // Zoom buttons
-        Button zoomIn = new Button("＋");
-        Button zoomOut = new Button("−");
-        zoomIn.getStyleClass().add("zoom_button");
-        zoomOut.getStyleClass().add("zoom_button");
+        zoomInButton = new Button("＋");
+        zoomOutButton = new Button("−");
+        zoomInButton.getStyleClass().add("zoom_button");
+        zoomOutButton.getStyleClass().add("zoom_button");
 
         // Rotation buttons (90°)
         Button rotateLeft = new Button("↶");
@@ -324,7 +326,7 @@ public class SimulationPanel {
         rotateLeft.getStyleClass().add("zoom_button");
         rotateRight.getStyleClass().add("zoom_button");
 
-        VBox zoomBox = new VBox(5, zoomIn, zoomOut, rotateLeft, rotateRight);
+        VBox zoomBox = new VBox(5, zoomInButton, zoomOutButton, rotateLeft, rotateRight);
         zoomBox.setAlignment(Pos.TOP_RIGHT);
         StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
@@ -342,10 +344,12 @@ public class SimulationPanel {
         StackPane.setAlignment(loadingOverlay, Pos.CENTER);
         canvasContainer.getChildren().add(loadingOverlay);
 
-        zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
-        zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
+        zoomInButton.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
+        zoomOutButton.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
         rotateLeft.setOnAction(e -> rotateCameraLeft());
         rotateRight.setOnAction(e -> rotateCameraRight());
+
+        updateZoomButtonState();
 
         // Mouse wheel zoom
         canvas.addEventFilter(ScrollEvent.SCROLL, ev -> {
@@ -1577,6 +1581,8 @@ public class SimulationPanel {
         panY += dy;
         clampPanToMap();
 
+        updateZoomButtonState();
+
         drawNetworkOnce();
         redraw(null);
         updateEdgeHighlightOverlay();
@@ -1632,6 +1638,13 @@ public class SimulationPanel {
      */
     public double getCameraRotation() {
         return cameraRotation;
+    }
+
+    private void updateZoomButtonState() {
+        if (zoomInButton == null || zoomOutButton == null) return;
+        double z = getZoomFactor();
+        zoomInButton.setDisable(z >= MAX_ZOOM);
+        zoomOutButton.setDisable(z <= MIN_ZOOM);
     }
 
     public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
