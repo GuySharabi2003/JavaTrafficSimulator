@@ -363,9 +363,9 @@ public class SimulationController {
                             lastEmissionUpdateTick = currentTick;
                         }
 
-            double avgTravelTime = statisticsManager.getAvgTravelTime();
-            double maxTravelTime = statisticsManager.getMaxTravelTime();
-            double minTravelTime = statisticsManager.getMinTravelTime();
+                        double avgTravelTime = statisticsManager.getAvgTravelTime();
+                        double maxTravelTime = statisticsManager.getMaxTravelTime();
+                        double minTravelTime = statisticsManager.getMinTravelTime();
 
                         latestStats = new StatsSnapshot(
                                 currentTick,
@@ -379,10 +379,10 @@ public class SimulationController {
                                 fastestMap,
                                 co2,
                                 noise,
-                lastTravelTime,
-                avgTravelTime,
-                maxTravelTime,
-                minTravelTime
+                                lastTravelTime,
+                                avgTravelTime,
+                                maxTravelTime,
+                                minTravelTime
                         );
                         lastDashboardUpdateTick = currentTick;
                     }
