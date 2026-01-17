@@ -3,6 +3,9 @@ package gui;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.VehicleManager;
@@ -14,6 +17,8 @@ import sim.model.SimVehicle;
  * SimulationController and the VehicleManager. 
  */
 public class DefaultSimulationViewModel implements SimulationViewModel {
+
+    private static final Logger log = LoggerFactory.getLogger(DefaultSimulationViewModel.class);
 
     private final SimulationController controller;
     private final VehicleManager vehicleManager;
@@ -52,7 +57,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         try {
             return vehicleManager.getVehiclesCached();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.warn("Failed to fetch cached vehicles", e);
             return new ArrayList<>();
         }
     }
@@ -255,32 +260,58 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         }
     }
 
+    /**
+     * Registers a listener for simulation state changes.
+     *
+     * @param listener callback to invoke when state changes
+     */
     @Override
     public void addStateListener(Runnable listener) {
         stateListeners.add(listener);
     }
 
+    /**
+     * Removes a previously registered state listener.
+     *
+     * @param listener listener to remove
+     */
     @Override
     public void removeStateListener(Runnable listener) {
         stateListeners.remove(listener);
     }
 
+    /**
+     * Notifies all registered state listeners.
+     */
     private void notifyStateChange() {
         for (Runnable listener : stateListeners) {
             listener.run();
         }
     }
 
+    /**
+     * Registers a listener for speed changes.
+     *
+     * @param listener callback to invoke when speed changes
+     */
     @Override
     public void addSpeedChangeListener(Runnable listener) {
         speedChangeListeners.add(listener);
     }
 
+    /**
+     * Removes a previously registered speed listener.
+     *
+     * @param listener listener to remove
+     */
     @Override
     public void removeSpeedChangeListener(Runnable listener) {
         speedChangeListeners.remove(listener);
     }
 
+    /**
+     * Notifies all registered speed listeners.
+     */
     private void notifySpeedChange() {
         for (Runnable listener : speedChangeListeners) {
             listener.run();

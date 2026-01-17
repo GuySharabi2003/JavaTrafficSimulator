@@ -37,6 +37,9 @@ public class DashboardBottomPanel {
         build();
     }
 
+    /**
+     * Builds the dashboard bottom panel UI and initializes charts.
+     */
     private void build() {
         // Set styles and padding for the root HBox
         root.getStyleClass().add("dashboard-background");
@@ -247,6 +250,13 @@ public class DashboardBottomPanel {
         applyColorsToPieChart();
     }
  
+    /**
+     * Appends a new emissions data point and keeps the chart window bounded.
+     *
+     * @param time simulation time in seconds
+     * @param co2EmissionValue CO2 emission value
+     * @param noiseEmissionValue noise emission value
+     */
     public void updateEmissionsChart(double time, double co2EmissionValue, double noiseEmissionValue) {
         
         co2EmissionsSeries.getData().add(new XYChart.Data<>(time, co2EmissionValue)); // Add new emission data point

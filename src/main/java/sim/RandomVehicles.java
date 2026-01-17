@@ -59,7 +59,12 @@ public class RandomVehicles {
         "passenger", "private", "taxi", "bus", "truck", "emergency"
     ));
 
-    // Load all route ids from <baseDir>/routes.rou.xml
+    /**
+     * Loads all route IDs from the selected routes.rou.xml file and caches them.
+     * Also validates compatibility with the selected net when available.
+     *
+     * @param cfg active simulation configuration
+     */
     private static synchronized void loadRouteIds(sim.config.SimConfig cfg) {
         if (!routeIds.isEmpty()) {
             return;
@@ -115,6 +120,11 @@ public class RandomVehicles {
         }
     }
 
+    /**
+     * Loads vehicle type attributes (including color/vClass) into a cache.
+     *
+     * @param cfg active simulation configuration
+     */
     private static synchronized void loadVehicleTypeAttributes(sim.config.SimConfig cfg) {
         if (!vehicleTypeAttributes.isEmpty()) return;
         try {
@@ -142,7 +152,11 @@ public class RandomVehicles {
         }
     }
     
-    // Build edgeAllowedClasses map from the active net's lanes
+    /**
+     * Loads lane permission data and builds edge-to-allowed-class mapping.
+     *
+     * @param cfg active simulation configuration
+     */
     private static synchronized void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
         if (!edgeAllowedClasses.isEmpty()) return;
         try {
@@ -163,6 +177,12 @@ public class RandomVehicles {
         loadRouteIds(cfg);
     }
 
+    /**
+     * Resolves SUMO vClass for a given vehicle type ID.
+     *
+     * @param typeId vehicle type ID
+     * @return vClass value or "passenger" as fallback
+     */
     private static String getVClassForType(String typeId) {
         Map<String, String> attrs = vehicleTypeAttributes.get(typeId);
         if (attrs != null) {
@@ -173,6 +193,13 @@ public class RandomVehicles {
         return "passenger";
     }
 
+    /**
+     * Checks whether a route is compatible with a given vClass.
+     *
+     * @param routeId route ID
+     * @param vClass vehicle class
+     * @return true if all edges allow the class
+     */
     private static boolean isRouteCompatibleForVClass(String routeId, String vClass) {
         String edgesAttr = routeIdToEdges.get(routeId);
         if (edgesAttr == null || edgesAttr.isEmpty()) return false;
@@ -190,9 +217,14 @@ public class RandomVehicles {
         return true;
     }
 
-    // Build final routes file
-    // - If baseRoutesCompatible: append vehicles to existing routes.rou.xml
-    // - Otherwise: write standalone file containing generated <route> entries and vehicles
+    /**
+     * Writes the final routes file with generated routes and vehicles.
+     * If base routes are compatible, vehicles are appended to routes.rou.xml.
+     *
+    * @param rRoutes generated {@code <route>} entries (may be empty)
+    * @param rVehicles generated {@code <vehicle>} entries
+     * @param cfg active simulation configuration
+     */
     public static void wrapFinalFile(String rRoutes, String rVehicles, sim.config.SimConfig cfg) {
         try {
             String baseDir = getBaseDirFromConfig(cfg);
@@ -232,6 +264,12 @@ public class RandomVehicles {
 
     }
 
+    /**
+     * Resolves the base directory from the configured .sumocfg path.
+     *
+     * @param cfg active simulation configuration
+     * @return base directory path
+     */
     private static String getBaseDirFromConfig(sim.config.SimConfig cfg) {
         // Basisverzeichnis aus cfg.getSumoConfigFile() ableiten
         String sumoConfigPath = (cfg != null) ? cfg.getSumoConfigFile() : null;
@@ -242,12 +280,21 @@ public class RandomVehicles {
         return (idx > 0) ? sumoConfigPath.substring(0, idx) : "SumoConfig";
     }
 
-    // Generate a random number of vehicles (10–30)
+    /**
+     * Generates a random number of vehicles (10–30) for the given config.
+     *
+     * @param config active simulation configuration
+     */
     public static void randomVehicles(sim.config.SimConfig config) {
         randomVehicles(-1, config);
     }
 
-    // Generate a fixed or random number of vehicles
+    /**
+     * Generates a fixed or random number of vehicles and writes routes.rou.gen.xml.
+     *
+     * @param vehicleCount number of vehicles to create (-1 = random)
+     * @param config active simulation configuration
+     */
     public static void randomVehicles(int vehicleCount, sim.config.SimConfig config) {
         long initStartNanos = System.nanoTime();
         if (vehicleCount == -1) {
@@ -416,6 +463,11 @@ public class RandomVehicles {
         RandomVehicles.vehicleCount);
     }
 
+    /**
+     * Loads and caches edge IDs from the selected net file.
+     *
+     * @param cfg active simulation configuration
+     */
     private static void ensureNetEdgesLoaded(sim.config.SimConfig cfg) {
         if (netEdgeIds != null) return;
         try {
@@ -453,6 +505,16 @@ public class RandomVehicles {
         vehicleManager.addLiveVehicle(vehId, initialRouteId, typeId, depart);
     }
 
+    /**
+     * Spawns a live vehicle and assigns a dynamic route between two edges.
+     *
+     * @param controller simulation controller
+     * @param fromEdge start edge
+     * @param toEdge destination edge
+     * @param index unique index for IDs
+     * @param typeId vehicle type ID
+     * @param color optional color override
+     */
     public static void spawnLiveVehicleWithRouting(SimulationController controller,
                                                String fromEdge,
                                                String toEdge,
@@ -562,6 +624,14 @@ public class RandomVehicles {
         }
     }
 
+    /**
+     * Picks a compatible route ID from an array using vClass filtering.
+     *
+     * @param routeIdArray list of route IDs
+     * @param vClass vehicle class
+     * @param rnd random source
+     * @return compatible route ID or a fallback
+     */
     private static String pickCompatibleRouteId(String[] routeIdArray,
                                                 String vClass,
                                                 ThreadLocalRandom rnd) {
@@ -593,7 +663,13 @@ public class RandomVehicles {
         return "emergency";
     }
 
-    // ---- Route generation from net.xml ----
+    /**
+     * Generates random routes from the net.xml connectivity graph.
+     *
+     * @param cfg active simulation configuration
+     * @param desiredCount number of routes to create
+     * @throws Exception if config or net parsing fails
+     */
     private static void generateRoutesFromNet(sim.config.SimConfig cfg, int desiredCount) throws Exception {
         // Resolve net.xml from selected .sumocfg
         String cfgPath = cfg != null ? cfg.getSumoConfigFile() : null;

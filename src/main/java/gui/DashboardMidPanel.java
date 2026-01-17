@@ -57,6 +57,9 @@ public class DashboardMidPanel {
         this.root = new HBox(10);
         build(); }
 
+    /**
+     * Builds the middle dashboard UI and initializes charts.
+     */
     private void build() {
         // Set styles and padding for the root HBox
         root.getStyleClass().add("dashboard-background");

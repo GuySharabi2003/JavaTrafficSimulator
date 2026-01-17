@@ -15,6 +15,9 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import java.io.File;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import sim.Main;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
@@ -26,6 +29,7 @@ import sim.model.SimVehicle;
  * and manages shared GUI components like logs and status. 
  */
 public class SimulationGUI extends Application {
+    private static final Logger log = LoggerFactory.getLogger(SimulationGUI.class);
     private static SimulationGUI gui;
 
     // Instance-owned controller/config like before (selection box flow)
@@ -52,6 +56,11 @@ public class SimulationGUI extends Application {
     private final java.util.Map<String, javafx.scene.paint.Color> laneIdToFxColor = new java.util.HashMap<>();
     private volatile boolean mapLoaded = false;
     private volatile boolean tlsInitialized = false;
+    /**
+     * Initializes the GUI, loads configuration, and starts the simulation bootstrap.
+     *
+     * @param stage primary JavaFX stage
+     */
     @Override
     public void start(Stage stage) {
         gui = this;
@@ -118,7 +127,7 @@ public class SimulationGUI extends Application {
                     config
                 );
             } catch (Throwable t) {
-                t.printStackTrace();
+                log.error("Failed to initialize simulation controller", t);
                 Platform.exit();
                 System.exit(1);
                 return;
@@ -186,7 +195,7 @@ public class SimulationGUI extends Application {
                 Platform.runLater(() -> addLog("Preparing vehicles …"));
                 sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
             } catch (Throwable t) {
-                t.printStackTrace();
+                log.error("Failed to prepare vehicles", t);
             }
 
             try {
@@ -215,7 +224,7 @@ public class SimulationGUI extends Application {
                     addLog("Vehicles ready. Simulation can start.");
                 });
             } catch (Throwable t) {
-                t.printStackTrace();
+                log.error("Failed to start SUMO", t);
                 Platform.runLater(() -> {
                     addLog("SUMO could not be started.");
                     Platform.exit();
@@ -228,12 +237,22 @@ public class SimulationGUI extends Application {
     }
 
 
-    // Allow other GUI components to register UI elements
+    /**
+     * Registers log UI components so log messages can be appended to the panel.
+     *
+     * @param logInfo VBox that contains log entries
+     * @param logScroll scroll container for the log panel
+     */
     public void initLogComponents(VBox logInfo, ScrollPane logScroll) {
         this.logInfo = logInfo;
         this.logScroll = logScroll;
     }
 
+    /**
+     * Registers the status label used to reflect simulation state.
+     *
+     * @param statusValueLabel label instance to update
+     */
     public void initStatusLabel(Label statusValueLabel) {
         this.statusValueLabel = statusValueLabel;
     }
@@ -243,7 +262,9 @@ public class SimulationGUI extends Application {
     public static SimulationController getController() { return gui != null ? gui.controller : null; }
     public static SimConfig getConfig() { return gui != null ? gui.config : null; }
 
-    // Start simulation loop in background thread
+    /**
+     * Starts the simulation loop in a background thread if not already running.
+     */
     public void startSimulationLoop() {
     SimulationController controller = this.controller;
         if (controller == null) return;
@@ -252,7 +273,7 @@ public class SimulationGUI extends Application {
             try {
                 Main.runSimulationLoop(controller);
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Simulation loop failed", e);
             }
         });
         simulationThread.setDaemon(true);
@@ -355,11 +376,17 @@ public class SimulationGUI extends Application {
         }
     }
 
+    /**
+     * Notifies the GUI that the map finished loading and initializes TLS visuals.
+     */
     void notifyMapLoaded() {
         mapLoaded = true;
         maybeInitTrafficLightVisualization();
     }
 
+    /**
+     * Initializes traffic light visualization when map and controller are ready.
+     */
     private void maybeInitTrafficLightVisualization() {
         if (tlsInitialized) {
             return;
@@ -402,6 +429,9 @@ public class SimulationGUI extends Application {
     // Cache last TLS RYG state to enable incremental lane color updates
     private final java.util.Map<String, String> lastTlsState = new java.util.HashMap<>();
 
+    /**
+     * Updates lane colors based on current traffic light phases.
+     */
     void updateLaneSignalColors() {
         if (controller == null || !controller.isRunning()) {
             return;

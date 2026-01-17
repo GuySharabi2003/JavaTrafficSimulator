@@ -1,11 +1,12 @@
 package sim.manager;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Stack;
 
 import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.Lane;
@@ -45,7 +46,7 @@ public class StatisticsManager {
     
     // Track vehicle data to calculate travel time based on distance/speed
     private final Map<String, VehicleStartData> vehicleStartData = new HashMap<>(); // vehicle ID -> start data
-    private final Stack<Double> completedRouteTravelTimes = new Stack<>(); // Stack of travel times for completed routes
+    private final Deque<Double> completedRouteTravelTimes = new ArrayDeque<>(); // LIFO travel times for completed routes
     private final List<Double> allTravelTimes = new ArrayList<>(); // List of all completed travel times
 
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
@@ -59,6 +60,9 @@ public class StatisticsManager {
     private final Map<String, String> edgeIdToNameCache = new HashMap<>();
     private volatile Map<String, String> edgeNameMap = null;
     
+    /**
+     * Loads and caches the edge ID list once to avoid repeated TraCI calls.
+     */
     private void ensureEdgeIdsCached() {
         if (cachedEdgeIds == null) {
             synchronized (this) {
@@ -69,6 +73,10 @@ public class StatisticsManager {
         }
     }
 
+    /**
+     * Lazily loads the edge name map from the configured net if available.
+     * Falls back to an empty map on errors or missing config.
+     */
     private void ensureEdgeNamesLoaded() {
         if (edgeNameMap != null) return;
         if (config == null) {
@@ -82,6 +90,12 @@ public class StatisticsManager {
         }
     }
 
+    /**
+     * Resolves a user-friendly display name for an edge, falling back to the ID.
+     *
+     * @param edgeId edge ID to resolve
+     * @return display name or the original ID if no name exists
+     */
     private String getEdgeDisplayName(String edgeId) {
         if (edgeId == null) return null;
         String cached = edgeIdToNameCache.get(edgeId);
@@ -94,6 +108,11 @@ public class StatisticsManager {
         edgeIdToNameCache.put(edgeId, name);
         return name;
     }
+    /**
+     * Builds a set of currently active vehicle IDs via TraCI.
+     *
+     * @return set of active vehicle IDs (empty on error)
+     */
     private java.util.Set<String> getActiveVehicleIdSet() {
         try {
             StringVector ids = Vehicle.getIDList();
@@ -122,6 +141,12 @@ public class StatisticsManager {
         this(vehicleManager, null);
     }
 
+    /**
+     * Creates a statistics manager with an optional simulation config.
+     *
+     * @param vehicleManager source for per-vehicle data
+     * @param config simulation configuration (may be null)
+     */
     public StatisticsManager(VehicleManager vehicleManager, SimConfig config) {
         this.vehicleManager = vehicleManager;
         this.averageSpeedHistory = new ArrayList<>();
@@ -207,6 +232,11 @@ public class StatisticsManager {
     /**
      * Returns the filtered list of vehicles based on all active filters.
      * @return filtered list of vehicles
+     */
+    /**
+     * Returns vehicles filtered by the currently configured filter state.
+     *
+     * @return filtered vehicle list
      */
     private List<SimVehicle> getFilteredVehicles() {
         List<SimVehicle> allVehicles = vehicleManager.getVehiclesCached();
@@ -323,11 +353,20 @@ public class StatisticsManager {
                     travelTime = distance > 0 ? distance / 0.1 : 0.0;
                 }
                 
-                completedRouteTravelTimes.push(travelTime);
-                allTravelTimes.add(travelTime);
+                recordCompletedTravelTime(travelTime);
                 it.remove();
             }
         }
+    }
+
+    /**
+     * Records a completed travel time into the rolling and historical lists.
+     *
+     * @param travelTime travel time in seconds
+     */
+    private void recordCompletedTravelTime(double travelTime) {
+        completedRouteTravelTimes.addLast(travelTime);
+        allTravelTimes.add(travelTime);
     }
     
     /**
@@ -336,8 +375,8 @@ public class StatisticsManager {
      * 
      * @return list of travel times in seconds
      */
-    public Stack<Double> getCompletedRouteTravelTimes() {
-        return completedRouteTravelTimes;
+    public List<Double> getCompletedRouteTravelTimes() {
+        return List.copyOf(completedRouteTravelTimes);
     }
     
     /**
@@ -346,10 +385,8 @@ public class StatisticsManager {
      * @return travel time in seconds, or -1 if no routes have been completed
      */
     public double getLastCompletedRouteTravelTime() {
-        if (!completedRouteTravelTimes.isEmpty()) {
-            return completedRouteTravelTimes.peek();
-        }
-        return -1.0;
+        Double value = completedRouteTravelTimes.peekLast();
+        return value != null ? value : -1.0;
     }
     
     /**
@@ -359,10 +396,8 @@ public class StatisticsManager {
      * @return travel time in seconds, or -1 if no routes have been completed
      */
     public double popLastCompletedRouteTravelTime() {
-        if (completedRouteTravelTimes.isEmpty()) {
-            return -1.0;
-        }
-        return completedRouteTravelTimes.pop();
+        Double value = completedRouteTravelTimes.pollLast();
+        return value != null ? value : -1.0;
     }
     
 
@@ -442,7 +477,7 @@ public class StatisticsManager {
             throw new IllegalStateException("VehicleManager must be initialized!");
         }
         if (minSpeed <0 || maxSpeed < 0) {
-            throw new IllegalArgumentException("Speeds must be an intetger >= 0");
+            throw new IllegalArgumentException("Speeds must be an integer >= 0");
         }
         if (minSpeed > maxSpeed) {
             throw new IllegalArgumentException("minSpeed must be <= maxSpeed");
@@ -625,7 +660,7 @@ public class StatisticsManager {
     /**
      * Returns a map of the top N lanes by vehicle count in the last simulation step.
      * 
-     * @param N number of the n most crowded lanes to return
+    * @param n number of the n most crowded lanes to return
      * @return map of n most crowded lanes to vehicle counts
      */
     public Map<String, Integer> getTopNLanesByVehicleCount(int n) {
@@ -902,7 +937,12 @@ public class StatisticsManager {
         return totalNoise;
     }
 
-    // Faster alternative using vehicles (fewer TraCI calls than all edges on big maps)
+    /**
+     * Faster CO2 aggregation that sums over active vehicles instead of all edges.
+     *
+     * @param vm vehicle manager providing cached vehicles
+     * @return total CO2 emission in mg/s for active vehicles
+     */
     public double getTotalCO2EmissionByVehicles(VehicleManager vm) {
         double sum = 0.0;
         java.util.Set<String> activeIds = getActiveVehicleIdSet();
@@ -920,6 +960,12 @@ public class StatisticsManager {
         return sum;
     }
 
+    /**
+     * Faster noise aggregation that sums over active vehicles instead of all edges.
+     *
+     * @param vm vehicle manager providing cached vehicles
+     * @return total noise emission for active vehicles
+     */
     public double getTotalNoiseEmissionByVehicles(VehicleManager vm) {
         double sum = 0.0;
         java.util.Set<String> activeIds = getActiveVehicleIdSet();
@@ -940,6 +986,10 @@ public class StatisticsManager {
     /**
      * Aggregated emissions with strategy selection.
      * If aggregateByVehicles=true, sum over vehicles; otherwise sum over all edges.
+     *
+     * @param cfg simulation configuration
+     * @param vm vehicle manager providing cached vehicles
+     * @return total CO2 emission based on configured strategy
      */
     public double getTotalCO2Aggregated(sim.config.SimConfig cfg, VehicleManager vm) {
         if (cfg != null && cfg.isAggregateEmissionsByVehicles()) {
@@ -948,6 +998,14 @@ public class StatisticsManager {
         return getTotalCO2Emission();
     }
 
+    /**
+     * Aggregated noise emissions with strategy selection.
+     * If aggregateByVehicles=true, sum over vehicles; otherwise sum over all edges.
+     *
+     * @param cfg simulation configuration
+     * @param vm vehicle manager providing cached vehicles
+     * @return total noise emission based on configured strategy
+     */
     public double getTotalNoiseAggregated(sim.config.SimConfig cfg, VehicleManager vm) {
         if (cfg != null && cfg.isAggregateEmissionsByVehicles()) {
             return getTotalNoiseEmissionByVehicles(vm);
@@ -1086,6 +1144,12 @@ public class StatisticsManager {
 
     // Statistics Wrapper
 
+    /**
+     * Returns a statistic by name using a small built-in dispatcher.
+     *
+     * @param statisticName name of the statistic (e.g. "average_speed")
+     * @return computed statistic value
+     */
     public double getStatistic(String statisticName) {
         if (statisticName == null || statisticName.isEmpty()) {
             throw new IllegalArgumentException("statisticName must not be null or empty");
@@ -1101,6 +1165,11 @@ public class StatisticsManager {
         };
     }
 
+    /**
+     * Prints a standard set of statistics to stdout.
+     *
+     * @return reserved return value (currently always 0.0)
+     */
     public double printAllStatistics() {
         System.out.println("Current Time: " + getCurrentTime());
         System.out.println("Vehicle Count: " + getVehicleCount());
@@ -1133,7 +1202,7 @@ public class StatisticsManager {
      *         - averageDistance_m: average distance per vehicle in meters
      *         - maxSpeed_ms: maximum speed in m/s
      *         - minSpeed_ms: minimum speed in m/s
-     *         - stoppedVehicles: number of vehicles with speed < 0.1 m/s
+    *         - stoppedVehicles: number of vehicles with speed {@code < 0.1 m/s}
      *         - fastestVehicles: Map of top 5 fastest vehicle IDs with their speeds in km/h
      *         - highestDistanceVehicles: Map of top 5 vehicles by distance with their distances in km
      */

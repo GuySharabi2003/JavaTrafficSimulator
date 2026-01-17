@@ -19,6 +19,11 @@ public class MapSelectionDialog extends Application {
         return selectedConfig;
     }
 
+    /**
+     * Shows a modal dialog for selecting a map and initial vehicle count.
+     *
+     * @param primaryStage JavaFX stage to render the dialog
+     */
     @Override
     public void start(Stage primaryStage) {
         File configDir = new File("SumoConfig");
@@ -66,6 +71,9 @@ public class MapSelectionDialog extends Application {
         primaryStage.setOnCloseRequest(e -> System.exit(0));
     }
 
+    /**
+     * Launches the map selection dialog as a standalone JavaFX application.
+     */
     public static void showAndSelectConfig() {
         Application.launch(MapSelectionDialog.class);
 
