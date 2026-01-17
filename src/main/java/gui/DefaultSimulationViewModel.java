@@ -3,6 +3,9 @@ package gui;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.VehicleManager;
@@ -14,6 +17,8 @@ import sim.model.SimVehicle;
  * SimulationController and the VehicleManager. 
  */
 public class DefaultSimulationViewModel implements SimulationViewModel {
+
+    private static final Logger log = LoggerFactory.getLogger(DefaultSimulationViewModel.class);
 
     private final SimulationController controller;
     private final VehicleManager vehicleManager;
@@ -52,7 +57,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
         try {
             return vehicleManager.getVehiclesCached();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.warn("Failed to fetch cached vehicles", e);
             return new ArrayList<>();
         }
     }

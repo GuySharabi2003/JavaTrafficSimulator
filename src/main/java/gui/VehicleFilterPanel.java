@@ -183,9 +183,9 @@ public class VehicleFilterPanel {
      */
     private void applyFilters() {
         updateFilterStatus();
-        simulationPanel.redraw(getFilteredVehicles());
         List<SimVehicle> allVehicles = viewModel.getVehicles();
         List<SimVehicle> filtered = getFilteredVehicles();
+        simulationPanel.redraw(filtered);
         viewModel.log("Filter applied: " + filtered.size() + " of " + allVehicles.size() + " vehicles shown");
     }
 

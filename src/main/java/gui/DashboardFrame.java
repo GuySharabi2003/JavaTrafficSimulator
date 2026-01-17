@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import csv.CsvExport;
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
@@ -30,12 +33,13 @@ import sim.manager.StatisticsManager;
 
 public class DashboardFrame {
 
+    private static final Logger log = LoggerFactory.getLogger(DashboardFrame.class);
+
 
     private final GridPane root;
     private final DashboardTopPanel topPanel;
     private final DashboardMidPanel midPanel;
     private final DashboardBottomPanel bottomPanel; 
-    private final ControlPanel controlPanel;
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
     private long lastTick = 0; // Tracks last observed tick for stall detection
     private long lastDashboardUiTick = -1;
@@ -56,7 +60,6 @@ public class DashboardFrame {
         this.topPanel = new DashboardTopPanel(viewModel);
         this.midPanel = new DashboardMidPanel(viewModel);
         this.bottomPanel = new DashboardBottomPanel(viewModel);
-        this.controlPanel = controlPanel;
 
         // Root grid
         this.root = new GridPane();
@@ -282,7 +285,7 @@ public class DashboardFrame {
 
                     MarkdownToPdfFop.createPdf(md.toString(), Path.of(file.getAbsolutePath()).toString());
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    log.error("Failed to export dashboard report as PDF", ex);
                 }
             }
         });
@@ -377,7 +380,7 @@ public class DashboardFrame {
                     rows.toArray(arr);
                     new CsvExport().exportToCsv(arr, file.getAbsolutePath());
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    log.error("Failed to export dashboard data as CSV", ex);
                 }
             }
         });
@@ -509,7 +512,7 @@ public class DashboardFrame {
                     // Simple UI-side stall detector: report if tick hasn't advanced for > 1s
                     long stallThresholdNs = 1_000_000_000L; // 1 second
                     if (!reportedStall && (now - lastTickChangeNs) > stallThresholdNs) {
-                        System.out.println("[Dashboard] No tick advance for >1s at UI time=" + (now / 1_000_000) + "ms, lastTick=" + lastTick);
+                        log.warn("No tick advance for >1s at UI time={}ms, lastTick={}", (now / 1_000_000), lastTick);
                         reportedStall = true;
                     }
                 }

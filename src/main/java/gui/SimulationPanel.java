@@ -58,9 +58,9 @@ public class SimulationPanel {
      * @return true, if the edge was found and highlighted, otherwise false
      */
     public boolean highlightEdgeById(String edgeId) {
-        System.out.println("[DEBUG] highlightEdgeById called with edgeOrStreetName=" + edgeId);
+        log.debug("highlightEdgeById called with edgeId={}", edgeId);
         if (edgeId == null) {
-            System.out.println("[DEBUG] edgeOrStreetName is null, clearing selection");
+            log.debug("edgeId is null, clearing selection");
             clearSelectedEdge();
             return false;
         }
@@ -153,7 +153,7 @@ public class SimulationPanel {
             }
             return null;} 
             catch (Exception e) {
-                e.printStackTrace();
+                log.error("Failed to resolve street name for edge {}", edgeId, e);
                 return null;
             }
     }
@@ -381,7 +381,7 @@ public class SimulationPanel {
         canvasContainer.setOnMouseClicked(event -> {
             double mx = event.getX();
             double my = event.getY();
-            System.out.println("CLICK canvas: " + mx + "," + my);
+            log.debug("Canvas click at x={}, y={}", mx, my);
             handleClick(mx, my);
         });
 
@@ -584,7 +584,7 @@ public class SimulationPanel {
             clearPolyShapes();
             drawNetworkOnce();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to load net file: {}", netFilePath, e);
         }
     }
 
@@ -770,12 +770,13 @@ public class SimulationPanel {
             }
         }
 
-        System.out.println("[DEBUG] Bounding Box nach Netz-Parsing: netMinX=" + parsedMinX + ", netMaxX=" + parsedMaxX + ", netMinY=" + parsedMinY + ", netMaxY=" + parsedMaxY);
+        log.debug("Bounding box after net parsing: minX={}, maxX={}, minY={}, maxY={}",
+                parsedMinX, parsedMaxX, parsedMinY, parsedMaxY);
         if (parsedMinX == Double.POSITIVE_INFINITY || parsedMaxX == Double.NEGATIVE_INFINITY || parsedMinY == Double.POSITIVE_INFINITY || parsedMaxY == Double.NEGATIVE_INFINITY) {
-            System.out.println("[ERROR] Netz-Parsing: Bounding Box ist ungültig! Es wurden keine gültigen Koordinaten gefunden.");
+            log.error("Net parsing produced invalid bounding box; no valid coordinates found.");
         }
         if (parsedMinX == parsedMaxX || parsedMinY == parsedMaxY) {
-            System.out.println("[WARN] Netz-Parsing: Bounding Box hat keine Ausdehnung! (min==max)");
+            log.warn("Net parsing bounding box has no extent (min==max)");
         }
 
         return new ParsedNetData(parsedNetPolylines, parsedLaneShapes, parsedLaneBounds,
@@ -1221,7 +1222,7 @@ public class SimulationPanel {
                 drawLength,
                 drawWidth));
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    log.error("Failed to draw vehicle", ex);
                 }
             }
         }
@@ -1330,7 +1331,7 @@ public class SimulationPanel {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to draw network", e);
         }
     }
 
@@ -1579,10 +1580,10 @@ public class SimulationPanel {
                             tlManager.switchToNextPhase(tlsId, currentTick);
                         }
                     } else {
-                        System.out.println("No TLS for lane " + laneId);
+                        log.warn("No TLS for lane {}", laneId);
                     }
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    log.error("Failed to handle TLS click", ex);
                 }
                 return;
             }

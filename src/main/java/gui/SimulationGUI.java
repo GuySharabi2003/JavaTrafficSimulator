@@ -15,6 +15,9 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import java.io.File;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import sim.Main;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
@@ -26,6 +29,7 @@ import sim.model.SimVehicle;
  * and manages shared GUI components like logs and status. 
  */
 public class SimulationGUI extends Application {
+    private static final Logger log = LoggerFactory.getLogger(SimulationGUI.class);
     private static SimulationGUI gui;
 
     // Instance-owned controller/config like before (selection box flow)
@@ -118,7 +122,7 @@ public class SimulationGUI extends Application {
                     config
                 );
             } catch (Throwable t) {
-                t.printStackTrace();
+                log.error("Failed to initialize simulation controller", t);
                 Platform.exit();
                 System.exit(1);
                 return;
@@ -186,7 +190,7 @@ public class SimulationGUI extends Application {
                 Platform.runLater(() -> addLog("Preparing vehicles …"));
                 sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
             } catch (Throwable t) {
-                t.printStackTrace();
+                log.error("Failed to prepare vehicles", t);
             }
 
             try {
@@ -215,7 +219,7 @@ public class SimulationGUI extends Application {
                     addLog("Vehicles ready. Simulation can start.");
                 });
             } catch (Throwable t) {
-                t.printStackTrace();
+                log.error("Failed to start SUMO", t);
                 Platform.runLater(() -> {
                     addLog("SUMO could not be started.");
                     Platform.exit();
@@ -252,7 +256,7 @@ public class SimulationGUI extends Application {
             try {
                 Main.runSimulationLoop(controller);
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Simulation loop failed", e);
             }
         });
         simulationThread.setDaemon(true);

@@ -1,11 +1,12 @@
 package sim.manager;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Stack;
 
 import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.Lane;
@@ -34,7 +35,7 @@ public class StatisticsManager {
     
     // Track vehicle departure times to calculate travel time
     private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
-    private final Stack<Double> completedRouteTravelTimes = new Stack<>(); // Stack of travel times for completed routes
+    private final Deque<Double> completedRouteTravelTimes = new ArrayDeque<>(); // LIFO travel times for completed routes
     private final List<Double> allTravelTimes = new ArrayList<>(); // List of all completed travel times
 
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
@@ -292,10 +293,15 @@ public class StatisticsManager {
             Map.Entry<String, Double> entry = it.next();
             if (!currentIds.contains(entry.getKey())) {
                 double travelTime = currentTime - entry.getValue();
-                completedRouteTravelTimes.push(travelTime);
+                recordCompletedTravelTime(travelTime);
                 it.remove();
             }
         }
+    }
+
+    private void recordCompletedTravelTime(double travelTime) {
+        completedRouteTravelTimes.addLast(travelTime);
+        allTravelTimes.add(travelTime);
     }
     
     /**
@@ -304,8 +310,8 @@ public class StatisticsManager {
      * 
      * @return list of travel times in seconds
      */
-    public Stack<Double> getCompletedRouteTravelTimes() {
-        return completedRouteTravelTimes;
+    public List<Double> getCompletedRouteTravelTimes() {
+        return List.copyOf(completedRouteTravelTimes);
     }
     
     /**
@@ -314,10 +320,8 @@ public class StatisticsManager {
      * @return travel time in seconds, or -1 if no routes have been completed
      */
     public double getLastCompletedRouteTravelTime() {
-        if (!completedRouteTravelTimes.isEmpty()) {
-            return completedRouteTravelTimes.peek();
-        }
-        return -1.0;
+        Double value = completedRouteTravelTimes.peekLast();
+        return value != null ? value : -1.0;
     }
     
     /**
@@ -327,10 +331,8 @@ public class StatisticsManager {
      * @return travel time in seconds, or -1 if no routes have been completed
      */
     public double popLastCompletedRouteTravelTime() {
-        if (completedRouteTravelTimes.isEmpty()) {
-            return -1.0;
-        }
-        return completedRouteTravelTimes.pop();
+        Double value = completedRouteTravelTimes.pollLast();
+        return value != null ? value : -1.0;
     }
     
 
@@ -410,7 +412,7 @@ public class StatisticsManager {
             throw new IllegalStateException("VehicleManager must be initialized!");
         }
         if (minSpeed <0 || maxSpeed < 0) {
-            throw new IllegalArgumentException("Speeds must be an intetger >= 0");
+            throw new IllegalArgumentException("Speeds must be an integer >= 0");
         }
         if (minSpeed > maxSpeed) {
             throw new IllegalArgumentException("minSpeed must be <= maxSpeed");

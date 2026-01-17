@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import csv.CsvExport;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -25,9 +28,10 @@ import pdf.MarkdownToPdfFop;
  */
 
 public class DashboardTopPanel {
+
+    private static final Logger log = LoggerFactory.getLogger(DashboardTopPanel.class);
     
 
-    private final SimulationViewModel viewModel;
     private final HBox root;
     private Label averageSpeedLabel;
     private Label vehicleDensityLabel;
@@ -46,7 +50,6 @@ public class DashboardTopPanel {
      * @param viewModel The view model that handles simulation logic.
      */
     public DashboardTopPanel(SimulationViewModel viewModel) {
-        this.viewModel = viewModel;
         this.root = new HBox(20);
         build(); }
 
@@ -202,7 +205,7 @@ public class DashboardTopPanel {
                     full.toArray(arr);
                     new CsvExport().exportToCsv(arr, file.getAbsolutePath());
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    log.error("Failed to export CSV for {}", title, ex);
                 }
             }
         });
@@ -221,7 +224,7 @@ public class DashboardTopPanel {
                     }
                     new MarkdownToPdfFop().generatePdf(md.toString(), Path.of(file.getAbsolutePath()));
                 } catch (Exception ex) {
-                    ex.printStackTrace();
+                    log.error("Failed to export PDF for {}", title, ex);
                 }
             }
         });
