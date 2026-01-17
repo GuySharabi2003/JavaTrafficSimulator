@@ -12,9 +12,11 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -43,11 +45,17 @@ public class SimConfigDialog extends Stage {
     private TextField maxLiveVehiclesField;
 
     // --- 4. Vehicle type distribution ---
-    private TextField probCarField;
-    private TextField probBusField;
-    private TextField probTruckField;
-    private TextField probTaxiField;
-    private TextField probEmergencyField;
+    private Slider probCarSlider;
+    private Slider probBusSlider;
+    private Slider probTruckSlider;
+    private Slider probTaxiSlider;
+    private Slider probEmergencySlider;
+    private Label probCarValueLabel;
+    private Label probBusValueLabel;
+    private Label probTruckValueLabel;
+    private Label probTaxiValueLabel;
+    private Label probEmergencyValueLabel;
+    private boolean updatingProbSliders = false;
 
     // --- 5. Traffic light control ---
     private TextField userLockTicksField;
@@ -158,24 +166,36 @@ public class SimConfigDialog extends Stage {
         grid.add(sectionLabel("Vehicle type distribution"), 0, row++, 2, 1);
 
         grid.add(new Label("P(Car):"), 0, row);
-        probCarField = new TextField(String.valueOf(config.getProbCar()));
-        grid.add(probCarField, 1, row++);
+    probCarSlider = createProbabilitySlider(config.getProbCar());
+    probCarValueLabel = new Label();
+    grid.add(probabilityRow(probCarSlider, probCarValueLabel), 1, row++);
 
         grid.add(new Label("P(Bus):"), 0, row);
-        probBusField = new TextField(String.valueOf(config.getProbBus()));
-        grid.add(probBusField, 1, row++);
+    probBusSlider = createProbabilitySlider(config.getProbBus());
+    probBusValueLabel = new Label();
+    grid.add(probabilityRow(probBusSlider, probBusValueLabel), 1, row++);
 
         grid.add(new Label("P(Truck):"), 0, row);
-        probTruckField = new TextField(String.valueOf(config.getProbTruck()));
-        grid.add(probTruckField, 1, row++);
+    probTruckSlider = createProbabilitySlider(config.getProbTruck());
+    probTruckValueLabel = new Label();
+    grid.add(probabilityRow(probTruckSlider, probTruckValueLabel), 1, row++);
 
         grid.add(new Label("P(Taxi):"), 0, row);
-        probTaxiField = new TextField(String.valueOf(config.getProbTaxi()));
-        grid.add(probTaxiField, 1, row++);
+    probTaxiSlider = createProbabilitySlider(config.getProbTaxi());
+    probTaxiValueLabel = new Label();
+    grid.add(probabilityRow(probTaxiSlider, probTaxiValueLabel), 1, row++);
 
         grid.add(new Label("P(Emergency):"), 0, row);
-        probEmergencyField = new TextField(String.valueOf(config.getProbEmergency()));
-        grid.add(probEmergencyField, 1, row++);
+    probEmergencySlider = createProbabilitySlider(config.getProbEmergency());
+    probEmergencyValueLabel = new Label();
+    grid.add(probabilityRow(probEmergencySlider, probEmergencyValueLabel), 1, row++);
+
+    attachProbabilityListener(probCarSlider);
+    attachProbabilityListener(probBusSlider);
+    attachProbabilityListener(probTruckSlider);
+    attachProbabilityListener(probTaxiSlider);
+    attachProbabilityListener(probEmergencySlider);
+    normalizeProbabilitySliders(probCarSlider);
 
         // --- 5. Traffic light control ---
         grid.add(sectionLabel("Traffic light control"), 0, row++, 2, 1);
@@ -355,6 +375,89 @@ public class SimConfigDialog extends Stage {
         return l;
     }
 
+    private Slider createProbabilitySlider(double value) {
+        Slider slider = new Slider(0.0, 1.0, clamp01(value));
+        slider.setBlockIncrement(0.01);
+        slider.setMajorTickUnit(0.25);
+        slider.setShowTickMarks(false);
+        slider.setShowTickLabels(false);
+        slider.setMaxWidth(Double.MAX_VALUE);
+        return slider;
+    }
+
+    private HBox probabilityRow(Slider slider, Label valueLabel) {
+        valueLabel.setMinWidth(50);
+        HBox box = new HBox(8, slider, valueLabel);
+        box.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(slider, Priority.ALWAYS);
+        return box;
+    }
+
+    private void attachProbabilityListener(Slider slider) {
+        slider.valueProperty().addListener((obs, oldV, newV) -> normalizeProbabilitySliders(slider));
+    }
+
+    private void normalizeProbabilitySliders(Slider changed) {
+        if (updatingProbSliders) {
+            return;
+        }
+        updatingProbSliders = true;
+        try {
+            List<Slider> sliders = List.of(
+                probCarSlider,
+                probBusSlider,
+                probTruckSlider,
+                probTaxiSlider,
+                probEmergencySlider
+            );
+            double changedValue = clamp01(changed.getValue());
+            changed.setValue(changedValue);
+
+            double remaining = Math.max(0.0, 1.0 - changedValue);
+            double othersSum = 0.0;
+            for (Slider slider : sliders) {
+                if (slider != changed) {
+                    othersSum += slider.getValue();
+                }
+            }
+
+            int othersCount = sliders.size() - 1;
+            if (othersCount > 0) {
+                if (othersSum <= 0.0) {
+                    double even = remaining / othersCount;
+                    for (Slider slider : sliders) {
+                        if (slider != changed) {
+                            slider.setValue(even);
+                        }
+                    }
+                } else {
+                    double scale = remaining / othersSum;
+                    for (Slider slider : sliders) {
+                        if (slider != changed) {
+                            slider.setValue(clamp01(slider.getValue() * scale));
+                        }
+                    }
+                }
+            }
+
+            updateProbabilityLabels();
+        } finally {
+            updatingProbSliders = false;
+        }
+    }
+
+    private void updateProbabilityLabels() {
+        probCarValueLabel.setText(String.format("%.2f", probCarSlider.getValue()));
+        probBusValueLabel.setText(String.format("%.2f", probBusSlider.getValue()));
+        probTruckValueLabel.setText(String.format("%.2f", probTruckSlider.getValue()));
+        probTaxiValueLabel.setText(String.format("%.2f", probTaxiSlider.getValue()));
+        probEmergencyValueLabel.setText(String.format("%.2f", probEmergencySlider.getValue()));
+    }
+
+    private double clamp01(double value) {
+        return Math.max(0.0, Math.min(1.0, value));
+    }
+
     /**
      * Reads all input fields and writes the values back into the SimConfig object.
      * If any value cannot be parsed, no changes are applied and false is returned. 
@@ -428,11 +531,11 @@ public class SimConfigDialog extends Stage {
         Integer maxLiveVehicles = parseIntField(maxLiveVehiclesField, "Max live vehicles", config.getMaxLiveVehicles(), errors);
 
         // 4. Vehicle type distribution
-        Double probCar = parseDoubleField(probCarField, "P(Car)", config.getProbCar(), errors);
-        Double probBus = parseDoubleField(probBusField, "P(Bus)", config.getProbBus(), errors);
-        Double probTruck = parseDoubleField(probTruckField, "P(Truck)", config.getProbTruck(), errors);
-        Double probTaxi = parseDoubleField(probTaxiField, "P(Taxi)", config.getProbTaxi(), errors);
-        Double probEmergency = parseDoubleField(probEmergencyField, "P(Emergency)", config.getProbEmergency(), errors);
+    Double probCar = probCarSlider.getValue();
+    Double probBus = probBusSlider.getValue();
+    Double probTruck = probTruckSlider.getValue();
+    Double probTaxi = probTaxiSlider.getValue();
+    Double probEmergency = probEmergencySlider.getValue();
 
         // 5. Traffic light control
         Integer userLockTicks = parseIntField(userLockTicksField, "User lock ticks", config.getUserLockTicks(), errors);
