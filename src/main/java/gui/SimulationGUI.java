@@ -50,6 +50,8 @@ public class SimulationGUI extends Application {
     private final Map<String, java.awt.Color> laneIdToColor = new java.util.HashMap<>();
     private sim.manager.TrafficLightManager trafficLightManager;
     private final java.util.Map<String, javafx.scene.paint.Color> laneIdToFxColor = new java.util.HashMap<>();
+    private volatile boolean mapLoaded = false;
+    private volatile boolean tlsInitialized = false;
     @Override
     public void start(Stage stage) {
         gui = this;
@@ -207,8 +209,7 @@ public class SimulationGUI extends Application {
                 } catch (Exception ignored) {}
 
                 Platform.runLater(() -> {
-                    initTrafficLightLaneMapping();
-                    updateLaneSignalColors();
+                    maybeInitTrafficLightVisualization();
                     simulationControlPanel.setStartLocked(false);
                     dashboardControlPanel.setStartLocked(false);
                     addLog("Vehicles ready. Simulation can start.");
@@ -351,6 +352,46 @@ public class SimulationGUI extends Application {
         for (String tlsId : tlsIds) {
             java.util.List<String> lanes = trafficLightManager.getControlledLanesOrdered(tlsId);
             tlsIdToLanes.put(tlsId, lanes);
+        }
+    }
+
+    void notifyMapLoaded() {
+        mapLoaded = true;
+        maybeInitTrafficLightVisualization();
+    }
+
+    private void maybeInitTrafficLightVisualization() {
+        if (tlsInitialized) {
+            return;
+        }
+        if (!mapLoaded) {
+            return;
+        }
+        if (controller == null || !controller.isRunning()) {
+            return;
+        }
+        if (trafficLightManager == null) {
+            return;
+        }
+
+        Runnable init = () -> {
+            if (tlsInitialized) {
+                return;
+            }
+            initTrafficLightLaneMapping();
+            updateLaneSignalColors();
+            tlsInitialized = true;
+            if (simulationFrame != null) {
+                try {
+                    simulationFrame.getSimulationPanel().redraw(null);
+                } catch (Exception ignored) {}
+            }
+        };
+
+        if (Platform.isFxApplicationThread()) {
+            init.run();
+        } else {
+            Platform.runLater(init);
         }
     }
 

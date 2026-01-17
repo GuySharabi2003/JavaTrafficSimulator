@@ -152,6 +152,7 @@ public class SimulationFrame {
             startEdgeCombo.setDisable(false);
             destinationEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
+            SimulationGUI.getGUI().notifyMapLoaded();
             try { viewModel.log("Map loaded successfully."); } catch (Exception ignored) {}
             try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception ignored) {}
             if (polyPaths != null) {
@@ -169,6 +170,7 @@ public class SimulationFrame {
             startEdgeCombo.setDisable(false);
             destinationEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
+            SimulationGUI.getGUI().notifyMapLoaded();
             try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
         });
 
