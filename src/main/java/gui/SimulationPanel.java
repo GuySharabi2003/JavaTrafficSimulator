@@ -151,10 +151,11 @@ public class SimulationPanel {
     private double netMaxX = Double.NEGATIVE_INFINITY;
     private double netMaxY = Double.NEGATIVE_INFINITY;
 
-    // Zoom + panning
+    // Zoom + panning + rotation
     private double zoomFactor = 1.0;
     private double panX = 0;
     private double panY = 0;
+    private double cameraRotation = 0.0; 
     private double dragStartX;
     private double dragStartY;
     private double panStartX;
@@ -278,7 +279,14 @@ public class SimulationPanel {
         Button zoomOut = new Button("−");
         zoomIn.getStyleClass().add("zoom_button");
         zoomOut.getStyleClass().add("zoom_button");
-        VBox zoomBox = new VBox(5, zoomIn, zoomOut);
+
+        // Rotation buttons (90°)
+        Button rotateLeft = new Button("↶");
+        Button rotateRight = new Button("↷");
+        rotateLeft.getStyleClass().add("zoom_button");
+        rotateRight.getStyleClass().add("zoom_button");
+
+        VBox zoomBox = new VBox(5, zoomIn, zoomOut, rotateLeft, rotateRight);
         zoomBox.setAlignment(Pos.TOP_RIGHT);
         StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
@@ -286,6 +294,8 @@ public class SimulationPanel {
 
         zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
         zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
+        rotateLeft.setOnAction(e -> rotateCameraLeft());
+        rotateRight.setOnAction(e -> rotateCameraRight());
 
         // Mouse wheel zoom
         canvas.addEventFilter(ScrollEvent.SCROLL, ev -> {
@@ -741,7 +751,7 @@ public class SimulationPanel {
 
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
-                    gc.rotate(+(angle - 90));
+                    gc.rotate(+(angle - 90 + cameraRotation));
                     
                     // Draw detailed vehicle shape based on type
                     drawDetailedVehicle(gc, typeId, drawLength, drawWidth, fxColor);
@@ -833,11 +843,13 @@ public class SimulationPanel {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
         Point2D tl = canvasToWorld(0.0, 0.0, zoomFactor);
+        Point2D tr = canvasToWorld(w, 0.0, zoomFactor);
         Point2D br = canvasToWorld(w, h, zoomFactor);
-        double minX = Math.min(tl.getX(), br.getX());
-        double maxX = Math.max(tl.getX(), br.getX());
-        double minY = Math.min(tl.getY(), br.getY());
-        double maxY = Math.max(tl.getY(), br.getY());
+        Point2D bl = canvasToWorld(0.0, h, zoomFactor);
+        double minX = Math.min(Math.min(tl.getX(), tr.getX()), Math.min(br.getX(), bl.getX()));
+        double maxX = Math.max(Math.max(tl.getX(), tr.getX()), Math.max(br.getX(), bl.getX()));
+        double minY = Math.min(Math.min(tl.getY(), tr.getY()), Math.min(br.getY(), bl.getY()));
+        double maxY = Math.max(Math.max(tl.getY(), tr.getY()), Math.max(br.getY(), bl.getY()));
         return new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
     }
 
@@ -950,7 +962,20 @@ public class SimulationPanel {
     double cx = offsetX + (x - netMinX) * scale;
     double cy = h - (offsetY + (y - netMinY) * scale);
 
-    // Panning
+    // Rotation around canvas center
+    if (cameraRotation != 0.0) {
+        double centerX = w / 2.0;
+        double centerY = h / 2.0;
+        double angleRad = Math.toRadians(cameraRotation);
+        double dx = cx - centerX;
+        double dy = cy - centerY;
+        double rotatedX = dx * Math.cos(angleRad) - dy * Math.sin(angleRad);
+        double rotatedY = dx * Math.sin(angleRad) + dy * Math.cos(angleRad);
+        cx = rotatedX + centerX;
+        cy = rotatedY + centerY;
+    }
+
+    // Panning (screen-aligned)
     cx += panX;
     cy += panY;
 
@@ -988,9 +1013,22 @@ public class SimulationPanel {
         double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
         double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
-        // Remove panning
+        // Remove panning (screen-aligned)
         double cxNoPan = cx - panX;
         double cyNoPan = cy - panY;
+
+        // Inverse rotation
+        if (cameraRotation != 0.0) {
+            double centerX = w / 2.0;
+            double centerY = h / 2.0;
+            double angleRad = Math.toRadians(-cameraRotation);
+            double dx = cxNoPan - centerX;
+            double dy = cyNoPan - centerY;
+            double rotatedX = dx * Math.cos(angleRad) - dy * Math.sin(angleRad);
+            double rotatedY = dx * Math.sin(angleRad) + dy * Math.cos(angleRad);
+            cxNoPan = rotatedX + centerX;
+            cyNoPan = rotatedY + centerY;
+        }
 
         // Invert mapping
         double x = ((cxNoPan - offsetX) / scale) + netMinX;
@@ -1064,7 +1102,7 @@ public class SimulationPanel {
     public void setZoomFactor(double zoomFactor) {
         // Center-screen zoom: adjust pan so the canvas center stays focused
         double oldZoom = this.zoomFactor;
-        double newZoom = Math.max(0.25, Math.min(12.0, zoomFactor));
+        double newZoom = Math.max(0.25, Math.min(70, zoomFactor));
 
         double centerX = canvas.getWidth() / 2.0;
         double centerY = canvas.getHeight() / 2.0;
@@ -1086,6 +1124,57 @@ public class SimulationPanel {
         redraw(null);
         updateEdgeHighlightOverlay();
     }
+
+    /**
+     * Rotates the camera 90 degrees counter-clockwise (left).
+     */
+    public void rotateCameraLeft() {
+        double centerX = canvas.getWidth() / 2.0;
+        double centerY = canvas.getHeight() / 2.0;
+        Point2D worldCenter = canvasToWorld(centerX, centerY, zoomFactor);
+
+        cameraRotation = (cameraRotation + 90) % 360;
+
+        Point2D mappedNew = mapToCanvas(worldCenter.getX(), worldCenter.getY());
+        double dx = centerX - mappedNew.getX();
+        double dy = centerY - mappedNew.getY();
+        panX += dx;
+        panY += dy;
+
+        drawNetworkOnce();
+        redraw(null);
+        updateEdgeHighlightOverlay();
+    }
+
+    /**
+     * Rotates the camera 90 degrees clockwise (right).
+     */
+    public void rotateCameraRight() {
+        double centerX = canvas.getWidth() / 2.0;
+        double centerY = canvas.getHeight() / 2.0;
+        Point2D worldCenter = canvasToWorld(centerX, centerY, zoomFactor);
+
+        cameraRotation = (cameraRotation - 90) % 360;
+        if (cameraRotation < 0) cameraRotation += 360;
+
+        Point2D mappedNew = mapToCanvas(worldCenter.getX(), worldCenter.getY());
+        double dx = centerX - mappedNew.getX();
+        double dy = centerY - mappedNew.getY();
+        panX += dx;
+        panY += dy;
+
+        drawNetworkOnce();
+        redraw(null);
+        updateEdgeHighlightOverlay();
+    }
+
+    /**
+     * Returns the current camera rotation in degrees.
+     */
+    public double getCameraRotation() {
+        return cameraRotation;
+    }
+
     public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
         java.util.List<java.util.List<javafx.geometry.Point2D>> result = new java.util.ArrayList<>();
         java.util.List<LaneShape> lanes = streetNameToLanes.get(streetName);
