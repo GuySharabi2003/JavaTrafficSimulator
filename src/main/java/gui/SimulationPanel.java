@@ -800,12 +800,12 @@ public class SimulationPanel {
             int start = i;
             while (i < len && shape.charAt(i) != ',' && shape.charAt(i) != ' ') i++;
             if (i >= len) break;
-            double x = Double.parseDouble(shape.substring(start, i));
+            double x = parseDoubleFast(shape, start, i);
             if (i < len && shape.charAt(i) == ',') i++;
             start = i;
             while (i < len && shape.charAt(i) != ' ') i++;
             if (start == i) break;
-            double y = Double.parseDouble(shape.substring(start, i));
+            double y = parseDoubleFast(shape, start, i);
 
             if (n == xs.length) {
                 xs = java.util.Arrays.copyOf(xs, xs.length * 2);
@@ -826,6 +826,39 @@ public class SimulationPanel {
             ys = java.util.Arrays.copyOf(ys, n);
         }
         return new ShapeParseResult(xs, ys, n, minX, minY, maxX, maxY);
+    }
+
+    // Fast double parser for simple coordinates (no exponent).
+    private double parseDoubleFast(String s, int start, int end) {
+        if (start >= end) return 0.0;
+        int i = start;
+        boolean negative = false;
+        if (s.charAt(i) == '-') {
+            negative = true;
+            i++;
+        }
+        long intPart = 0L;
+        while (i < end) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') break;
+            intPart = intPart * 10L + (c - '0');
+            i++;
+        }
+        double value = intPart;
+        if (i < end && s.charAt(i) == '.') {
+            i++;
+            double frac = 0.0;
+            double div = 1.0;
+            while (i < end) {
+                char c = s.charAt(i);
+                if (c < '0' || c > '9') break;
+                frac = frac * 10.0 + (c - '0');
+                div *= 10.0;
+                i++;
+            }
+            value += frac / div;
+        }
+        return negative ? -value : value;
     }
 
     private void applyParsedPoly(ParsedPolyData data) {
