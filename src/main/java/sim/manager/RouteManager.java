@@ -1,11 +1,10 @@
 package sim.manager;
 
+import org.eclipse.sumo.libtraci.Simulation;
+import org.eclipse.sumo.libtraci.StringVector;
+import org.eclipse.sumo.libtraci.Vehicle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import org.eclipse.sumo.libtraci.Simulation;
-import org.eclipse.sumo.libtraci.Vehicle;
-import org.eclipse.sumo.libtraci.StringVector;
 
 /**
  * Encapsulates routing functions over TraCI (Simulation.findRoute).

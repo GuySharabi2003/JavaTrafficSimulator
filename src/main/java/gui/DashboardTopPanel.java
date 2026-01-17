@@ -130,6 +130,7 @@ public class DashboardTopPanel {
         maxTravelTimeLabel.getStyleClass().add("dashboard_top_content");
         minTravelTimeLabel.getStyleClass().add("dashboard_top_content");
 
+
         //Box for travel time distribution
         VBox travelTimeDistributionBox = new VBox(0);
         travelTimeDistributionBox.getStyleClass().add("dashboard-panel");

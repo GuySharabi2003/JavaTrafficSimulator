@@ -293,6 +293,7 @@ public class StatisticsManager {
             if (!currentIds.contains(entry.getKey())) {
                 double travelTime = currentTime - entry.getValue();
                 completedRouteTravelTimes.push(travelTime);
+                allTravelTimes.add(travelTime);
                 it.remove();
             }
         }
