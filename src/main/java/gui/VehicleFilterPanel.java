@@ -7,13 +7,11 @@ import java.util.stream.Collectors;
 import org.eclipse.sumo.libtraci.TraCIColor;
 
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import sim.model.SimVehicle;
 
 /**
@@ -27,26 +25,15 @@ public class VehicleFilterPanel {
     private final SimulationPanel simulationPanel;
 
     // Filter controls
-    private final CheckBox redCheckBox = new CheckBox("🔴 Red");
-    private final CheckBox yellowCheckBox = new CheckBox("🟡 Yellow");
-    private final CheckBox greenCheckBox = new CheckBox("🟢 Green");
-    private final CheckBox blueCheckBox = new CheckBox("🔵 Blue");
-    private final CheckBox orangeCheckBox = new CheckBox("🟠 Orange");
-    private final CheckBox otherColorCheckBox = new CheckBox("⚪ Other");
+    private final ComboBox<String> colorCombo = new ComboBox<>();
+    private final ComboBox<String> typeCombo = new ComboBox<>();
 
-    private final CheckBox busCheckBox = new CheckBox("🚌 Bus");
-    private final CheckBox truckCheckBox = new CheckBox("🚚 Truck");
-    private final CheckBox carCheckBox = new CheckBox("🚗 Car");
-    private final CheckBox emergencyCheckBox = new CheckBox("🚨 Emergency");
-    private final CheckBox taxiCheckBox = new CheckBox("🚕 Taxi");
-
-    private final Slider minSpeedSlider = new Slider(0, 50, 0);
-    private final Slider maxSpeedSlider = new Slider(0, 50, 50);
-    private final Label speedRangeLabel = new Label("Speed: 0.0 - 50.0 m/s");
+    private final Slider minSpeedSlider = new Slider(0, 100, 0);
+    private final Slider maxSpeedSlider = new Slider(0, 100, 100);
+    private final Label speedRangeLabel = new Label("Speed: 0 - 100 km/h");
 
     // Filter state
     private boolean filterActive = false;
-    private List<SimVehicle> filteredVehicles = new ArrayList<>();
 
     /**
      * Creates a new vehicle filter panel.
@@ -58,7 +45,6 @@ public class VehicleFilterPanel {
         this.viewModel = viewModel;
         this.simulationPanel = simulationPanel;
         this.root = new VBox(10);
-        this.root.getStyleClass().add("filter_panel");
         this.root.setPadding(new Insets(12));
 
         buildFilterUI();
@@ -71,55 +57,70 @@ public class VehicleFilterPanel {
     private void buildFilterUI() {
         // Color filter section
         Label colorLabel = new Label("Filter by Color:");
-        colorLabel.getStyleClass().add("filter_section_title");
+        colorLabel.getStyleClass().add("section_label");
 
         VBox colorBox = new VBox(5);
         colorBox.setPadding(new Insets(5, 0, 5, 0));
 
-        // Set checkbox styles based on color
-        setupColorCheckBox(redCheckBox, "#FF0000");
-        setupColorCheckBox(yellowCheckBox, "#FFFF00");
-        setupColorCheckBox(greenCheckBox, "#00AA00");
-        setupColorCheckBox(blueCheckBox, "#0000FF");
-        setupColorCheckBox(orangeCheckBox, "#FF8800");
-
-        colorBox.getChildren().addAll(
-                redCheckBox, yellowCheckBox, greenCheckBox,
-                blueCheckBox, orangeCheckBox
+        colorCombo.getItems().setAll(
+            "No Filter",
+            "Red",
+            "Yellow",
+            "Green",
+            "Blue",
+            "Orange",
+            "Other"
         );
+        colorCombo.getSelectionModel().selectFirst();
+        colorCombo.getStyleClass().add("dropdown");
+        colorCombo.setMaxWidth(Double.MAX_VALUE);
+
+        colorBox.getChildren().add(colorCombo);
 
         // Vehicle type filter section
         Label typeLabel = new Label("Filter by Vehicle Type:");
-        typeLabel.getStyleClass().add("filter_section_title");
+        typeLabel.getStyleClass().add("section_label");
 
         VBox typeBox = new VBox(5);
         typeBox.setPadding(new Insets(5, 0, 5, 0));
-        typeBox.getChildren().addAll(
-                busCheckBox, truckCheckBox, carCheckBox,
-                emergencyCheckBox, taxiCheckBox
+        typeCombo.getItems().setAll(
+            "All Types",
+            "Bus",
+            "Truck",
+            "Car",
+            "Emergency",
+            "Taxi"
         );
+        typeCombo.getSelectionModel().selectFirst();
+        typeCombo.getStyleClass().add("dropdown");
+        typeCombo.setMaxWidth(Double.MAX_VALUE);
+
+        typeBox.getChildren().add(typeCombo);
 
         // Speed filter section
-        Label speedLabel = new Label("Filter by Speed (m/s):");
-        speedLabel.getStyleClass().add("filter_section_title");
+        Label speedLabel = new Label("Filter by Speed (km/h):");
+        speedLabel.getStyleClass().add("section_label");
 
         VBox speedBox = new VBox(8);
         speedBox.setPadding(new Insets(5, 0, 5, 0));
 
         minSpeedSlider.setShowTickLabels(true);
         minSpeedSlider.setShowTickMarks(true);
-        minSpeedSlider.setMajorTickUnit(10);
+        minSpeedSlider.setMajorTickUnit(20);
         minSpeedSlider.setBlockIncrement(1);
         minSpeedSlider.setStyle("-fx-font-size: 10;");
 
         maxSpeedSlider.setShowTickLabels(true);
         maxSpeedSlider.setShowTickMarks(true);
-        maxSpeedSlider.setMajorTickUnit(10);
+        maxSpeedSlider.setMajorTickUnit(20);
         maxSpeedSlider.setBlockIncrement(1);
         maxSpeedSlider.setStyle("-fx-font-size: 10;");
 
         Label minSpeedLabel = new Label("Min Speed:");
         Label maxSpeedLabel = new Label("Max Speed:");
+        minSpeedLabel.getStyleClass().add("standard-label");
+        maxSpeedLabel.getStyleClass().add("standard-label");
+        speedRangeLabel.getStyleClass().add("standard-label");
 
         speedBox.getChildren().addAll(
                 minSpeedLabel, minSpeedSlider,
@@ -141,29 +142,11 @@ public class VehicleFilterPanel {
     }
 
     /**
-     * Sets up styling for a color checkbox.
-     */
-    private void setupColorCheckBox(CheckBox checkBox, String hexColor) {
-        checkBox.getStyleClass().add("color_checkbox");
-    }
-
-    /**
      * Sets up listeners for filter changes.
      */
     private void setupListeners() {
-        // Add listeners to all checkboxes
-        redCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        yellowCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        greenCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        blueCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        orangeCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        otherColorCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-
-        busCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        truckCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        carCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        emergencyCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
-        taxiCheckBox.selectedProperty().addListener((obs, old, val) -> applyFilters());
+        colorCombo.setOnAction(e -> applyFilters());
+        typeCombo.setOnAction(e -> applyFilters());
 
         // Add listeners to sliders
         minSpeedSlider.valueProperty().addListener((obs, old, val) -> {
@@ -191,7 +174,7 @@ public class VehicleFilterPanel {
     private void updateSpeedLabel() {
         double min = minSpeedSlider.getValue();
         double max = maxSpeedSlider.getValue();
-        speedRangeLabel.setText(String.format("Speed: %.1f - %.1f m/s", min, max));
+        speedRangeLabel.setText(String.format("Speed: %.0f - %.0f km/h", min, max));
     }
 
     /**
@@ -210,15 +193,11 @@ public class VehicleFilterPanel {
      * Determines the current filter criteria and returns whether any filter is active.
      */
     private void updateFilterStatus() {
-        boolean anyColorSelected = redCheckBox.isSelected() || yellowCheckBox.isSelected() ||
-                greenCheckBox.isSelected() || blueCheckBox.isSelected() ||
-                orangeCheckBox.isSelected() || otherColorCheckBox.isSelected();
+        boolean anyColorSelected = !"No Filter".equals(colorCombo.getValue());
 
-        boolean anyTypeSelected = busCheckBox.isSelected() || truckCheckBox.isSelected() ||
-                carCheckBox.isSelected() || emergencyCheckBox.isSelected() ||
-                taxiCheckBox.isSelected();
+        boolean anyTypeSelected = !"All Types".equals(typeCombo.getValue());
 
-        boolean speedFilterActive = minSpeedSlider.getValue() > 0 || maxSpeedSlider.getValue() < 50;
+        boolean speedFilterActive = minSpeedSlider.getValue() > 0 || maxSpeedSlider.getValue() < 100;
 
         filterActive = anyColorSelected || anyTypeSelected || speedFilterActive;
     }
@@ -227,8 +206,11 @@ public class VehicleFilterPanel {
      * Checks if a vehicle matches the color filter.
      */
     private boolean matchesColorFilter(SimVehicle vehicle) {
+        String selected = colorCombo.getValue();
+        if ("No Filter".equals(selected)) return true;
+
         TraCIColor color = vehicle.getColor();
-        if (color == null) return otherColorCheckBox.isSelected();
+        if (color == null) return "Other".equals(selected);
 
         double r = color.getR();
         double g = color.getG();
@@ -240,13 +222,13 @@ public class VehicleFilterPanel {
         if (b > 1) b /= 255;
 
         // Check color matches
-        if (isRed(r, g, b) && redCheckBox.isSelected()) return true;
-        if (isYellow(r, g, b) && yellowCheckBox.isSelected()) return true;
-        if (isGreen(r, g, b) && greenCheckBox.isSelected()) return true;
-        if (isBlue(r, g, b) && blueCheckBox.isSelected()) return true;
-        if (isOrange(r, g, b) && orangeCheckBox.isSelected()) return true;
-        if (!isRed(r, g, b) && !isYellow(r, g, b) && !isGreen(r, g, b) &&
-            !isBlue(r, g, b) && !isOrange(r, g, b) && otherColorCheckBox.isSelected()) {
+        if ("Red".equals(selected) && isRed(r, g, b)) return true;
+        if ("Yellow".equals(selected) && isYellow(r, g, b)) return true;
+        if ("Green".equals(selected) && isGreen(r, g, b)) return true;
+        if ("Blue".equals(selected) && isBlue(r, g, b)) return true;
+        if ("Orange".equals(selected) && isOrange(r, g, b)) return true;
+        if ("Other".equals(selected) && !isRed(r, g, b) && !isYellow(r, g, b) && !isGreen(r, g, b) &&
+            !isBlue(r, g, b) && !isOrange(r, g, b)) {
             return true;
         }
 
@@ -257,21 +239,24 @@ public class VehicleFilterPanel {
      * Checks if a vehicle matches the vehicle type filter.
      */
     private boolean matchesTypeFilter(SimVehicle vehicle) {
+        String selected = typeCombo.getValue();
+        if ("All Types".equals(selected)) return true;
+
         String typeId = vehicle.getTypeID();
-        if (typeId == null) return carCheckBox.isSelected();
+        if (typeId == null) return "Car".equals(selected);
 
         String typeLower = typeId.toLowerCase();
 
-        if (typeLower.contains("bus") && busCheckBox.isSelected()) return true;
-        if ((typeLower.contains("truck") || typeLower.contains("trailer")) && truckCheckBox.isSelected()) return true;
-        if (typeLower.contains("car") && carCheckBox.isSelected()) return true;
-        if (typeLower.contains("emergency") && emergencyCheckBox.isSelected()) return true;
-        if (typeLower.contains("taxi") && taxiCheckBox.isSelected()) return true;
+        if ("Bus".equals(selected) && typeLower.contains("bus")) return true;
+        if ("Truck".equals(selected) && (typeLower.contains("truck") || typeLower.contains("trailer"))) return true;
+        if ("Car".equals(selected) && typeLower.contains("car")) return true;
+        if ("Emergency".equals(selected) && typeLower.contains("emergency")) return true;
+        if ("Taxi".equals(selected) && typeLower.contains("taxi")) return true;
 
         // Default type mappings
         if (!typeLower.contains("bus") && !typeLower.contains("truck") &&
             !typeLower.contains("trailer") && !typeLower.contains("emergency") &&
-            !typeLower.contains("taxi") && carCheckBox.isSelected()) {
+            !typeLower.contains("taxi") && "Car".equals(selected)) {
             return true;
         }
 
@@ -283,8 +268,8 @@ public class VehicleFilterPanel {
      */
     private boolean matchesSpeedFilter(SimVehicle vehicle) {
         double speed = vehicle.getSpeed();
-        double minSpeed = minSpeedSlider.getValue();
-        double maxSpeed = maxSpeedSlider.getValue();
+        double minSpeed = minSpeedSlider.getValue() / 3.6;
+        double maxSpeed = maxSpeedSlider.getValue() / 3.6;
         return speed >= minSpeed && speed <= maxSpeed;
     }
 
@@ -333,15 +318,11 @@ public class VehicleFilterPanel {
         }
         
         // Get current filter criteria
-        boolean anyColorSelected = redCheckBox.isSelected() || yellowCheckBox.isSelected() ||
-                greenCheckBox.isSelected() || blueCheckBox.isSelected() ||
-                orangeCheckBox.isSelected() || otherColorCheckBox.isSelected();
+        boolean anyColorSelected = !"No Filter".equals(colorCombo.getValue());
 
-        boolean anyTypeSelected = busCheckBox.isSelected() || truckCheckBox.isSelected() ||
-                carCheckBox.isSelected() || emergencyCheckBox.isSelected() ||
-                taxiCheckBox.isSelected();
+        boolean anyTypeSelected = !"All Types".equals(typeCombo.getValue());
 
-        boolean speedFilterActive = minSpeedSlider.getValue() > 0 || maxSpeedSlider.getValue() < 50;
+        boolean speedFilterActive = minSpeedSlider.getValue() > 0 || maxSpeedSlider.getValue() < 100;
         
         // Apply filters dynamically
         return allVehicles.stream()
@@ -371,21 +352,11 @@ public class VehicleFilterPanel {
      * Clears all filters and shows all vehicles.
      */
     public void clearFilters() {
-        redCheckBox.setSelected(false);
-        yellowCheckBox.setSelected(false);
-        greenCheckBox.setSelected(false);
-        blueCheckBox.setSelected(false);
-        orangeCheckBox.setSelected(false);
-        otherColorCheckBox.setSelected(false);
-
-        busCheckBox.setSelected(false);
-        truckCheckBox.setSelected(false);
-        carCheckBox.setSelected(false);
-        emergencyCheckBox.setSelected(false);
-        taxiCheckBox.setSelected(false);
+        colorCombo.getSelectionModel().select("No Filter");
+        typeCombo.getSelectionModel().select("All Types");
 
         minSpeedSlider.setValue(0);
-        maxSpeedSlider.setValue(50);
+        maxSpeedSlider.setValue(100);
 
         applyFilters();
     }

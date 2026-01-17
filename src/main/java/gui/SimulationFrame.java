@@ -509,7 +509,6 @@ public class SimulationFrame {
         filterTitledPane.setCollapsible(true);
         filterTitledPane.setExpanded(false);
         filterTitledPane.getStyleClass().add("titled_pane");
-        filterTitledPane.setStyle("-fx-text-fill: black; -fx-font-weight: bold;");
 
         sidebar.getChildren().addAll(
                 closeBox,
