@@ -668,7 +668,8 @@ public class SimulationPanel {
 
     Map<String, javafx.scene.paint.Color> laneIdToFx =
         SimulationGUI.getGUI().getLaneIdToFxColor();
-        double signalSize = 6.0;
+    double signalSize = 6.0;
+    double signalHitSize = 14.0;
 
         // Draw signals (cull offscreen lanes)
         java.util.Map<String, Point2D> tlsLabelPositions = new java.util.HashMap<>();
@@ -696,12 +697,14 @@ public class SimulationPanel {
 
                 double x = mapped.getX() - signalSize / 2;
                 double y = mapped.getY() - signalSize / 2;
+                double hitX = mapped.getX() - signalHitSize / 2;
+                double hitY = mapped.getY() - signalHitSize / 2;
 
                 gc.setFill(fxCol);
                 gc.fillRect(x, y, signalSize, signalSize);
 
                 drawSignalLaneIds.add(laneShape.laneId);
-                drawSignalBounds.add(new Rectangle2D(x, y, signalSize, signalSize));
+                drawSignalBounds.add(new Rectangle2D(hitX, hitY, signalHitSize, signalHitSize));
 
                 if (tlManager != null) {
                     try {
@@ -1127,7 +1130,12 @@ public class SimulationPanel {
                     gui.addLog("Signal clicked on lane: " + laneId + " (tls=" + tlsId + ")");
 
                     if (tlsId != null) {
-                        tlManager.switchToNextPhase(tlsId, currentTick);
+                        int phaseCount = tlManager.getPhaseCount(tlsId);
+                        if (phaseCount <= 1) {
+                            gui.addLog("TLS " + tlsId + " has " + phaseCount + " phase(s); cannot switch.");
+                        } else {
+                            tlManager.switchToNextPhase(tlsId, currentTick);
+                        }
                     } else {
                         System.out.println("No TLS for lane " + laneId);
                     }

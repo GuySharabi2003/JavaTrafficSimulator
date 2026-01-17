@@ -242,7 +242,7 @@ public class TrafficLightManager {
             return;
         }
 
-        int current = currentPhaseIndex.getOrDefault(tlsId, 0);
+        int current = getCurrentPhaseIndex(tlsId);
         int next = (current + 1) % phaseCount;
 
         setPhase(tlsId, next);
@@ -255,6 +255,23 @@ public class TrafficLightManager {
 
         // remember that this phase was chosen by the user
         forcePhase(tlsId, next);
+    }
+
+    /**
+     * Returns the current phase index as reported by SUMO, falling back to cached value.
+     *
+     * @param tlsId traffic light ID
+     * @return current phase index
+     */
+    public int getCurrentPhaseIndex(String tlsId) {
+        if (tlsId == null) return 0;
+        try {
+            int current = TrafficLight.getPhase(tlsId);
+            currentPhaseIndex.put(tlsId, current);
+            return current;
+        } catch (Exception ignored) {
+            return currentPhaseIndex.getOrDefault(tlsId, 0);
+        }
     }
 
     /**
