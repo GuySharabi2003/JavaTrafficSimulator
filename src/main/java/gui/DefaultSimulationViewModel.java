@@ -46,6 +46,9 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
      */
     @Override
     public List<SimVehicle> getVehicles() {
+        if (controller == null || !controller.isRunning()) {
+            return new ArrayList<>();
+        }
         try {
             // try cached list first (valid after first simulation step)
             return vehicleManager.getVehiclesCached();

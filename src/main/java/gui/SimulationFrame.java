@@ -123,42 +123,52 @@ public class SimulationFrame {
         root.add(controlScroll, 0, 1, 2, 1);
         GridPane.setHgrow(controlScroll, Priority.ALWAYS);
 
-        // Load network and initial drawing based on selected map
-        try {
-            var simCfg = SimulationGUI.getConfig();
-            String netPath = resolveNetPathFromConfig(simCfg);
-            if (netPath == null) {
-                // fallback to legacy location
-                String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
-                String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
-                        ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
-                        : "SumoConfig";
-                netPath = baseDir + "/net.net.xml";
-                try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
-            }
-            simulationPanel.loadNetFile(netPath);
-            List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
-            if (polyPaths != null && !polyPaths.isEmpty()) {
+        // Load network and initial drawing based on selected map (async to avoid UI freeze)
+        startEdgeCombo.setDisable(true);
+        destinationEdgeCombo.setDisable(true);
+        startEdgeCombo.getItems().setAll("⏳ Lade …");
+        destinationEdgeCombo.getItems().setAll("⏳ Lade …");
+
+        var simCfg = SimulationGUI.getConfig();
+        String netPath = resolveNetPathFromConfig(simCfg);
+        if (netPath == null) {
+            String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
+            String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
+                    ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
+                    : "SumoConfig";
+            netPath = baseDir + "/net.net.xml";
+            try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
+        }
+        List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
+
+        final String resolvedNetPath = netPath;
+        simulationPanel.showLoadingOverlay("Lade Karte …");
+        simulationPanel.loadNetAndPolysAsync(resolvedNetPath, polyPaths, () -> {
+            startEdgeCombo.getItems().setAll("🎲 Random");
+            startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            destinationEdgeCombo.getItems().setAll("🎲 Random");
+            destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            startEdgeCombo.setDisable(false);
+            destinationEdgeCombo.setDisable(false);
+            simulationPanel.redraw(filterPanel.getFilteredVehicles());
+            try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception ignored) {}
+            if (polyPaths != null) {
                 for (String polyPath : polyPaths) {
-                    simulationPanel.loadPolyFile(polyPath);
                     try { viewModel.log("Loaded poly file: " + polyPath); } catch (Exception ignored) {}
                 }
             }
-            startEdgeCombo.getItems().add("🎲 Random");
-            startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
-            destinationEdgeCombo.getItems().add("🎲 Random");
-            destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
-            // Log which net was loaded for transparency
-            try { viewModel.log("Loaded net file: " + netPath); } catch (Exception ignored) {}
-        } catch (Exception ignored) {
+        }, ex -> {
+            try { viewModel.log("Async map load failed; using fallback net."); } catch (Exception ignored) {}
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
-            startEdgeCombo.getItems().add("🎲 Random");
+            startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
-            destinationEdgeCombo.getItems().add("🎲 Random");
+            destinationEdgeCombo.getItems().setAll("🎲 Random");
             destinationEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
+            startEdgeCombo.setDisable(false);
+            destinationEdgeCombo.setDisable(false);
+            simulationPanel.redraw(filterPanel.getFilteredVehicles());
             try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
-        }
-        simulationPanel.redraw(filterPanel.getFilteredVehicles());
+        });
 
         // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {

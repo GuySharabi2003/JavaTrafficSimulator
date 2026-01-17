@@ -36,6 +36,9 @@ public class SimulationGUI extends Application {
     private ScrollPane logScroll;
     private Label statusValueLabel;
 
+    private ControlPanel simulationControlPanel;
+    private ControlPanel dashboardControlPanel;
+
     // Frame management
     private SimulationFrame simulationFrame;
     private DashboardFrame dashboardFrame;
@@ -80,9 +83,6 @@ public class SimulationGUI extends Application {
             choiceBox.getSelectionModel().selectFirst();
             Label vehicleLabel = new Label("Initialfahrzeuge:");
             javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
-            javafx.scene.control.ProgressBar progressBar = new javafx.scene.control.ProgressBar();
-            progressBar.setVisible(false);
-            progressBar.setPrefWidth(200);
             javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
             okButton.setOnAction(e -> {
                 result[0] = "SumoConfig/" + choiceBox.getValue();
@@ -91,24 +91,11 @@ public class SimulationGUI extends Application {
                 } catch (Exception ex) {
                     initialVehicles[0] = 100;
                 }
-                okButton.setDisable(true);
-                choiceBox.setDisable(true);
-                vehicleField.setDisable(true);
-                progressBar.setVisible(true);
-                new Thread(() -> {
-                    try {
-                        SimConfig tmpConfig = new SimConfig(result[0]);
-                        tmpConfig.setInitialRandomVehicles(initialVehicles[0]);
-                        sim.RandomVehicles.randomVehicles(tmpConfig.getInitialRandomVehicles(), tmpConfig);
-                    } catch (Exception ex) {
-                        // ignore; dialog will close
-                    }
-                    Platform.runLater(dialogStage::close);
-                }).start();
+                dialogStage.close();
             });
-            VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton, progressBar);
+            VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton);
             vbox.setStyle("-fx-padding: 20;");
-            Scene dialogScene = new Scene(vbox, 300, 230);
+            Scene dialogScene = new Scene(vbox, 300, 200);
             dialogStage.setScene(dialogScene);
             dialogStage.setTitle("Karten-Auswahl");
             dialogStage.showAndWait();
@@ -123,40 +110,27 @@ public class SimulationGUI extends Application {
             try {
                 config = new SimConfig(selectedConfig);
                 config.setInitialRandomVehicles(initialVehicleCount);
-                Main.loadNativeLib();
-                String sumoBinary = Main.resolveSumoBinary(config);
-                org.eclipse.sumo.libtraci.StringVector cmd = Main.buildSumoCommand(config, sumoBinary);
                 controller = new SimulationController(
                     new sim.manager.TrafficLightManager(config),
                     new sim.manager.VehicleManager(),
                     config
                 );
-                controller.start(cmd);
-                if (!controller.isRunning()) {
-                    Platform.exit();
-                    System.exit(0);
-                    return;
-                }
-                // Initialize vehicle cache once to avoid GUI timers accessing an empty cache before the first step
-                try {
-                    controller.getVehicleManager().updateCache(0L, config);
-                } catch (Exception ignored) {}
             } catch (Throwable t) {
                 t.printStackTrace();
                 Platform.exit();
                 System.exit(1);
                 return;
             }
-        
+
         SimulationViewModel viewModel = new DefaultSimulationViewModel(controller);
 
         trafficLightManager = controller.getTrafficLightManager();
-        initTrafficLightLaneMapping();
-        updateLaneSignalColors();
 
         // Create Control panel in separate instances but using same view model so the state is shared 
-        ControlPanel simulationControlPanel = new ControlPanel(viewModel);
-        ControlPanel dashboardControlPanel = new ControlPanel(viewModel);
+    simulationControlPanel = new ControlPanel(viewModel);
+    dashboardControlPanel = new ControlPanel(viewModel);
+    simulationControlPanel.setStartLocked(true);
+    dashboardControlPanel.setStartLocked(true);
 
         // Create main frame
         simulationFrame = new SimulationFrame(controller, viewModel, simulationControlPanel);
@@ -201,6 +175,50 @@ public class SimulationGUI extends Application {
 
         // Initial redraw
         simulationFrame.getSimulationPanel().redraw(null);
+
+        // Generate vehicles + start SUMO in background, then unlock Start
+        Thread prepareThread = new Thread(() -> {
+            try {
+                sim.RandomVehicles.randomVehicles(config.getInitialRandomVehicles(), config);
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+
+            try {
+                Main.loadNativeLib();
+                String sumoBinary = Main.resolveSumoBinary(config);
+                org.eclipse.sumo.libtraci.StringVector cmd = Main.buildSumoCommand(config, sumoBinary);
+                controller.start(cmd);
+                if (!controller.isRunning()) {
+                    Platform.runLater(() -> {
+                        Platform.exit();
+                        System.exit(0);
+                    });
+                    return;
+                }
+                // Initialize vehicle cache once to avoid GUI timers accessing an empty cache before the first step
+                try {
+                    controller.getVehicleManager().updateCache(0L, config);
+                } catch (Exception ignored) {}
+
+                Platform.runLater(() -> {
+                    initTrafficLightLaneMapping();
+                    updateLaneSignalColors();
+                    simulationControlPanel.setStartLocked(false);
+                    dashboardControlPanel.setStartLocked(false);
+                    addLog("✅ Fahrzeuge vorbereitet. Simulation bereit.");
+                });
+            } catch (Throwable t) {
+                t.printStackTrace();
+                Platform.runLater(() -> {
+                    addLog("❌ SUMO konnte nicht gestartet werden.");
+                    Platform.exit();
+                    System.exit(1);
+                });
+            }
+        }, "prepare-vehicles");
+        prepareThread.setDaemon(true);
+        prepareThread.start();
     }
 
 
@@ -339,6 +357,9 @@ public class SimulationGUI extends Application {
     private final java.util.Map<String, String> lastTlsState = new java.util.HashMap<>();
 
     void updateLaneSignalColors() {
+        if (controller == null || !controller.isRunning()) {
+            return;
+        }
         if (trafficLightManager == null) {
             return;
         }

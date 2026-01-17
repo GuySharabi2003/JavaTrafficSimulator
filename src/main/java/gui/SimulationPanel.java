@@ -31,6 +31,8 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.concurrent.Task;
+import java.util.function.Consumer;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.StatsSnapshot;
@@ -144,6 +146,8 @@ public class SimulationPanel {
     private final EdgeHighlightLayer edgeHighlightLayer;
     private final StackPane canvasContainer;
     private final Label hudLabel;
+    private final StackPane loadingOverlay;
+    private final Label loadingLabel;
 
     // Network shapes loaded from SUMO .net.xml
     private final List<List<Point2D>> netPolylines = new ArrayList<>();
@@ -296,6 +300,18 @@ public class SimulationPanel {
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
         canvasContainer.getChildren().add(zoomBox);
 
+        // Loading overlay (shown during async map parsing)
+        loadingLabel = new Label("Lade Karte …");
+        loadingLabel.setStyle("-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"
+            + "-fx-background-color: rgba(0,0,0,0.6); -fx-padding: 10 16 10 16; -fx-background-radius: 8;");
+        loadingOverlay = new StackPane(loadingLabel);
+        loadingOverlay.setStyle("-fx-background-color: rgba(0,0,0,0.35);");
+        loadingOverlay.setVisible(false);
+        loadingOverlay.setManaged(false);
+        loadingOverlay.setPickOnBounds(true);
+        StackPane.setAlignment(loadingOverlay, Pos.CENTER);
+        canvasContainer.getChildren().add(loadingOverlay);
+
         zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
         zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
         rotateLeft.setOnAction(e -> rotateCameraLeft());
@@ -353,6 +369,135 @@ public class SimulationPanel {
         return canvas;
     }
 
+    public void showLoadingOverlay(String message) {
+        setLoadingOverlay(true, message);
+    }
+
+    public void hideLoadingOverlay() {
+        setLoadingOverlay(false, null);
+    }
+
+    public void updateLoadingMessage(String message) {
+        if (message != null && !message.isEmpty()) {
+            loadingLabel.setText(message);
+        }
+    }
+
+    private void setLoadingOverlay(boolean visible, String message) {
+        if (message != null && !message.isEmpty()) {
+            loadingLabel.setText(message);
+        }
+        loadingOverlay.setVisible(visible);
+        loadingOverlay.setManaged(visible);
+    }
+
+    private static class ParsedNetData {
+        final List<List<Point2D>> netPolylines;
+        final List<LaneShape> laneShapes;
+        final List<Rectangle2D> laneBoundsWorld;
+        final java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes;
+        final double netMinX;
+        final double netMinY;
+        final double netMaxX;
+        final double netMaxY;
+
+        ParsedNetData(List<List<Point2D>> netPolylines,
+                      List<LaneShape> laneShapes,
+                      List<Rectangle2D> laneBoundsWorld,
+                      java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes,
+                      double netMinX,
+                      double netMinY,
+                      double netMaxX,
+                      double netMaxY) {
+            this.netPolylines = netPolylines;
+            this.laneShapes = laneShapes;
+            this.laneBoundsWorld = laneBoundsWorld;
+            this.streetNameToLanes = streetNameToLanes;
+            this.netMinX = netMinX;
+            this.netMinY = netMinY;
+            this.netMaxX = netMaxX;
+            this.netMaxY = netMaxY;
+        }
+    }
+
+    private static class ParsedPolyData {
+        final List<PolyShape> polyShapes;
+        final Map<Long, List<PolyShape>> polyTileIndex;
+
+        ParsedPolyData(List<PolyShape> polyShapes, Map<Long, List<PolyShape>> polyTileIndex) {
+            this.polyShapes = polyShapes;
+            this.polyTileIndex = polyTileIndex;
+        }
+    }
+
+    private static class ParsedMapData {
+        final ParsedNetData netData;
+        final List<ParsedPolyData> polyData;
+
+        ParsedMapData(ParsedNetData netData, List<ParsedPolyData> polyData) {
+            this.netData = netData;
+            this.polyData = polyData;
+        }
+    }
+
+    public void loadNetAndPolysAsync(String netFilePath,
+                                     List<String> polyPaths,
+                                     Runnable onLoaded,
+                                     Consumer<Throwable> onFailed) {
+        Task<ParsedMapData> task = new Task<>() {
+            @Override
+            protected ParsedMapData call() throws Exception {
+                updateMessage("Lade Straßennetz …");
+                ParsedNetData netData = null;
+                if (netFilePath != null && !netFilePath.isEmpty()) {
+                    Document doc = parseXmlFile(new File(netFilePath));
+                    netData = parseNetDocument(doc);
+                }
+
+                List<ParsedPolyData> polys = new ArrayList<>();
+                if (polyPaths != null) {
+                    for (String polyPath : polyPaths) {
+                        if (polyPath == null || polyPath.isEmpty()) continue;
+                        updateMessage("Lade Polygone …");
+                        File polyFile = new File(polyPath);
+                        if (!polyFile.exists()) continue;
+                        try (InputStream in = openMaybeGzip(polyFile)) {
+                            Document polyDoc = parseXmlStream(in);
+                            ParsedPolyData polyData = parsePolyDocument(polyDoc);
+                            if (polyData != null) polys.add(polyData);
+                        }
+                    }
+                }
+                return new ParsedMapData(netData, polys);
+            }
+        };
+
+        task.messageProperty().addListener((obs, oldMsg, newMsg) -> updateLoadingMessage(newMsg));
+        task.setOnSucceeded(e -> {
+            ParsedMapData data = task.getValue();
+            if (data != null && data.netData != null) {
+                applyParsedNet(data.netData);
+                clearPolyShapes();
+                if (data.polyData != null && !data.polyData.isEmpty()) {
+                    applyParsedPoly(data.polyData.get(data.polyData.size() - 1));
+                }
+                drawNetworkOnce();
+            }
+            hideLoadingOverlay();
+            if (onLoaded != null) onLoaded.run();
+        });
+        task.setOnFailed(e -> {
+            Throwable ex = task.getException();
+            log.warn("Async map load failed: {}", ex != null ? ex.getMessage() : "unknown");
+            hideLoadingOverlay();
+            if (onFailed != null) onFailed.accept(ex);
+        });
+
+        Thread t = new Thread(task, "map-loader");
+        t.setDaemon(true);
+        t.start();
+    }
+
     /**
      * Loads a SUMO network file and prepares its geometry for drawing.
      * The network is then drawn once onto the background canvas.
@@ -362,9 +507,7 @@ public class SimulationPanel {
     public void loadNetFile(String netFilePath) {
         try {
             File f = new File(netFilePath);
-            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-            DocumentBuilder db = dbf.newDocumentBuilder();
-            Document doc = db.parse(f);
+            Document doc = parseXmlFile(f);
             resetNetPolylines(doc);
             clearPolyShapes();
             drawNetworkOnce();
@@ -387,16 +530,34 @@ public class SimulationPanel {
                 log.warn("Poly file not found: {}", polyFilePath);
                 return;
             }
-            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-            DocumentBuilder db = dbf.newDocumentBuilder();
             try (InputStream in = openMaybeGzip(f)) {
-                Document doc = db.parse(in);
+                Document doc = parseXmlStream(in);
                 resetPolyShapes(doc);
             }
             drawNetworkOnce();
         } catch (Exception e) {
             log.warn("Failed to load poly file {}: {}", polyFilePath, e.getMessage());
         }
+    }
+
+    private DocumentBuilder newDocumentBuilder() throws Exception {
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        try { dbf.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false); } catch (Exception ignored) {}
+        try { dbf.setFeature("http://xml.org/sax/features/external-general-entities", false); } catch (Exception ignored) {}
+        try { dbf.setFeature("http://xml.org/sax/features/external-parameter-entities", false); } catch (Exception ignored) {}
+        dbf.setXIncludeAware(false);
+        dbf.setExpandEntityReferences(false);
+        return dbf.newDocumentBuilder();
+    }
+
+    private Document parseXmlFile(File file) throws Exception {
+        DocumentBuilder db = newDocumentBuilder();
+        return db.parse(file);
+    }
+
+    private Document parseXmlStream(InputStream in) throws Exception {
+        DocumentBuilder db = newDocumentBuilder();
+        return db.parse(in);
     }
 
     /**
@@ -407,87 +568,112 @@ public class SimulationPanel {
      */
     private void resetNetPolylines(Document doc) {
         try {
-            netPolylines.clear();
-            laneShapes.clear();
-            laneBoundsWorld.clear();
-            laneEndPosCanvas.clear();
-            streetNameToLanes.clear();
-            netMinX = Double.POSITIVE_INFINITY;
-            netMinY = Double.POSITIVE_INFINITY;
-            netMaxX = Double.NEGATIVE_INFINITY;
-            netMaxY = Double.NEGATIVE_INFINITY;
-
-            // Build a map from edge id to street name
-            java.util.Map<String, String> edgeIdToStreetName = new java.util.HashMap<>();
-            NodeList edgeList = doc.getElementsByTagName("edge");
-            for (int i = 0; i < edgeList.getLength(); i++) {
-                Element edge = (Element) edgeList.item(i);
-                String edgeId = edge.getAttribute("id");
-                if (edgeId == null || edgeId.isEmpty() || edgeId.startsWith(":")) continue;
-                String streetName = edge.getAttribute("name");
-                if (streetName == null || streetName.isEmpty()) streetName = edgeId;
-                edgeIdToStreetName.put(edgeId, streetName);
-            }
-
-            NodeList laneList = doc.getElementsByTagName("lane");
-            for (int i = 0; i < laneList.getLength(); i++) {
-                Element lane = (Element) laneList.item(i);
-                String laneId = lane.getAttribute("id");
-                String laneShape = lane.getAttribute("shape");
-                if (laneShape == null || laneShape.isEmpty()) {
-                    continue;
-                }
-                String[] points = laneShape.split(" ");
-                List<Point2D> poly = new ArrayList<>();
-                double lminX = Double.POSITIVE_INFINITY;
-                double lminY = Double.POSITIVE_INFINITY;
-                double lmaxX = Double.NEGATIVE_INFINITY;
-                double lmaxY = Double.NEGATIVE_INFINITY;
-                for (String p : points) {
-                    String[] xy = p.split(",");
-                    double x = Double.parseDouble(xy[0]);
-                    double y = Double.parseDouble(xy[1]);
-                    poly.add(new Point2D(x, y));
-
-                    if (x < netMinX) netMinX = x;
-                    if (y < netMinY) netMinY = y;
-                    if (x > netMaxX) netMaxX = x;
-                    if (y > netMaxY) netMaxY = y;
-
-                    if (x < lminX) lminX = x;
-                    if (y < lminY) lminY = y;
-                    if (x > lmaxX) lmaxX = x;
-                    if (y > lmaxY) lmaxY = y;
-                }
-                netPolylines.add(poly);
-                laneShapes.add(new LaneShape(laneId, poly));
-                // store world-space bounds for culling
-                if (lminX != Double.POSITIVE_INFINITY && lminY != Double.POSITIVE_INFINITY
-                        && lmaxX != Double.NEGATIVE_INFINITY && lmaxY != Double.NEGATIVE_INFINITY) {
-                    laneBoundsWorld.add(new Rectangle2D(lminX, lminY, Math.max(0, lmaxX - lminX), Math.max(0, lmaxY - lminY)));
-                } else {
-                    laneBoundsWorld.add(new Rectangle2D(0, 0, 0, 0));
-                }
-
-                // Map lane to street name (by edge id prefix)
-                String edgeId = laneId;
-                int underscoreIdx = laneId.indexOf('_');
-                if (underscoreIdx > 0) {
-                    edgeId = laneId.substring(0, underscoreIdx);
-                }
-                String streetName = edgeIdToStreetName.getOrDefault(edgeId, edgeId);
-                streetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>()).add(new LaneShape(laneId, poly));
-            }
-            System.out.println("[DEBUG] Bounding Box nach Netz-Parsing: netMinX=" + netMinX + ", netMaxX=" + netMaxX + ", netMinY=" + netMinY + ", netMaxY=" + netMaxY);
-            if (netMinX == Double.POSITIVE_INFINITY || netMaxX == Double.NEGATIVE_INFINITY || netMinY == Double.POSITIVE_INFINITY || netMaxY == Double.NEGATIVE_INFINITY) {
-                System.out.println("[ERROR] Netz-Parsing: Bounding Box ist ungültig! Es wurden keine gültigen Koordinaten gefunden.");
-            }
-            if (netMinX == netMaxX || netMinY == netMaxY) {
-                System.out.println("[WARN] Netz-Parsing: Bounding Box hat keine Ausdehnung! (min==max)");
-            }
+            ParsedNetData data = parseNetDocument(doc);
+            applyParsedNet(data);
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private ParsedNetData parseNetDocument(Document doc) {
+        List<List<Point2D>> parsedNetPolylines = new ArrayList<>();
+        List<LaneShape> parsedLaneShapes = new ArrayList<>();
+        List<Rectangle2D> parsedLaneBounds = new ArrayList<>();
+        java.util.Map<String, java.util.List<LaneShape>> parsedStreetNameToLanes = new java.util.HashMap<>();
+
+        double parsedMinX = Double.POSITIVE_INFINITY;
+        double parsedMinY = Double.POSITIVE_INFINITY;
+        double parsedMaxX = Double.NEGATIVE_INFINITY;
+        double parsedMaxY = Double.NEGATIVE_INFINITY;
+
+        // Build a map from edge id to street name
+        java.util.Map<String, String> edgeIdToStreetName = new java.util.HashMap<>();
+        NodeList edgeList = doc.getElementsByTagName("edge");
+        for (int i = 0; i < edgeList.getLength(); i++) {
+            Element edge = (Element) edgeList.item(i);
+            String edgeId = edge.getAttribute("id");
+            if (edgeId == null || edgeId.isEmpty() || edgeId.startsWith(":")) continue;
+            String streetName = edge.getAttribute("name");
+            if (streetName == null || streetName.isEmpty()) streetName = edgeId;
+            edgeIdToStreetName.put(edgeId, streetName);
+        }
+
+        NodeList laneList = doc.getElementsByTagName("lane");
+        for (int i = 0; i < laneList.getLength(); i++) {
+            Element lane = (Element) laneList.item(i);
+            String laneId = lane.getAttribute("id");
+            String laneShape = lane.getAttribute("shape");
+            if (laneShape == null || laneShape.isEmpty()) {
+                continue;
+            }
+            String[] points = laneShape.split(" ");
+            List<Point2D> poly = new ArrayList<>();
+            double lminX = Double.POSITIVE_INFINITY;
+            double lminY = Double.POSITIVE_INFINITY;
+            double lmaxX = Double.NEGATIVE_INFINITY;
+            double lmaxY = Double.NEGATIVE_INFINITY;
+            for (String p : points) {
+                String[] xy = p.split(",");
+                double x = Double.parseDouble(xy[0]);
+                double y = Double.parseDouble(xy[1]);
+                poly.add(new Point2D(x, y));
+
+                if (x < parsedMinX) parsedMinX = x;
+                if (y < parsedMinY) parsedMinY = y;
+                if (x > parsedMaxX) parsedMaxX = x;
+                if (y > parsedMaxY) parsedMaxY = y;
+
+                if (x < lminX) lminX = x;
+                if (y < lminY) lminY = y;
+                if (x > lmaxX) lmaxX = x;
+                if (y > lmaxY) lmaxY = y;
+            }
+            parsedNetPolylines.add(poly);
+            parsedLaneShapes.add(new LaneShape(laneId, poly));
+            // store world-space bounds for culling
+            if (lminX != Double.POSITIVE_INFINITY && lminY != Double.POSITIVE_INFINITY
+                    && lmaxX != Double.NEGATIVE_INFINITY && lmaxY != Double.NEGATIVE_INFINITY) {
+                parsedLaneBounds.add(new Rectangle2D(lminX, lminY, Math.max(0, lmaxX - lminX), Math.max(0, lmaxY - lminY)));
+            } else {
+                parsedLaneBounds.add(new Rectangle2D(0, 0, 0, 0));
+            }
+
+            // Map lane to street name (by edge id prefix)
+            String edgeId = laneId;
+            int underscoreIdx = laneId.indexOf('_');
+            if (underscoreIdx > 0) {
+                edgeId = laneId.substring(0, underscoreIdx);
+            }
+            String streetName = edgeIdToStreetName.getOrDefault(edgeId, edgeId);
+            parsedStreetNameToLanes.computeIfAbsent(streetName, k -> new ArrayList<>()).add(new LaneShape(laneId, poly));
+        }
+        System.out.println("[DEBUG] Bounding Box nach Netz-Parsing: netMinX=" + parsedMinX + ", netMaxX=" + parsedMaxX + ", netMinY=" + parsedMinY + ", netMaxY=" + parsedMaxY);
+        if (parsedMinX == Double.POSITIVE_INFINITY || parsedMaxX == Double.NEGATIVE_INFINITY || parsedMinY == Double.POSITIVE_INFINITY || parsedMaxY == Double.NEGATIVE_INFINITY) {
+            System.out.println("[ERROR] Netz-Parsing: Bounding Box ist ungültig! Es wurden keine gültigen Koordinaten gefunden.");
+        }
+        if (parsedMinX == parsedMaxX || parsedMinY == parsedMaxY) {
+            System.out.println("[WARN] Netz-Parsing: Bounding Box hat keine Ausdehnung! (min==max)");
+        }
+
+        return new ParsedNetData(parsedNetPolylines, parsedLaneShapes, parsedLaneBounds,
+            parsedStreetNameToLanes, parsedMinX, parsedMinY, parsedMaxX, parsedMaxY);
+    }
+
+    private void applyParsedNet(ParsedNetData data) {
+        if (data == null) return;
+        netPolylines.clear();
+        netPolylines.addAll(data.netPolylines);
+        laneShapes.clear();
+        laneShapes.addAll(data.laneShapes);
+        laneBoundsWorld.clear();
+        laneBoundsWorld.addAll(data.laneBoundsWorld);
+        streetNameToLanes.clear();
+        streetNameToLanes.putAll(data.streetNameToLanes);
+        laneEndPosCanvas.clear();
+        netMinX = data.netMinX;
+        netMinY = data.netMinY;
+        netMaxX = data.netMaxX;
+        netMaxY = data.netMaxY;
     }
 
     private void clearPolyShapes() {
@@ -506,61 +692,75 @@ public class SimulationPanel {
 
     private void resetPolyShapes(Document doc) {
         try {
-            clearPolyShapes();
-            if (doc == null) return;
-            NodeList polyList = doc.getElementsByTagName("poly");
-            for (int i = 0; i < polyList.getLength(); i++) {
-                Element polyEl = (Element) polyList.item(i);
-                String shape = polyEl.getAttribute("shape");
-                if (shape == null || shape.isEmpty()) continue;
-                String[] points = shape.trim().split(" ");
-                if (points.length < 2) continue;
-
-                double[] xs = new double[points.length];
-                double[] ys = new double[points.length];
-                int n = 0;
-                double minX = Double.POSITIVE_INFINITY;
-                double minY = Double.POSITIVE_INFINITY;
-                double maxX = Double.NEGATIVE_INFINITY;
-                double maxY = Double.NEGATIVE_INFINITY;
-                for (String p : points) {
-                    String[] xy = p.split(",");
-                    if (xy.length < 2) continue;
-                    double x = Double.parseDouble(xy[0]);
-                    double y = Double.parseDouble(xy[1]);
-                    xs[n] = x;
-                    ys[n] = y;
-                    n++;
-                    if (x < minX) minX = x;
-                    if (y < minY) minY = y;
-                    if (x > maxX) maxX = x;
-                    if (y > maxY) maxY = y;
-                }
-                if (n < 2) continue;
-
-                String colorAttr = polyEl.getAttribute("color");
-                Color baseColor = parsePolyColor(colorAttr);
-                boolean fill = !"0".equals(polyEl.getAttribute("fill"));
-                double layer = 0.0;
-                try {
-                    String layerAttr = polyEl.getAttribute("layer");
-                    if (layerAttr != null && !layerAttr.isEmpty()) {
-                        layer = Double.parseDouble(layerAttr);
-                    }
-                } catch (Exception ignored) {}
-
-                Rectangle2D bounds = new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
-                PolyShape poly = new PolyShape(xs, ys, n, baseColor, fill, bounds, layer);
-                polyShapes.add(poly);
-                indexPolyShape(poly);
-            }
-            log.info("Loaded {} polygons from .poly.xml", polyShapes.size());
+            ParsedPolyData data = parsePolyDocument(doc);
+            applyParsedPoly(data);
         } catch (Exception e) {
             log.warn("Failed parsing polygons: {}", e.getMessage());
         }
     }
 
-    private void indexPolyShape(PolyShape poly) {
+    private ParsedPolyData parsePolyDocument(Document doc) {
+        if (doc == null) return null;
+        List<PolyShape> parsedPolys = new ArrayList<>();
+        Map<Long, List<PolyShape>> parsedIndex = new HashMap<>();
+        NodeList polyList = doc.getElementsByTagName("poly");
+        for (int i = 0; i < polyList.getLength(); i++) {
+            Element polyEl = (Element) polyList.item(i);
+            String shape = polyEl.getAttribute("shape");
+            if (shape == null || shape.isEmpty()) continue;
+            String[] points = shape.trim().split(" ");
+            if (points.length < 2) continue;
+
+            double[] xs = new double[points.length];
+            double[] ys = new double[points.length];
+            int n = 0;
+            double minX = Double.POSITIVE_INFINITY;
+            double minY = Double.POSITIVE_INFINITY;
+            double maxX = Double.NEGATIVE_INFINITY;
+            double maxY = Double.NEGATIVE_INFINITY;
+            for (String p : points) {
+                String[] xy = p.split(",");
+                if (xy.length < 2) continue;
+                double x = Double.parseDouble(xy[0]);
+                double y = Double.parseDouble(xy[1]);
+                xs[n] = x;
+                ys[n] = y;
+                n++;
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            }
+            if (n < 2) continue;
+
+            String colorAttr = polyEl.getAttribute("color");
+            Color baseColor = parsePolyColor(colorAttr);
+            boolean fill = !"0".equals(polyEl.getAttribute("fill"));
+            double layer = 0.0;
+            try {
+                String layerAttr = polyEl.getAttribute("layer");
+                if (layerAttr != null && !layerAttr.isEmpty()) {
+                    layer = Double.parseDouble(layerAttr);
+                }
+            } catch (Exception ignored) {}
+
+            Rectangle2D bounds = new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
+            PolyShape poly = new PolyShape(xs, ys, n, baseColor, fill, bounds, layer);
+            parsedPolys.add(poly);
+            indexPolyShape(poly, parsedIndex);
+        }
+        return new ParsedPolyData(parsedPolys, parsedIndex);
+    }
+
+    private void applyParsedPoly(ParsedPolyData data) {
+        clearPolyShapes();
+        if (data == null) return;
+        polyShapes.addAll(data.polyShapes);
+        polyTileIndex.putAll(data.polyTileIndex);
+        log.info("Loaded {} polygons from .poly.xml", polyShapes.size());
+    }
+
+    private void indexPolyShape(PolyShape poly, Map<Long, List<PolyShape>> index) {
         Rectangle2D b = poly.bounds;
         int minTx = worldToTile(b.getMinX());
         int maxTx = worldToTile(b.getMaxX());
@@ -569,7 +769,7 @@ public class SimulationPanel {
         for (int tx = minTx; tx <= maxTx; tx++) {
             for (int ty = minTy; ty <= maxTy; ty++) {
                 long key = tileKey(tx, ty);
-                polyTileIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(poly);
+                index.computeIfAbsent(key, k -> new ArrayList<>()).add(poly);
             }
         }
     }

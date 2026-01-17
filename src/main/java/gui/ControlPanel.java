@@ -32,6 +32,7 @@ public class ControlPanel {
     private final TextField speedField;
     private final Button applySpeedBtn;
     private final Button settingsButton;
+    private boolean startLocked = false;
 
     /**
      * Creates a new control panel that manages the given view model.
@@ -76,6 +77,11 @@ public class ControlPanel {
      */
     public HBox getRoot() {
         return root;
+    }
+
+    public void setStartLocked(boolean locked) {
+        this.startLocked = locked;
+        updateButtonStates();
     }
 
     /**
@@ -232,11 +238,11 @@ public class ControlPanel {
             statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped", "status_stepping");
 
             if (notStarted) {
-                startButton.setDisable(false);
+                startButton.setDisable(startLocked);
                 pauseButton.setDisable(true);
                 stepButton.setDisable(true);
                 stopButton.setDisable(true);
-                statusValueLabel.setText("Not Started");
+                statusValueLabel.setText(startLocked ? "Preparing" : "Not Started");
                 statusValueLabel.getStyleClass().add("status_stopped");
             } else if (stopped) {
                 startButton.setDisable(true);
