@@ -31,6 +31,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.manager.StatsSnapshot;
 import sim.model.SimVehicle;
@@ -670,6 +671,16 @@ public class SimulationPanel {
         double signalSize = 6.0;
 
         // Draw signals (cull offscreen lanes)
+        java.util.Map<String, Point2D> tlsLabelPositions = new java.util.HashMap<>();
+        java.util.Map<String, Integer> tlsLabelCounts = new java.util.HashMap<>();
+        sim.manager.TrafficLightManager tlManager = null;
+        try {
+            var controller = SimulationGUI.getController();
+            if (controller != null) {
+                tlManager = controller.getTrafficLightManager();
+            }
+        } catch (Exception ignored) {}
+
         if (laneIdToFx != null) {
             Rectangle2D worldView = computeWorldViewportRect();
             for (int idx = 0; idx < laneShapes.size(); idx++) {
@@ -691,6 +702,50 @@ public class SimulationPanel {
 
                 drawSignalLaneIds.add(laneShape.laneId);
                 drawSignalBounds.add(new Rectangle2D(x, y, signalSize, signalSize));
+
+                if (tlManager != null) {
+                    try {
+                        String tlsId = tlManager.getTlsIdForLane(laneShape.laneId);
+                        if (tlsId != null) {
+                            Point2D prev = tlsLabelPositions.get(tlsId);
+                            int count = tlsLabelCounts.getOrDefault(tlsId, 0);
+                            if (prev == null) {
+                                tlsLabelPositions.put(tlsId, mapped);
+                                tlsLabelCounts.put(tlsId, 1);
+                            } else {
+                                double nx = (prev.getX() * count + mapped.getX()) / (count + 1);
+                                double ny = (prev.getY() * count + mapped.getY()) / (count + 1);
+                                tlsLabelPositions.put(tlsId, new Point2D(nx, ny));
+                                tlsLabelCounts.put(tlsId, count + 1);
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        // Draw phase duration labels near each traffic light
+        if (tlManager != null && !tlsLabelPositions.isEmpty()) {
+            SimConfig config = SimulationGUI.getConfig();
+            double stepSeconds = 1.0;
+            if (config != null && config.getStepLengthSeconds() > 0) {
+                stepSeconds = config.getStepLengthSeconds();
+            }
+            gc.setFont(javafx.scene.text.Font.font("System", 10));
+            for (var entry : tlsLabelPositions.entrySet()) {
+                String tlsId = entry.getKey();
+                Point2D pos = entry.getValue();
+                long ticks = tlManager.getPhaseDurationTicks(tlsId);
+                double seconds = ticks * stepSeconds;
+                String label = String.format("⏱ %.1fs", seconds);
+                double lx = pos.getX() + signalSize + 4;
+                double ly = pos.getY() - signalSize - 2;
+
+                gc.setStroke(Color.BLACK);
+                gc.setLineWidth(2.0);
+                gc.strokeText(label, lx, ly);
+                gc.setFill(Color.WHITE);
+                gc.fillText(label, lx, ly);
             }
         }
 
