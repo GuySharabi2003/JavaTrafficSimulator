@@ -1,4 +1,7 @@
 package sim;
+import java.io.BufferedInputStream;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -22,6 +25,7 @@ import sim.manager.VehicleManager;
 
 public class RandomVehicles {
     private static final Logger log = LoggerFactory.getLogger(RandomVehicles.class);
+    private static final int XML_BUFFER_SIZE = 1024 * 1024;
     // Global unique sequence for live vehicle IDs to avoid collisions across threads
     private static final java.util.concurrent.atomic.AtomicLong LIVE_SEQ =
             new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
@@ -60,7 +64,9 @@ public class RandomVehicles {
             // Basisverzeichnis aus der aktuell verwendeten .sumocfg ableiten
             String baseDir = getBaseDirFromConfig(cfg);
             log.info("[RV] Base dir for routes: {} (cfg={})", baseDir, cfg != null ? cfg.getSumoConfigFile() : "null");
-            var doc = builder.parse(baseDir + "/routes.rou.xml");
+            String routesPath = baseDir + "/routes.rou.xml";
+            try (InputStream in = new BufferedInputStream(new FileInputStream(routesPath), XML_BUFFER_SIZE)) {
+                var doc = builder.parse(in);
 
             // Lade Edge-IDs aus dem zum .sumocfg gehörigen .net.xml und filtere inkompatible Routen
             ensureNetEdgesLoaded(cfg);
@@ -70,8 +76,8 @@ public class RandomVehicles {
                 log.warn("[RV] Net edges could not be loaded; skipping route compatibility filtering");
             }
 
-            NodeList routes = doc.getElementsByTagName("route");
-            for (int i = 0; i < routes.getLength(); i++) {
+                NodeList routes = doc.getElementsByTagName("route");
+                for (int i = 0; i < routes.getLength(); i++) {
                 Element r = (Element) routes.item(i);
                 String id = r.getAttribute("id");
                 String edgesAttr = r.getAttribute("edges");
@@ -90,11 +96,12 @@ public class RandomVehicles {
                     baseRoutesCompatible = false; // mindestens eine Route passt nicht
                 }
             }
-            if (!routeIds.isEmpty()) {
-                log.info("Loaded {} compatible route ids from routes.rou.xml", routeIds.size());
-            } else {
-                log.warn("No compatible routes found for selected net; initial generation will create empty routes file.");
-                baseRoutesCompatible = false;
+                if (!routeIds.isEmpty()) {
+                    log.info("Loaded {} compatible route ids from routes.rou.xml", routeIds.size());
+                } else {
+                    log.warn("No compatible routes found for selected net; initial generation will create empty routes file.");
+                    baseRoutesCompatible = false;
+                }
             }
         } catch (Exception e) {
             log.error("Failed to load route ids from routes.rou.xml", e);
@@ -108,18 +115,21 @@ public class RandomVehicles {
             var factory = DocumentBuilderFactory.newInstance();
             var builder = factory.newDocumentBuilder();
             String baseDir = getBaseDirFromConfig(cfg);
-            var doc = builder.parse(baseDir + "/vehicleTypes.add.xml");
-            NodeList vTypes = doc.getElementsByTagName("vType");
-            for (int i = 0; i < vTypes.getLength(); i++) {
-                Element vType = (Element) vTypes.item(i);
-                String id = vType.getAttribute("id");
-                Map<String, String> attrs = new HashMap<>();
-                NamedNodeMap attrMap = vType.getAttributes();
-                for (int j = 0; j < attrMap.getLength(); j++) {
-                    Node attr = attrMap.item(j);
-                    attrs.put(attr.getNodeName(), attr.getNodeValue());
+            String typesPath = baseDir + "/vehicleTypes.add.xml";
+            try (InputStream in = new BufferedInputStream(new FileInputStream(typesPath), XML_BUFFER_SIZE)) {
+                var doc = builder.parse(in);
+                NodeList vTypes = doc.getElementsByTagName("vType");
+                for (int i = 0; i < vTypes.getLength(); i++) {
+                    Element vType = (Element) vTypes.item(i);
+                    String id = vType.getAttribute("id");
+                    Map<String, String> attrs = new HashMap<>();
+                    NamedNodeMap attrMap = vType.getAttributes();
+                    for (int j = 0; j < attrMap.getLength(); j++) {
+                        Node attr = attrMap.item(j);
+                        attrs.put(attr.getNodeName(), attr.getNodeValue());
+                    }
+                    vehicleTypeAttributes.put(id, attrs);
                 }
-                vehicleTypeAttributes.put(id, attrs);
             }
         } catch (Exception e) {
             e.printStackTrace();
