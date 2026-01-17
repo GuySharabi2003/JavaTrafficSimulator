@@ -1,9 +1,13 @@
 package gui;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -166,6 +170,28 @@ public class SimulationPanel {
         }
     }
 
+    // Polygon geometry (from .poly.xml)
+    private static class PolyShape {
+        final double[] xs;
+        final double[] ys;
+        final int n;
+        final Color color;
+        final boolean fill;
+        final Rectangle2D bounds;
+        final double layer;
+        int drawToken = 0;
+
+        PolyShape(double[] xs, double[] ys, int n, Color color, boolean fill, Rectangle2D bounds, double layer) {
+            this.xs = xs;
+            this.ys = ys;
+            this.n = n;
+            this.color = color;
+            this.fill = fill;
+            this.bounds = bounds;
+            this.layer = layer;
+        }
+    }
+
     private final List<LaneShape> laneShapes = new ArrayList<>();
     // World-space bounds for each lane polyline (same order as laneShapes)
     private final java.util.List<javafx.geometry.Rectangle2D> laneBoundsWorld = new java.util.ArrayList<>();
@@ -182,6 +208,12 @@ public class SimulationPanel {
     private final List<Rectangle2D> drawSignalBounds = new ArrayList<>();
 
     private final java.util.Map<String, java.util.List<LaneShape>> streetNameToLanes = new java.util.HashMap<>();
+
+    // Polygons from SUMO .poly.xml additional files
+    private final List<PolyShape> polyShapes = new ArrayList<>();
+    private final Map<Long, List<PolyShape>> polyTileIndex = new HashMap<>();
+    private double polyTileSize = 600.0; // world units per tile for spatial culling
+    private int polyDrawToken = 1;
 
     /**
      * Creates a new simulation panel bound to the given view model.
@@ -320,9 +352,36 @@ public class SimulationPanel {
             DocumentBuilder db = dbf.newDocumentBuilder();
             Document doc = db.parse(f);
             resetNetPolylines(doc);
+            clearPolyShapes();
             drawNetworkOnce();
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Loads a SUMO polygon (.poly.xml or .poly.xml.gz) file and prepares polygon drawing.
+     * Polygons are drawn on the static background for performance.
+     *
+     * @param polyFilePath Path to the SUMO .poly.xml file.
+     */
+    public void loadPolyFile(String polyFilePath) {
+        if (polyFilePath == null || polyFilePath.isEmpty()) return;
+        try {
+            File f = new File(polyFilePath);
+            if (!f.exists()) {
+                log.warn("Poly file not found: {}", polyFilePath);
+                return;
+            }
+            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+            DocumentBuilder db = dbf.newDocumentBuilder();
+            try (InputStream in = openMaybeGzip(f)) {
+                Document doc = db.parse(in);
+                resetPolyShapes(doc);
+            }
+            drawNetworkOnce();
+        } catch (Exception e) {
+            log.warn("Failed to load poly file {}: {}", polyFilePath, e.getMessage());
         }
     }
 
@@ -415,6 +474,118 @@ public class SimulationPanel {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private void clearPolyShapes() {
+        polyShapes.clear();
+        polyTileIndex.clear();
+        polyDrawToken = 1;
+    }
+
+    private InputStream openMaybeGzip(File file) throws Exception {
+        InputStream in = new FileInputStream(file);
+        if (file.getName().endsWith(".gz")) {
+            return new GZIPInputStream(in);
+        }
+        return in;
+    }
+
+    private void resetPolyShapes(Document doc) {
+        try {
+            clearPolyShapes();
+            if (doc == null) return;
+            NodeList polyList = doc.getElementsByTagName("poly");
+            for (int i = 0; i < polyList.getLength(); i++) {
+                Element polyEl = (Element) polyList.item(i);
+                String shape = polyEl.getAttribute("shape");
+                if (shape == null || shape.isEmpty()) continue;
+                String[] points = shape.trim().split(" ");
+                if (points.length < 2) continue;
+
+                double[] xs = new double[points.length];
+                double[] ys = new double[points.length];
+                int n = 0;
+                double minX = Double.POSITIVE_INFINITY;
+                double minY = Double.POSITIVE_INFINITY;
+                double maxX = Double.NEGATIVE_INFINITY;
+                double maxY = Double.NEGATIVE_INFINITY;
+                for (String p : points) {
+                    String[] xy = p.split(",");
+                    if (xy.length < 2) continue;
+                    double x = Double.parseDouble(xy[0]);
+                    double y = Double.parseDouble(xy[1]);
+                    xs[n] = x;
+                    ys[n] = y;
+                    n++;
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
+                if (n < 2) continue;
+
+                String colorAttr = polyEl.getAttribute("color");
+                Color baseColor = parsePolyColor(colorAttr);
+                boolean fill = !"0".equals(polyEl.getAttribute("fill"));
+                double layer = 0.0;
+                try {
+                    String layerAttr = polyEl.getAttribute("layer");
+                    if (layerAttr != null && !layerAttr.isEmpty()) {
+                        layer = Double.parseDouble(layerAttr);
+                    }
+                } catch (Exception ignored) {}
+
+                Rectangle2D bounds = new Rectangle2D(minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY));
+                PolyShape poly = new PolyShape(xs, ys, n, baseColor, fill, bounds, layer);
+                polyShapes.add(poly);
+                indexPolyShape(poly);
+            }
+            log.info("Loaded {} polygons from .poly.xml", polyShapes.size());
+        } catch (Exception e) {
+            log.warn("Failed parsing polygons: {}", e.getMessage());
+        }
+    }
+
+    private void indexPolyShape(PolyShape poly) {
+        Rectangle2D b = poly.bounds;
+        int minTx = worldToTile(b.getMinX());
+        int maxTx = worldToTile(b.getMaxX());
+        int minTy = worldToTile(b.getMinY());
+        int maxTy = worldToTile(b.getMaxY());
+        for (int tx = minTx; tx <= maxTx; tx++) {
+            for (int ty = minTy; ty <= maxTy; ty++) {
+                long key = tileKey(tx, ty);
+                polyTileIndex.computeIfAbsent(key, k -> new ArrayList<>()).add(poly);
+            }
+        }
+    }
+
+    private int worldToTile(double v) {
+        return (int) Math.floor(v / polyTileSize);
+    }
+
+    private long tileKey(int tx, int ty) {
+        return (((long) tx) << 32) ^ (ty & 0xffffffffL);
+    }
+
+    private Color parsePolyColor(String colorAttr) {
+        if (colorAttr == null || colorAttr.isEmpty()) return Color.web("#d7d7d7");
+        String c = colorAttr.trim().toLowerCase();
+        if ("white".equals(c)) return Color.WHITE;
+        if ("black".equals(c)) return Color.BLACK;
+        if (c.contains(",")) {
+            String[] parts = c.split(",");
+            try {
+                int r = Integer.parseInt(parts[0].trim());
+                int g = Integer.parseInt(parts[1].trim());
+                int b = Integer.parseInt(parts[2].trim());
+                return Color.rgb(r, g, b);
+            } catch (Exception ignored) {}
+        }
+        try {
+            return Color.web(c);
+        } catch (Exception ignored) {}
+        return Color.web("#d7d7d7");
     }
 
     /**
@@ -618,11 +789,15 @@ public class SimulationPanel {
                     && netMaxX > netMinX
                     && netMaxY > netMinY) {
 
+                // Draw polygons first (background layers)
+                Rectangle2D worldView = computeWorldViewportRect();
+                drawPolygons(gc, worldView);
+
                 gc.setStroke(Color.web("#34332fff"));
                 gc.setLineWidth(2.7);
 
                 // Compute world-space viewport rectangle and cull lanes outside view
-                Rectangle2D worldView = computeWorldViewportRect();
+                worldView = computeWorldViewportRect();
                 for (int idx = 0; idx < laneShapes.size(); idx++) {
                     List<Point2D> poly = laneShapes.get(idx).poly;
                     Rectangle2D lb = (idx < laneBoundsWorld.size()) ? laneBoundsWorld.get(idx) : null;
@@ -675,6 +850,59 @@ public class SimulationPanel {
               || a.getMinX() > b.getMaxX()
               || a.getMaxY() < b.getMinY()
               || a.getMinY() > b.getMaxY());
+    }
+
+    private void drawPolygons(GraphicsContext gc, Rectangle2D worldView) {
+        if (polyShapes.isEmpty() || worldView == null) return;
+
+        double scale = computeScale();
+        double minPixelSize = 2.0; // skip tiny polygons when zoomed out
+        int minTx = worldToTile(worldView.getMinX());
+        int maxTx = worldToTile(worldView.getMaxX());
+        int minTy = worldToTile(worldView.getMinY());
+        int maxTy = worldToTile(worldView.getMaxY());
+
+        int token = polyDrawToken++;
+        if (polyDrawToken == Integer.MAX_VALUE) polyDrawToken = 1;
+
+        for (int tx = minTx; tx <= maxTx; tx++) {
+            for (int ty = minTy; ty <= maxTy; ty++) {
+                List<PolyShape> bucket = polyTileIndex.get(tileKey(tx, ty));
+                if (bucket == null) continue;
+                for (PolyShape poly : bucket) {
+                    if (poly.drawToken == token) continue;
+                    poly.drawToken = token;
+
+                    if (!intersects(poly.bounds, worldView)) continue;
+
+                    double screenW = poly.bounds.getWidth() * scale;
+                    double screenH = poly.bounds.getHeight() * scale;
+                    if (screenW < minPixelSize && screenH < minPixelSize) continue;
+
+                    double[] xs = new double[poly.n];
+                    double[] ys = new double[poly.n];
+                    for (int i = 0; i < poly.n; i++) {
+                        Point2D mapped = mapToCanvas(poly.xs[i], poly.ys[i]);
+                        xs[i] = mapped.getX();
+                        ys[i] = mapped.getY();
+                    }
+
+                    if (poly.fill) {
+                        gc.setFill(withAlpha(poly.color, 0.75));
+                        gc.fillPolygon(xs, ys, poly.n);
+                    } else {
+                        gc.setStroke(withAlpha(poly.color, 0.75));
+                        gc.setLineWidth(Math.max(0.6, 1.0 / Math.max(0.5, scale)));
+                        gc.strokePolyline(xs, ys, poly.n);
+                    }
+                }
+            }
+        }
+    }
+
+    private Color withAlpha(Color color, double alpha) {
+        if (color == null) return Color.gray(0.7, alpha);
+        return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
     private void recomputeLaneEndPositions() {
