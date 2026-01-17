@@ -210,6 +210,27 @@ public class SimulationPanel {
         }
     }
 
+    // Signal drawing information (to be drawn after vehicles)
+    private static class SignalDrawInfo {
+        final double x;
+        final double y;
+        final double hitX;
+        final double hitY;
+        final Color color;
+        final String laneId;
+        final Point2D mappedPos;
+
+        SignalDrawInfo(double x, double y, double hitX, double hitY, Color color, String laneId, Point2D mappedPos) {
+            this.x = x;
+            this.y = y;
+            this.hitX = hitX;
+            this.hitY = hitY;
+            this.color = color;
+            this.laneId = laneId;
+            this.mappedPos = mappedPos;
+        }
+    }
+
     private final List<LaneShape> laneShapes = new ArrayList<>();
     // World-space bounds for each lane polyline (same order as laneShapes)
     private final java.util.List<javafx.geometry.Rectangle2D> laneBoundsWorld = new java.util.ArrayList<>();
@@ -1033,7 +1054,7 @@ public class SimulationPanel {
     double signalSize = 6.0;
     double signalHitSize = 14.0;
 
-        // Draw signals (cull offscreen lanes)
+        // Prepare signal drawing data
         java.util.Map<String, Point2D> tlsLabelPositions = new java.util.HashMap<>();
         java.util.Map<String, Integer> tlsLabelCounts = new java.util.HashMap<>();
         sim.manager.TrafficLightManager tlManager = null;
@@ -1043,6 +1064,9 @@ public class SimulationPanel {
                 tlManager = controller.getTrafficLightManager();
             }
         } catch (Exception ignored) {}
+
+        // Collect signal drawing info (will be drawn after vehicles for proper Z-order)
+        java.util.List<SignalDrawInfo> signalDrawInfos = new java.util.ArrayList<>();
 
         if (laneIdToFx != null) {
             Rectangle2D worldView = computeWorldViewportRect();
@@ -1062,8 +1086,7 @@ public class SimulationPanel {
                 double hitX = mapped.getX() - signalHitSize / 2;
                 double hitY = mapped.getY() - signalHitSize / 2;
 
-                gc.setFill(fxCol);
-                gc.fillRect(x, y, signalSize, signalSize);
+                signalDrawInfos.add(new SignalDrawInfo(x, y, hitX, hitY, fxCol, laneShape.laneId, mapped));
 
                 drawSignalLaneIds.add(laneShape.laneId);
                 drawSignalBounds.add(new Rectangle2D(hitX, hitY, signalHitSize, signalHitSize));
@@ -1086,31 +1109,6 @@ public class SimulationPanel {
                         }
                     } catch (Exception ignored) {}
                 }
-            }
-        }
-
-        // Draw phase duration labels near each traffic light
-        if (tlManager != null && !tlsLabelPositions.isEmpty()) {
-            SimConfig config = SimulationGUI.getConfig();
-            double stepSeconds = 1.0;
-            if (config != null && config.getStepLengthSeconds() > 0) {
-                stepSeconds = config.getStepLengthSeconds();
-            }
-            gc.setFont(javafx.scene.text.Font.font("System", 10));
-            for (var entry : tlsLabelPositions.entrySet()) {
-                String tlsId = entry.getKey();
-                Point2D pos = entry.getValue();
-                long ticks = tlManager.getPhaseDurationTicks(tlsId);
-                double seconds = ticks * stepSeconds;
-                String label = String.format("⏱ %.1fs", seconds);
-                double lx = pos.getX() + signalSize + 4;
-                double ly = pos.getY() - signalSize - 2;
-
-                gc.setStroke(Color.BLACK);
-                gc.setLineWidth(2.0);
-                gc.strokeText(label, lx, ly);
-                gc.setFill(Color.WHITE);
-                gc.fillText(label, lx, ly);
             }
         }
 
@@ -1187,6 +1185,37 @@ public class SimulationPanel {
                 } catch (Exception ex) {
                     ex.printStackTrace();
                 }
+            }
+        }
+
+        // Draw signals AFTER vehicles (so they appear on top and are not hidden)
+        for (SignalDrawInfo info : signalDrawInfos) {
+            gc.setFill(info.color);
+            gc.fillRect(info.x, info.y, signalSize, signalSize);
+        }
+
+        // Draw phase duration labels near each traffic light
+        if (tlManager != null && !tlsLabelPositions.isEmpty()) {
+            SimConfig config = SimulationGUI.getConfig();
+            double stepSeconds = 1.0;
+            if (config != null && config.getStepLengthSeconds() > 0) {
+                stepSeconds = config.getStepLengthSeconds();
+            }
+            gc.setFont(javafx.scene.text.Font.font("System", 10));
+            for (var entry : tlsLabelPositions.entrySet()) {
+                String tlsId = entry.getKey();
+                Point2D pos = entry.getValue();
+                long ticks = tlManager.getPhaseDurationTicks(tlsId);
+                double seconds = ticks * stepSeconds;
+                String label = String.format("⏱ %.1fs", seconds);
+                double lx = pos.getX() + signalSize + 4;
+                double ly = pos.getY() - signalSize - 2;
+
+                gc.setStroke(Color.BLACK);
+                gc.setLineWidth(2.0);
+                gc.strokeText(label, lx, ly);
+                gc.setFill(Color.WHITE);
+                gc.fillText(label, lx, ly);
             }
         }
     }
