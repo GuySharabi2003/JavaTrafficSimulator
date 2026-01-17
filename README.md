@@ -111,6 +111,19 @@ This command will:
 mvn exec:java
 ```
 
+#### JVM-Startoptionen (Standard)
+
+Für schnellere und stabilere Starts sind die JVM-Optionen in `.mvn/jvm.config` hinterlegt und gelten automatisch bei `mvn exec:java`:
+
+```text
+-Xms2G
+-Xmx4G
+-XX:+UseG1GC
+-XX:MaxGCPauseMillis=200
+```
+
+**ParallelGCThreads (optional):** Die JVM wählt die Thread-Anzahl standardmäßig dynamisch anhand der verfügbaren CPU-Kerne. Wenn ihr das manuell überschreiben wollt (z. B. pro Rechner), könnt ihr in `.mvn/jvm.config` zusätzlich `-XX:ParallelGCThreads=<n>` setzen oder über eine lokale Umgebungsvariable (z. B. `MAVEN_OPTS` oder `JAVA_TOOL_OPTIONS`) konfigurieren.
+
 This will:
 
 1. Load the native `libtracijni` library (by default from `lib/libtracijni.jnilib`)
