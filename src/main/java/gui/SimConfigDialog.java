@@ -81,6 +81,12 @@ public class SimConfigDialog extends Stage {
     private TextField emissionUpdatePeriodField;
     private CheckBox aggregateEmissionsByVehiclesCheck;
 
+    // --- 9. Dashboard refresh ---
+    private TextField dashboardRefreshPeriodField;
+    private TextField dashboardTopRefreshPeriodField;
+    private TextField dashboardMidRefreshPeriodField;
+    private TextField dashboardBottomRefreshPeriodField;
+
     /**
      * Creates a new simulation configuration dialog.
      * The dialog is shown as a modal window owned by the given parent window. 
@@ -282,6 +288,25 @@ public class SimConfigDialog extends Stage {
     aggregateEmissionsByVehiclesCheck.setSelected(config.isAggregateEmissionsByVehicles());
     grid.add(aggregateEmissionsByVehiclesCheck, 0, row++, 2, 1);
 
+        // --- 9. Dashboard refresh ---
+        grid.add(sectionLabel("Dashboard refresh"), 0, row++, 2, 1);
+
+        grid.add(new Label("Overall refresh period (ticks):"), 0, row);
+        dashboardRefreshPeriodField = new TextField(String.valueOf(config.getDashboardRefreshPeriodTicks()));
+        grid.add(dashboardRefreshPeriodField, 1, row++);
+
+        grid.add(new Label("Top panel refresh (ticks):"), 0, row);
+        dashboardTopRefreshPeriodField = new TextField(String.valueOf(config.getDashboardTopRefreshPeriodTicks()));
+        grid.add(dashboardTopRefreshPeriodField, 1, row++);
+
+        grid.add(new Label("Mid panel refresh (ticks):"), 0, row);
+        dashboardMidRefreshPeriodField = new TextField(String.valueOf(config.getDashboardMidRefreshPeriodTicks()));
+        grid.add(dashboardMidRefreshPeriodField, 1, row++);
+
+        grid.add(new Label("Bottom panel refresh (ticks):"), 0, row);
+        dashboardBottomRefreshPeriodField = new TextField(String.valueOf(config.getDashboardBottomRefreshPeriodTicks()));
+        grid.add(dashboardBottomRefreshPeriodField, 1, row++);
+
         // Buttons
         Button okBtn = new Button("OK");
         Button cancelBtn = new Button("Cancel");
@@ -384,6 +409,11 @@ public class SimConfigDialog extends Stage {
         int oldEmissionUpdatePeriod = config.getEmissionUpdatePeriodTicks();
         boolean oldAggregateEmissions = config.isAggregateEmissionsByVehicles();
 
+    int oldDashboardRefresh = config.getDashboardRefreshPeriodTicks();
+    int oldDashboardTopRefresh = config.getDashboardTopRefreshPeriodTicks();
+    int oldDashboardMidRefresh = config.getDashboardMidRefreshPeriodTicks();
+    int oldDashboardBottomRefresh = config.getDashboardBottomRefreshPeriodTicks();
+
         // 1. Simulation / Time control
         Double stepLength = parseDoubleField(stepLengthField, "Step length (s)", config.getStepLengthSeconds(), errors);
         Integer tickSleep = parseIntField(tickSleepField, "Tick sleep (ms)", (int) config.getTickSleepMillis(), errors);
@@ -422,6 +452,10 @@ public class SimConfigDialog extends Stage {
     Integer nextTlsInfoPeriod = parseIntField(nextTlsInfoUpdatePeriodField, "Next TLS update period", config.getNextTlsInfoUpdatePeriod(), errors);
     Integer vehicleColorPeriod = parseIntField(vehicleColorUpdatePeriodField, "Vehicle color update period", config.getVehicleColorUpdatePeriod(), errors);
     Integer emissionUpdatePeriod = parseIntField(emissionUpdatePeriodField, "Emissions update period", config.getEmissionUpdatePeriodTicks(), errors);
+    Integer dashboardRefreshPeriod = parseIntField(dashboardRefreshPeriodField, "Dashboard overall refresh", config.getDashboardRefreshPeriodTicks(), errors);
+    Integer dashboardTopRefreshPeriod = parseIntField(dashboardTopRefreshPeriodField, "Dashboard top refresh", config.getDashboardTopRefreshPeriodTicks(), errors);
+    Integer dashboardMidRefreshPeriod = parseIntField(dashboardMidRefreshPeriodField, "Dashboard mid refresh", config.getDashboardMidRefreshPeriodTicks(), errors);
+    Integer dashboardBottomRefreshPeriod = parseIntField(dashboardBottomRefreshPeriodField, "Dashboard bottom refresh", config.getDashboardBottomRefreshPeriodTicks(), errors);
 
         if (!errors.isEmpty()) {
             showValidationErrors(errors);
@@ -472,6 +506,10 @@ public class SimConfigDialog extends Stage {
     config.setVehicleColorUpdatePeriod(vehicleColorPeriod);
     config.setEmissionUpdatePeriodTicks(emissionUpdatePeriod);
     config.setAggregateEmissionsByVehicles(aggregateEmissionsByVehiclesCheck.isSelected());
+    config.setDashboardRefreshPeriodTicks(dashboardRefreshPeriod);
+    config.setDashboardTopRefreshPeriodTicks(dashboardTopRefreshPeriod);
+    config.setDashboardMidRefreshPeriodTicks(dashboardMidRefreshPeriod);
+    config.setDashboardBottomRefreshPeriodTicks(dashboardBottomRefreshPeriod);
 
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
@@ -520,6 +558,11 @@ public class SimConfigDialog extends Stage {
             addChange(changes, "Vehicle color period", oldVehicleColorPeriod, config.getVehicleColorUpdatePeriod());
             addChange(changes, "Emissions update period", oldEmissionUpdatePeriod, config.getEmissionUpdatePeriodTicks());
             addChange(changes, "Aggregate emissions by vehicles", oldAggregateEmissions, config.isAggregateEmissionsByVehicles());
+
+            addChange(changes, "Dashboard refresh (overall)", oldDashboardRefresh, config.getDashboardRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (top)", oldDashboardTopRefresh, config.getDashboardTopRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (mid)", oldDashboardMidRefresh, config.getDashboardMidRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (bottom)", oldDashboardBottomRefresh, config.getDashboardBottomRefreshPeriodTicks());
 
             if (changes.isEmpty()) {
                 gui.addLog("✅ Settings updated (no changes).");

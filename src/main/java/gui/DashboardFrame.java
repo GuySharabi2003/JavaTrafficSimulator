@@ -22,6 +22,7 @@ import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import pdf.MarkdownToPdfFop;
+import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.filter.VehicleFilter.ColorFilter;
 import sim.filter.VehicleFilter.VehicleTypeFilter;
@@ -36,7 +37,11 @@ public class DashboardFrame {
     private final DashboardBottomPanel bottomPanel; 
     private final ControlPanel controlPanel;
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
-    private long lastTick = 0; // Counter to track last tick when chart updates occured
+    private long lastTick = 0; // Tracks last observed tick for stall detection
+    private long lastDashboardUiTick = -1;
+    private long lastTopUpdateTick = -1;
+    private long lastMidUpdateTick = -1;
+    private long lastBottomUpdateTick = -1;
     private long lastTickChangeNs = System.nanoTime();
     private boolean reportedStall = false;
 
@@ -442,52 +447,61 @@ public class DashboardFrame {
             public void handle(long now) {
                 if (viewModel.isRunning()) {                
 
-                    if (controller.getCurrentTick() != lastTick) { // Update only on tick change
+                    long currentTick = controller.getCurrentTick();
+                    if (currentTick != lastTick) { // Track tick changes for stall detection
                         lastTickChangeNs = now;
                         reportedStall = false;
+                        lastTick = currentTick;
+                    }
 
-                        // Use snapshot; heavy computations already done on simulation thread
+                    SimConfig config = SimulationGUI.getConfig();
+                    int overallPeriod = (config != null) ? config.getDashboardRefreshPeriodTicks() : 1;
+                    int topPeriod = (config != null) ? config.getDashboardTopRefreshPeriodTicks() : 1;
+                    int midPeriod = (config != null) ? config.getDashboardMidRefreshPeriodTicks() : 1;
+                    int bottomPeriod = (config != null) ? config.getDashboardBottomRefreshPeriodTicks() : 1;
 
+                    boolean doOverallUpdate = lastDashboardUiTick < 0
+                            || (currentTick - lastDashboardUiTick) >= overallPeriod;
+                    if (doOverallUpdate) {
                         // Read snapshot computed on the simulation thread to avoid heavy UI-thread work
                         var snapshot = controller.getLatestStatsSnapshot();
                         if (snapshot != null) {
-                            // Update Average Speed Line Chart (km/h)
-                            midPanel.updateLineChartData(snapshot.simTime, snapshot.averageSpeed * 3.6);
-
-                            // Update Vehicle Type Pie Chart
-                            midPanel.updatePieChartData(
-                                snapshot.cars,
-                                snapshot.buses,
-                                snapshot.trucks,
-                                snapshot.taxis,
-                                snapshot.emergency
-                            );
-
-                            // Update Top Panel Statistics
-                            topPanel.updateStatistics(
-                                snapshot.averageSpeed,
-                                snapshot.averageVehiclesPerEdge,
-                                snapshot.congestionHotspots,
-                                snapshot.topFastestVehicles
-                            );
-
-                            // Update Travel Time Distribution Bar Chart
-                            if (snapshot.lastCompletedRouteTravelTime > 0) {
-                                midPanel.updateBarChartData(snapshot.lastCompletedRouteTravelTime);
+                            if (lastTopUpdateTick < 0 || (currentTick - lastTopUpdateTick) >= topPeriod) {
+                                topPanel.updateStatistics(
+                                    snapshot.averageSpeed,
+                                    snapshot.averageVehiclesPerEdge,
+                                    snapshot.congestionHotspots,
+                                    snapshot.topFastestVehicles
+                                );
+                                lastTopUpdateTick = currentTick;
                             }
 
-                            // Update Emissions Line Charts using snapshot (already throttled in controller)
-                            bottomPanel.updateEmissionsChart(
-                                snapshot.simTime,
-                                snapshot.totalCO2Emission,
-                                snapshot.totalNoiseEmission
-                            );
+                            if (lastMidUpdateTick < 0 || (currentTick - lastMidUpdateTick) >= midPeriod) {
+                                midPanel.updateLineChartData(snapshot.simTime, snapshot.averageSpeed * 3.6);
+                                midPanel.updatePieChartData(
+                                    snapshot.cars,
+                                    snapshot.buses,
+                                    snapshot.trucks,
+                                    snapshot.taxis,
+                                    snapshot.emergency
+                                );
+                                if (snapshot.lastCompletedRouteTravelTime > 0) {
+                                    midPanel.updateBarChartData(snapshot.lastCompletedRouteTravelTime);
+                                }
+                                lastMidUpdateTick = currentTick;
+                            }
 
-                            // Update Vehicle Color Pie Chart in Bottom Panel
-                            bottomPanel.updateColorPieChart(snapshot.colorCounts);
+                            if (lastBottomUpdateTick < 0 || (currentTick - lastBottomUpdateTick) >= bottomPeriod) {
+                                bottomPanel.updateEmissionsChart(
+                                    snapshot.simTime,
+                                    snapshot.totalCO2Emission,
+                                    snapshot.totalNoiseEmission
+                                );
+                                bottomPanel.updateColorPieChart(snapshot.colorCounts);
+                                lastBottomUpdateTick = currentTick;
+                            }
                         }
-                        // Update last tick after processing snapshot
-                        lastTick = controller.getCurrentTick();
+                        lastDashboardUiTick = currentTick;
                     }
                     // Simple UI-side stall detector: report if tick hasn't advanced for > 1s
                     long stallThresholdNs = 1_000_000_000L; // 1 second
