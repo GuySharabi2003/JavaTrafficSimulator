@@ -271,9 +271,9 @@ public class DashboardTopPanel {
         }
         fastestVehiclesLabel.setText(fastestSb.toString());
         // Update travel time distribution
-        averageTravelTimeLabel.setText(String.format("Average Travel time: %.2f s", avgTravelTime));
-        maxTravelTimeLabel.setText(String.format("Max Travel time: %.2f s", maxTravelTime));
-        minTravelTimeLabel.setText(String.format("Min Travel time: %.2f s", minTravelTime));
+        averageTravelTimeLabel.setText(String.format("Average Travel time: %.2f m", avgTravelTime));
+        maxTravelTimeLabel.setText(String.format("Max Travel time: %.2f m", maxTravelTime));
+        minTravelTimeLabel.setText(String.format("Min Travel time: %.2f m", minTravelTime));
 
     }
 
