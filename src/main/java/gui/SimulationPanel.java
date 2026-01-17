@@ -4,13 +4,14 @@ import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.HashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
 
 import javax.xml.stream.XMLInputFactory;
@@ -21,6 +22,7 @@ import org.eclipse.sumo.libtraci.TraCIColor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
@@ -33,8 +35,6 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.concurrent.Task;
-import java.util.function.Consumer;
 import sim.RandomVehicles;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
@@ -171,6 +171,8 @@ public class SimulationPanel {
     private final Label hudLabel;
     private final StackPane loadingOverlay;
     private final Label loadingLabel;
+    private Button zoomInButton;
+    private Button zoomOutButton;
     private static final int XML_BUFFER_SIZE = 1024 * 1024;
 
     // Network shapes loaded from SUMO .net.xml
@@ -181,7 +183,9 @@ public class SimulationPanel {
     private double netMaxY = Double.NEGATIVE_INFINITY;
 
     // Zoom + panning + rotation
-    private double zoomFactor = 1.0;
+    private double zoomFactor = 6.0;
+    private static final double MIN_ZOOM = 3.5;
+    private static final double MAX_ZOOM = 60.0;
     private double panX = 0;
     private double panY = 0;
     private double cameraRotation = 0.0; 
@@ -222,6 +226,27 @@ public class SimulationPanel {
             this.fill = fill;
             this.bounds = bounds;
             this.layer = layer;
+        }
+    }
+
+    // Signal drawing information (to be drawn after vehicles)
+    private static class SignalDrawInfo {
+        final double x;
+        final double y;
+        final double hitX;
+        final double hitY;
+        final Color color;
+        final String laneId;
+        final Point2D mappedPos;
+
+        SignalDrawInfo(double x, double y, double hitX, double hitY, Color color, String laneId, Point2D mappedPos) {
+            this.x = x;
+            this.y = y;
+            this.hitX = hitX;
+            this.hitY = hitY;
+            this.color = color;
+            this.laneId = laneId;
+            this.mappedPos = mappedPos;
         }
     }
 
@@ -310,10 +335,10 @@ public class SimulationPanel {
         canvasContainer.getChildren().add(hudLabel);
 
         // Zoom buttons
-        Button zoomIn = new Button("＋");
-        Button zoomOut = new Button("−");
-        zoomIn.getStyleClass().add("zoom_button");
-        zoomOut.getStyleClass().add("zoom_button");
+        zoomInButton = new Button("＋");
+        zoomOutButton = new Button("−");
+        zoomInButton.getStyleClass().add("zoom_button");
+        zoomOutButton.getStyleClass().add("zoom_button");
 
         // Rotation buttons (90°)
         Button rotateLeft = new Button("↶");
@@ -321,7 +346,7 @@ public class SimulationPanel {
         rotateLeft.getStyleClass().add("zoom_button");
         rotateRight.getStyleClass().add("zoom_button");
 
-        VBox zoomBox = new VBox(5, zoomIn, zoomOut, rotateLeft, rotateRight);
+        VBox zoomBox = new VBox(5, zoomInButton, zoomOutButton, rotateLeft, rotateRight);
         zoomBox.setAlignment(Pos.TOP_RIGHT);
         StackPane.setAlignment(zoomBox, Pos.TOP_RIGHT);
         StackPane.setMargin(zoomBox, new Insets(12, 12, 0, 0));
@@ -339,10 +364,12 @@ public class SimulationPanel {
         StackPane.setAlignment(loadingOverlay, Pos.CENTER);
         canvasContainer.getChildren().add(loadingOverlay);
 
-        zoomIn.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
-        zoomOut.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
+        zoomInButton.setOnAction(e -> setZoomFactor(getZoomFactor() * 1.2));
+        zoomOutButton.setOnAction(e -> setZoomFactor(getZoomFactor() / 1.2));
         rotateLeft.setOnAction(e -> rotateCameraLeft());
         rotateRight.setOnAction(e -> rotateCameraRight());
+
+        updateZoomButtonState();
 
         // Mouse wheel zoom
         canvas.addEventFilter(ScrollEvent.SCROLL, ev -> {
@@ -371,6 +398,7 @@ public class SimulationPanel {
             double dy = e.getY() - dragStartY;
             panX = panStartX + dx;
             panY = panStartY + dy;
+            clampPanToMap();
             drawNetworkOnce();
             redraw(null);
             updateEdgeHighlightOverlay();
@@ -520,6 +548,7 @@ public class SimulationPanel {
             ParsedMapData data = task.getValue();
             if (data != null && data.netData != null) {
                 applyParsedNet(data.netData);
+                centerOnMap();
                 clearPolyShapes();
                 if (data.polyData != null && !data.polyData.isEmpty()) {
                     applyParsedPoly(data.polyData.get(data.polyData.size() - 1));
@@ -551,6 +580,7 @@ public class SimulationPanel {
         try {
             ParsedNetData data = parseNetFileStreaming(netFilePath);
             applyParsedNet(data);
+            centerOnMap();
             clearPolyShapes();
             drawNetworkOnce();
         } catch (Exception e) {
@@ -595,6 +625,43 @@ public class SimulationPanel {
         netMinY = data.netMinY;
         netMaxX = data.netMaxX;
         netMaxY = data.netMaxY;
+    }
+
+    private void centerOnMap() {
+        if (netMaxX <= netMinX || netMaxY <= netMinY) return;
+        double worldCenterX = (netMinX + netMaxX) / 2.0;
+        double worldCenterY = (netMinY + netMaxY) / 2.0;
+
+        panX = 0.0;
+        panY = 0.0;
+
+        double centerX = canvas.getWidth() / 2.0;
+        double centerY = canvas.getHeight() / 2.0;
+        Point2D mapped = mapToCanvas(worldCenterX, worldCenterY);
+        panX += (centerX - mapped.getX());
+        panY += (centerY - mapped.getY());
+        clampPanToMap();
+    }
+
+    private void clampPanToMap() {
+        if (netMaxX <= netMinX || netMaxY <= netMinY) return;
+        double w = canvas.getWidth();
+        double h = canvas.getHeight();
+
+        Point2D p1 = mapToCanvas(netMinX, netMinY);
+        Point2D p2 = mapToCanvas(netMinX, netMaxY);
+        Point2D p3 = mapToCanvas(netMaxX, netMinY);
+        Point2D p4 = mapToCanvas(netMaxX, netMaxY);
+
+        double minX = Math.min(Math.min(p1.getX(), p2.getX()), Math.min(p3.getX(), p4.getX()));
+        double maxX = Math.max(Math.max(p1.getX(), p2.getX()), Math.max(p3.getX(), p4.getX()));
+        double minY = Math.min(Math.min(p1.getY(), p2.getY()), Math.min(p3.getY(), p4.getY()));
+        double maxY = Math.max(Math.max(p1.getY(), p2.getY()), Math.max(p3.getY(), p4.getY()));
+
+        if (minX > 0) panX -= minX;
+        if (maxX < w) panX += (w - maxX);
+        if (minY > 0) panY -= minY;
+        if (maxY < h) panY += (h - maxY);
     }
 
     private void clearPolyShapes() {
@@ -1011,7 +1078,7 @@ public class SimulationPanel {
     double signalSize = 6.0;
     double signalHitSize = 14.0;
 
-        // Draw signals (cull offscreen lanes)
+        // Prepare signal drawing data
         java.util.Map<String, Point2D> tlsLabelPositions = new java.util.HashMap<>();
         java.util.Map<String, Integer> tlsLabelCounts = new java.util.HashMap<>();
         sim.manager.TrafficLightManager tlManager = null;
@@ -1021,6 +1088,9 @@ public class SimulationPanel {
                 tlManager = controller.getTrafficLightManager();
             }
         } catch (Exception ignored) {}
+
+        // Collect signal drawing info (will be drawn after vehicles for proper Z-order)
+        java.util.List<SignalDrawInfo> signalDrawInfos = new java.util.ArrayList<>();
 
         if (laneIdToFx != null) {
             Rectangle2D worldView = computeWorldViewportRect();
@@ -1040,8 +1110,7 @@ public class SimulationPanel {
                 double hitX = mapped.getX() - signalHitSize / 2;
                 double hitY = mapped.getY() - signalHitSize / 2;
 
-                gc.setFill(fxCol);
-                gc.fillRect(x, y, signalSize, signalSize);
+                signalDrawInfos.add(new SignalDrawInfo(x, y, hitX, hitY, fxCol, laneShape.laneId, mapped));
 
                 drawSignalLaneIds.add(laneShape.laneId);
                 drawSignalBounds.add(new Rectangle2D(hitX, hitY, signalHitSize, signalHitSize));
@@ -1064,31 +1133,6 @@ public class SimulationPanel {
                         }
                     } catch (Exception ignored) {}
                 }
-            }
-        }
-
-        // Draw phase duration labels near each traffic light
-        if (tlManager != null && !tlsLabelPositions.isEmpty()) {
-            SimConfig config = SimulationGUI.getConfig();
-            double stepSeconds = 1.0;
-            if (config != null && config.getStepLengthSeconds() > 0) {
-                stepSeconds = config.getStepLengthSeconds();
-            }
-            gc.setFont(javafx.scene.text.Font.font("System", 10));
-            for (var entry : tlsLabelPositions.entrySet()) {
-                String tlsId = entry.getKey();
-                Point2D pos = entry.getValue();
-                long ticks = tlManager.getPhaseDurationTicks(tlsId);
-                double seconds = ticks * stepSeconds;
-                String label = String.format("⏱ %.1fs", seconds);
-                double lx = pos.getX() + signalSize + 4;
-                double ly = pos.getY() - signalSize - 2;
-
-                gc.setStroke(Color.BLACK);
-                gc.setLineWidth(2.0);
-                gc.strokeText(label, lx, ly);
-                gc.setFill(Color.WHITE);
-                gc.fillText(label, lx, ly);
             }
         }
 
@@ -1165,6 +1209,37 @@ public class SimulationPanel {
                 } catch (Exception ex) {
                     ex.printStackTrace();
                 }
+            }
+        }
+
+        // Draw signals AFTER vehicles (so they appear on top and are not hidden)
+        for (SignalDrawInfo info : signalDrawInfos) {
+            gc.setFill(info.color);
+            gc.fillRect(info.x, info.y, signalSize, signalSize);
+        }
+
+        // Draw phase duration labels near each traffic light
+        if (tlManager != null && !tlsLabelPositions.isEmpty()) {
+            SimConfig config = SimulationGUI.getConfig();
+            double stepSeconds = 1.0;
+            if (config != null && config.getStepLengthSeconds() > 0) {
+                stepSeconds = config.getStepLengthSeconds();
+            }
+            gc.setFont(javafx.scene.text.Font.font("System", 10));
+            for (var entry : tlsLabelPositions.entrySet()) {
+                String tlsId = entry.getKey();
+                Point2D pos = entry.getValue();
+                long ticks = tlManager.getPhaseDurationTicks(tlsId);
+                double seconds = ticks * stepSeconds;
+                String label = String.format("⏱ %.1fs", seconds);
+                double lx = pos.getX() + signalSize + 4;
+                double ly = pos.getY() - signalSize - 2;
+
+                gc.setStroke(Color.BLACK);
+                gc.setLineWidth(2.0);
+                gc.strokeText(label, lx, ly);
+                gc.setFill(Color.WHITE);
+                gc.fillText(label, lx, ly);
             }
         }
     }
@@ -1507,7 +1582,7 @@ public class SimulationPanel {
     public void setZoomFactor(double zoomFactor) {
         // Center-screen zoom: adjust pan so the canvas center stays focused
         double oldZoom = this.zoomFactor;
-        double newZoom = Math.max(0.25, Math.min(70, zoomFactor));
+        double newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomFactor));
 
         double centerX = canvas.getWidth() / 2.0;
         double centerY = canvas.getHeight() / 2.0;
@@ -1524,6 +1599,9 @@ public class SimulationPanel {
         double dy = centerY - mappedNew.getY();
         panX += dx;
         panY += dy;
+        clampPanToMap();
+
+        updateZoomButtonState();
 
         drawNetworkOnce();
         redraw(null);
@@ -1545,6 +1623,7 @@ public class SimulationPanel {
         double dy = centerY - mappedNew.getY();
         panX += dx;
         panY += dy;
+        clampPanToMap();
 
         drawNetworkOnce();
         redraw(null);
@@ -1567,6 +1646,7 @@ public class SimulationPanel {
         double dy = centerY - mappedNew.getY();
         panX += dx;
         panY += dy;
+        clampPanToMap();
 
         drawNetworkOnce();
         redraw(null);
@@ -1578,6 +1658,13 @@ public class SimulationPanel {
      */
     public double getCameraRotation() {
         return cameraRotation;
+    }
+
+    private void updateZoomButtonState() {
+        if (zoomInButton == null || zoomOutButton == null) return;
+        double z = getZoomFactor();
+        zoomInButton.setDisable(z >= MAX_ZOOM);
+        zoomOutButton.setDisable(z <= MIN_ZOOM);
     }
 
     public java.util.List<java.util.List<javafx.geometry.Point2D>> getPolylinesForStreet(String streetName) {
