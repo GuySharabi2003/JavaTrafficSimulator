@@ -560,7 +560,7 @@ public class SimulationFrame {
                 }
                 
                 else {
-                    String input = rerouteToEdgeField.getText().trim();
+                    String input = rerouteToEdgeCombo.getValue().trim();
                     String toEdge = simulationPanel.getFirstEdgeIdForStreet(input);
                     if (toEdge == null) {
                         // case-insensitive match against known street names
