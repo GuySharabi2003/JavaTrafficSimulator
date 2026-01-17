@@ -70,21 +70,29 @@ public class SimConfig {
     private boolean emergencyPriorityEnabled = true;
     private double emergencyBoostFactor = 2.0; // Emergency counts as 2 vehicles
     private int minQueueForSwitch = 1;
-    private boolean logPhaseLaneMapping = false;
+    private boolean logPhaseLaneMapping = true;
 
     // --- 6. Logging / Debug ---
-    private boolean logTrafficLightDecisions = false;
-    private boolean logTlsStatesPerTick = false;
-    private boolean logVehicleCountPerTick = false;
-    private boolean logVehicleDetails = false;
-    private boolean logLiveSpawning = false;
-    private boolean logConfigChanges = false;
+    private boolean logTrafficLightDecisions = true;
+    private boolean logTlsStatesPerTick = true;
+    private boolean logVehicleCountPerTick = true;
+    private boolean logVehicleDetails = true;
+    private boolean logLiveSpawning = true;
+    private boolean logConfigChanges = true;
 
     // --- 7. Dashboard emissions aggregation ---
     // How often to refresh aggregated emissions (in ticks); higher = less overhead
     private int emissionUpdatePeriodTicks = 30; // default ~ every 30 ticks
     // Use vehicle-based aggregation (fewer TraCI calls) instead of summing all edges
     private boolean aggregateEmissionsByVehicles = true;
+
+    // --- 8. Dashboard refresh intervals ---
+    // Overall UI refresh period for the dashboard (in ticks)
+    private int dashboardRefreshPeriodTicks = 1;
+    // Per-section UI refresh periods (in ticks)
+    private int dashboardTopRefreshPeriodTicks = 1;
+    private int dashboardMidRefreshPeriodTicks = 1;
+    private int dashboardBottomRefreshPeriodTicks = 1;
 
     // getters + setters
     public boolean isCacheVehicleStaticProps() { return cacheVehicleStaticProps; }
@@ -401,6 +409,18 @@ public class SimConfig {
 
     public boolean isAggregateEmissionsByVehicles() { return aggregateEmissionsByVehicles; }
     public void setAggregateEmissionsByVehicles(boolean v) { this.aggregateEmissionsByVehicles = v; }
+
+    public int getDashboardRefreshPeriodTicks() { return Math.max(1, dashboardRefreshPeriodTicks); }
+    public void setDashboardRefreshPeriodTicks(int v) { this.dashboardRefreshPeriodTicks = Math.max(1, v); }
+
+    public int getDashboardTopRefreshPeriodTicks() { return Math.max(1, dashboardTopRefreshPeriodTicks); }
+    public void setDashboardTopRefreshPeriodTicks(int v) { this.dashboardTopRefreshPeriodTicks = Math.max(1, v); }
+
+    public int getDashboardMidRefreshPeriodTicks() { return Math.max(1, dashboardMidRefreshPeriodTicks); }
+    public void setDashboardMidRefreshPeriodTicks(int v) { this.dashboardMidRefreshPeriodTicks = Math.max(1, v); }
+
+    public int getDashboardBottomRefreshPeriodTicks() { return Math.max(1, dashboardBottomRefreshPeriodTicks); }
+    public void setDashboardBottomRefreshPeriodTicks(int v) { this.dashboardBottomRefreshPeriodTicks = Math.max(1, v); }
 
     /**
      * Adjusts the tick sleep time by adding or subtracting a given amount.

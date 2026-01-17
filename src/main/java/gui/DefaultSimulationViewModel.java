@@ -40,7 +40,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     /**
      * Returns the list of vehicles in the current simulation step.
-     * It first tries to use the cached list and falls back to a direct query if needed. 
+     * It returns the cached list populated by the simulation update loop.
      *
      * @return List of SimVehicle objects, or an empty list if an error occurs.
      */
@@ -50,11 +50,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             return new ArrayList<>();
         }
         try {
-            // try cached list first (valid after first simulation step)
             return vehicleManager.getVehiclesCached();
-        } catch (IllegalStateException e) {
-            // fallback: direct TraCI access before the first cache update
-            return vehicleManager.getVehicles();
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();

@@ -7,7 +7,11 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -26,11 +30,13 @@ import sim.manager.VehicleManager;
 public class RandomVehicles {
     private static final Logger log = LoggerFactory.getLogger(RandomVehicles.class);
     private static final int XML_BUFFER_SIZE = 1024 * 1024;
-    // Global unique sequence for live vehicle IDs to avoid collisions across threads
-    private static final java.util.concurrent.atomic.AtomicLong LIVE_SEQ =
-            new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
-
-
+    private static final String[] RANDOM_COLORS = {
+        "0,0,1",      // Blue
+        "1,0,0",      // Red
+        "0,1,0",      // Green
+        "1,1,0",      // Yellow
+        "1,0.5,0"     // Orange
+    };
     // Number of random vehicles to create
     private static int vehicleCount = 0;
 
@@ -243,6 +249,7 @@ public class RandomVehicles {
 
     // Generate a fixed or random number of vehicles
     public static void randomVehicles(int vehicleCount, sim.config.SimConfig config) {
+        long initStartNanos = System.nanoTime();
         if (vehicleCount == -1) {
             RandomVehicles.vehicleCount = (int) (Math.random() * 20) + 10; // 10–30
         } else {
@@ -305,30 +312,55 @@ public class RandomVehicles {
         Arrays.sort(departTime);
 
         StringBuilder vehicles = new StringBuilder();
-        Random rnd = new Random();
+        String[] routeIdArray = routeIds.toArray(new String[0]);
+        String[] typeByIndex = new String[RandomVehicles.vehicleCount];
+        String[] routeByIndex = new String[RandomVehicles.vehicleCount];
+        String[] colorByIndex = new String[RandomVehicles.vehicleCount];
 
+        int threads = Math.max(1, Runtime.getRuntime().availableProcessors());
+        ExecutorService executor = Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "rv-route-worker");
+            t.setDaemon(true);
+            return t;
+        });
+        List<Future<?>> futures = new ArrayList<>(RandomVehicles.vehicleCount);
 
-        // Restore simple vehicle generation loop (no static reachability check)
         for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
-            String typeId = pickRandomType(config);
-            String vClass = getVClassForType(typeId);
+            final int idx = i;
+            futures.add(executor.submit(() -> {
+                String typeId = pickRandomType(config);
+                String vClass = getVClassForType(typeId);
+                String routeId = pickCompatibleRouteId(routeIdArray, vClass, ThreadLocalRandom.current());
+                if (routeId == null || routeId.isEmpty()) {
+                    return;
+                }
+                String colorAttr = RANDOM_COLORS[ThreadLocalRandom.current().nextInt(RANDOM_COLORS.length)];
+                typeByIndex[idx] = typeId;
+                routeByIndex[idx] = routeId;
+                colorByIndex[idx] = colorAttr;
+            }));
+        }
 
-            // try to pick a route compatible with the vehicle class
-            String routeId = null;
-            if (!routeIds.isEmpty()) {
-                int startIdx = rnd.nextInt(routeIds.size());
-                for (int k = 0; k < routeIds.size(); k++) {
-                    String candidate = routeIds.get((startIdx + k) % routeIds.size());
-                    if (isRouteCompatibleForVClass(candidate, vClass)) {
-                        routeId = candidate;
-                        break;
-                    }
-                }
-                if (routeId == null) {
-                    routeId = routeIds.get(startIdx);
-                }
-            } else {
-                routeId = "r0";
+        for (int i = 0; i < futures.size(); i++) {
+            try {
+                futures.get(i).get();
+            } catch (Exception e) {
+                log.warn("[RV] Route task failed for index {}", i, e);
+            }
+        }
+        executor.shutdown();
+        try {
+            executor.awaitTermination(30, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        int created = 0;
+        for (int i = 0; i < RandomVehicles.vehicleCount; i++) {
+            String typeId = typeByIndex[i];
+            String routeId = routeByIndex[i];
+            if (typeId == null || routeId == null || routeId.isEmpty()) {
+                continue;
             }
 
             // Attribute from vType (for comment + color)
@@ -346,16 +378,7 @@ public class RandomVehicles {
                 vehicles.append("-->\n");
             }
 
-            // Random colors options (Blue, Red, Green, Yellow, Orange)
-            String[] randomColors = {
-                "0,0,1",      // Blue
-                "1,0,0",      // Red
-                "0,1,0",      // Green
-                "1,1,0",      // Yellow
-                "1,0.5,0"     // Orange
-            };
-            
-            String colorAttr = randomColors[rnd.nextInt(randomColors.length)];
+            String colorAttr = colorByIndex[i];
 
             vehicles.append("    <vehicle id=\"")
                     .append(typeId)
@@ -376,11 +399,21 @@ public class RandomVehicles {
             }
 
             vehicles.append("/>\n");
+            created++;
         }
 
         // For generated routes include them in the file, for compatible base routes only vehicles are appended
         String routesXmlOut = generatedRoutesXml; // pass generated routes if present; wrapFinalFile will merge appropriately
-        wrapFinalFile(routesXmlOut, vehicles.toString(), config);
+    wrapFinalFile(routesXmlOut, vehicles.toString(), config);
+
+    long totalNanos = System.nanoTime() - initStartNanos;
+    double totalMs = totalNanos / 1_000_000.0;
+    double avgMs = created > 0 ? totalMs / created : 0.0;
+    log.info("[RV] Initial vehicles prepared in {} ms (avg {} ms/vehicle, created {}/{})",
+        String.format(java.util.Locale.US, "%.2f", totalMs),
+        String.format(java.util.Locale.US, "%.2f", avgMs),
+        created,
+        RandomVehicles.vehicleCount);
     }
 
     private static void ensureNetEdgesLoaded(sim.config.SimConfig cfg) {
@@ -527,6 +560,20 @@ public class RandomVehicles {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static String pickCompatibleRouteId(String[] routeIdArray,
+                                                String vClass,
+                                                ThreadLocalRandom rnd) {
+        if (routeIdArray == null || routeIdArray.length == 0) return null;
+        int startIdx = rnd.nextInt(routeIdArray.length);
+        for (int k = 0; k < routeIdArray.length; k++) {
+            String candidate = routeIdArray[(startIdx + k) % routeIdArray.length];
+            if (isRouteCompatibleForVClass(candidate, vClass)) {
+                return candidate;
+            }
+        }
+        return routeIdArray[startIdx];
     }
 
     /**

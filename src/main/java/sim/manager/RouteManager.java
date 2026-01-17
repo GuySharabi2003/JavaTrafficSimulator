@@ -12,6 +12,24 @@ import org.eclipse.sumo.libtraci.StringVector;
  */
 public class RouteManager {
     private static final Logger log = LoggerFactory.getLogger(RouteManager.class);
+    private static final Object TRACI_LOCK = new Object();
+
+    record RouteKey(String from, String to, String type) {}
+
+    private static final class RouteComputationException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        RouteComputationException(Exception cause) {
+            super(cause);
+        }
+
+        @Override
+        public synchronized Exception getCause() {
+            return (Exception) super.getCause();
+        }
+    }
+
+    private final java.util.concurrent.ConcurrentHashMap<RouteKey, StringVector> routeCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Calculates a route between two edges and assigns it to an existing vehicle.
@@ -30,15 +48,16 @@ public class RouteManager {
                                         String fromEdge,
                                         String toEdge,
                                         String vType) throws Exception {
-        var result = Simulation.findRoute(fromEdge, toEdge, vType);
-        var edges = result.getEdges();
+        var edges = getCachedRoute(fromEdge, toEdge, vType);
 
         if (edges == null || edges.isEmpty()) {
             log.error("No route from {} to {} found.", fromEdge, toEdge);
             return false;
         }
 
-        Vehicle.setRoute(vehId, edges);
+        synchronized (TRACI_LOCK) {
+            Vehicle.setRoute(vehId, edges);
+        }
         //System.out.println("New route for " + vehId + ": " + edges);
         return true;
     }
@@ -58,9 +77,7 @@ public class RouteManager {
     public StringVector findRoute(String fromEdge,
                                   String toEdge,
                                   String vType) throws Exception {
-        var result = Simulation.findRoute(fromEdge, toEdge, vType);
-        var edges = result.getEdges();
-        return (edges != null) ? edges : new StringVector();
+        return getCachedRoute(fromEdge, toEdge, vType);
     }
 
     /**
@@ -85,9 +102,12 @@ public class RouteManager {
         }
 
         // read current route, append segment and set new route
-        var current = Vehicle.getRoute(vehId);
-        current.addAll(segment);
-        Vehicle.setRoute(vehId, current);
+        StringVector current;
+        synchronized (TRACI_LOCK) {
+            current = Vehicle.getRoute(vehId);
+            current.addAll(segment);
+            Vehicle.setRoute(vehId, current);
+        }
         log.info("Appended route for {}: {}", vehId, current);
         return true;
     }
@@ -104,8 +124,7 @@ public class RouteManager {
     public boolean routeExists(String fromEdge,
                                String toEdge,
                                String vType) throws Exception {
-        var result = Simulation.findRoute(fromEdge, toEdge, vType);
-        var edges = result.getEdges();
+        var edges = getCachedRoute(fromEdge, toEdge, vType);
         return edges != null && !edges.isEmpty();
     }
 
@@ -124,7 +143,32 @@ public class RouteManager {
             log.error("Attempted to set an empty route for {}", vehId);
             return;
         }
-        Vehicle.setRoute(vehId, edges);
+        synchronized (TRACI_LOCK) {
+            Vehicle.setRoute(vehId, edges);
+        }
         log.info("Route set for {}: {}", vehId, edges);
+    }
+
+    private StringVector getCachedRoute(String fromEdge, String toEdge, String vType) throws Exception {
+        RouteKey key = new RouteKey(fromEdge, toEdge, vType);
+        try {
+            return routeCache.computeIfAbsent(key, k -> {
+                try {
+                    return computeRoute(k);
+                } catch (Exception e) {
+                    throw new RouteComputationException(e);
+                }
+            });
+        } catch (RouteComputationException e) {
+            throw e.getCause();
+        }
+    }
+
+    private StringVector computeRoute(RouteKey key) throws Exception {
+        synchronized (TRACI_LOCK) {
+            var result = Simulation.findRoute(key.from(), key.to(), key.type());
+            var edges = result.getEdges();
+            return (edges != null) ? edges : new StringVector();
+        }
     }
 }

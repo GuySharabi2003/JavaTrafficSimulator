@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.sumo.libtraci.TrafficLight;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -59,6 +60,11 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
                 int phaseCount = trafficLightManager.getPhaseCount(tlsId);
                 if (phaseCount <= 0) continue;
 
+                // Prevent SUMO's internal program from switching early
+                double stepSeconds = Math.max(0.01, config.getStepLengthSeconds());
+                double holdSeconds = Math.max(1, config.getMaxGreenTicks()) * stepSeconds;
+                TrafficLight.setPhaseDuration(tlsId, holdSeconds);
+
                 // 1) If user lock is active, do not switch automatically
                 if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
                     int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
@@ -75,7 +81,8 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
                     continue;
                 }
 
-                int current = currentPhaseIndex.getOrDefault(tlsId, 0);
+                int current = currentPhaseIndex.getOrDefault(tlsId, trafficLightManager.getCurrentPhaseIndex(tlsId));
+                currentPhaseIndex.put(tlsId, current);
                 int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                 phaseDurationTicks.put(tlsId, duration);
 

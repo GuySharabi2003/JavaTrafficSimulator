@@ -11,6 +11,7 @@ import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.Lane;
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
+import org.eclipse.sumo.libtraci.Vehicle;
 
 import sim.config.NetXmlCache;
 import sim.config.SimConfig;
@@ -38,6 +39,9 @@ public class StatisticsManager {
 
     private double totalSimCO2Emissions = 0.0; // total CO2 emissions in mg
     private double totalSimNoiseEmissions = 0.0; // total Noise emissions
+
+    // Cached simulation time (fallback when TraCI time is unavailable)
+    private volatile double cachedSimTimeSeconds = 0.0;
 
     // Cache edge ids once to avoid repeated Edge.getIDList() calls on large networks
     private volatile org.eclipse.sumo.libtraci.StringVector cachedEdgeIds = null;
@@ -78,6 +82,18 @@ public class StatisticsManager {
         }
         edgeIdToNameCache.put(edgeId, name);
         return name;
+    }
+    private java.util.Set<String> getActiveVehicleIdSet() {
+        try {
+            StringVector ids = Vehicle.getIDList();
+            java.util.Set<String> result = new java.util.HashSet<>(Math.max(16, ids.size() * 2));
+            for (int i = 0; i < ids.size(); i++) {
+                result.add(ids.get(i));
+            }
+            return result;
+        } catch (Exception ignore) {
+            return java.util.Collections.emptySet();
+        }
     }
     
     /**
@@ -191,7 +207,27 @@ public class StatisticsManager {
      * @return current simulation time from SUMO (in seconds)
      */
     public double getCurrentTime() {
-        return Simulation.getTime();
+        try {
+            double t = Simulation.getTime();
+            if (Double.isFinite(t) && t >= 0) {
+                cachedSimTimeSeconds = t;
+                return t;
+            }
+        } catch (Exception ignore) {
+            // Fallback below
+        }
+        return cachedSimTimeSeconds;
+    }
+
+    /**
+     * Updates the cached simulation time (used as a fallback if TraCI time is unavailable).
+     *
+     * @param simTimeSeconds simulation time in seconds
+     */
+    public void updateCurrentTime(double simTimeSeconds) {
+        if (Double.isFinite(simTimeSeconds) && simTimeSeconds >= 0) {
+            cachedSimTimeSeconds = simTimeSeconds;
+        }
     }
 
 
@@ -238,7 +274,7 @@ public class StatisticsManager {
         double currentTime = getCurrentTime();
         List<SimVehicle> currentVehicles = vehicleManager.getVehiclesCached();
         // Speed up membership checks by using a set of current vehicle IDs
-        java.util.Set<String> currentIds = new java.util.HashSet<>();
+        java.util.Set<String> currentIds = new java.util.HashSet<>(Math.max(16, currentVehicles.size() * 2));
         for (SimVehicle v : currentVehicles) currentIds.add(v.getId());
         
         // Track new vehicles by recording their start time
@@ -250,21 +286,15 @@ public class StatisticsManager {
         }
 
         
-        // Check for vehicles no longer in simulation
-        List<String> departedVehicles = new ArrayList<>();
-        for (String vehicleId : vehicleDepartureTimes.keySet()) {
-            // Fast membership check via set
-            if (!currentIds.contains(vehicleId)) {
-                departedVehicles.add(vehicleId);
+        // Check for vehicles no longer in simulation and remove in one pass
+        java.util.Iterator<Map.Entry<String, Double>> it = vehicleDepartureTimes.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, Double> entry = it.next();
+            if (!currentIds.contains(entry.getKey())) {
+                double travelTime = currentTime - entry.getValue();
+                completedRouteTravelTimes.push(travelTime);
+                it.remove();
             }
-        }
-        
-        // Calculate travel times for departed vehicles
-        for (String vehicleId : departedVehicles) {
-            double departureTime = vehicleDepartureTimes.remove(vehicleId); // remove from departure times map and get departure time
-            double travelTime = currentTime - departureTime; // calculate travel time
-            completedRouteTravelTimes.push(travelTime); // add travel time to completed list
-            allTravelTimes.add(travelTime); // add to all travel times
         }
     }
     
@@ -474,10 +504,7 @@ public class StatisticsManager {
         List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
         double totalDistance = 0.0;
         for (SimVehicle v : vehicles) {
-            Double distance = v.getDistance();
-            if (distance != null) {
-                totalDistance += distance;
-            }
+            totalDistance += v.getDistance();
         }
         return totalDistance;
     }
@@ -846,7 +873,14 @@ public class StatisticsManager {
     // Faster alternative using vehicles (fewer TraCI calls than all edges on big maps)
     public double getTotalCO2EmissionByVehicles(VehicleManager vm) {
         double sum = 0.0;
+        java.util.Set<String> activeIds = getActiveVehicleIdSet();
+        if (activeIds.isEmpty()) {
+            return 0.0;
+        }
         for (SimVehicle v : vm.getVehiclesCached()) {
+            if (!activeIds.contains(v.getId())) {
+                continue;
+            }
             try {
                 sum += org.eclipse.sumo.libtraci.Vehicle.getCO2Emission(v.getId());
             } catch (Exception ignore) {}
@@ -856,7 +890,14 @@ public class StatisticsManager {
 
     public double getTotalNoiseEmissionByVehicles(VehicleManager vm) {
         double sum = 0.0;
+        java.util.Set<String> activeIds = getActiveVehicleIdSet();
+        if (activeIds.isEmpty()) {
+            return 0.0;
+        }
         for (SimVehicle v : vm.getVehiclesCached()) {
+            if (!activeIds.contains(v.getId())) {
+                continue;
+            }
             try {
                 sum += org.eclipse.sumo.libtraci.Vehicle.getNoiseEmission(v.getId());
             } catch (Exception ignore) {}
@@ -1122,10 +1163,7 @@ public class StatisticsManager {
         // Calculate total distance (same logic as getTotalDistanceTraveled())
         double totalDistance = 0.0;
         for (SimVehicle v : filteredVehicles) {
-            Double distance = v.getDistance();
-            if (distance != null) {
-                totalDistance += distance;
-            }
+            totalDistance += v.getDistance();
         }
         stats.put("totalDistance_m", totalDistance);
         stats.put("averageDistance_m", totalDistance / count);
@@ -1143,15 +1181,12 @@ public class StatisticsManager {
         // Get vehicles with highest distance traveled
         List<SimVehicle> sortedByDistance = new ArrayList<>(filteredVehicles);
         sortedByDistance.sort((a, b) -> {
-            Double distA = a.getDistance() != null ? a.getDistance() : 0.0;
-            Double distB = b.getDistance() != null ? b.getDistance() : 0.0;
-            return Double.compare(distB, distA);
+            return Double.compare(b.getDistance(), a.getDistance());
         });
         Map<String, Double> highestDistanceVehiclesMap = new LinkedHashMap<>();
         for (int i = 0; i < Math.min(5, sortedByDistance.size()); i++) {
             SimVehicle v = sortedByDistance.get(i);
-            Double distance = v.getDistance() != null ? v.getDistance() : 0.0;
-            highestDistanceVehiclesMap.put(v.getId(), distance / 1000.0); // Convert to km
+            highestDistanceVehiclesMap.put(v.getId(), v.getDistance() / 1000.0); // Convert to km
         }
         stats.put("highestDistanceVehicles", highestDistanceVehiclesMap);
         

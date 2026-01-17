@@ -17,6 +17,7 @@ import sim.manager.StatisticsManager;
 import sim.manager.StatsSnapshot;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
+import sim.model.SimVehicle;
 
 /**
  * Central controller that manages the lifetime of a SUMO/libtraci simulation.
@@ -24,6 +25,7 @@ import sim.manager.VehicleManager;
  */
 public class SimulationController {
     private static final Logger log = LoggerFactory.getLogger(SimulationController.class);
+    private static final int DASHBOARD_UPDATE_PERIOD = 5;
 
     private final VehicleManager vehicleManager;
     private final TrafficLightManager trafficLightManager;
@@ -38,6 +40,7 @@ public class SimulationController {
 
     // Global tick counter for the simulation
     private long currentTick = 0;
+    private long lastDashboardUpdateTick = -1;
 
     // Live spawn request queue processed on the simulation thread to avoid TraCI concurrency issues
     private static class SpawnRequest {
@@ -125,7 +128,14 @@ public class SimulationController {
      */
     public synchronized void reconfigureTlController() {
         String strategy = config.getTlStrategy();
-        log.info("(Re)configuring traffic light strategy: {}", strategy);
+    log.info("(Re)configuring traffic light strategy: {}", strategy);
+    log.info("TLS config: minGreen={}, maxGreen={}, maxRed={}, hysteresis={}, randomP={}, stepLength={}s",
+        config.getMinGreenTicks(),
+        config.getMaxGreenTicks(),
+        config.getMaxRedTicks(),
+        config.getHysteresis(),
+        config.getRandomTlSwitchProbability(),
+        config.getStepLengthSeconds());
         if ("off".equalsIgnoreCase(strategy)) {
             // Manual mode: no automatic traffic light controller
             this.tlController = null;
@@ -240,6 +250,10 @@ public class SimulationController {
             currentTick++; // advance tick
             trafficLightManager.setCurrentTick(currentTick);
 
+            // Update cached sim time for fallback (based on configured step length)
+            double simTimeFromTick = currentTick * config.getStepLengthSeconds();
+            statisticsManager.updateCurrentTime(simTimeFromTick);
+
             // Warm up edge cache on the simulation thread to avoid TraCI calls from UI thread
             try { edgeManager.prefetchAllNormalEdgesOnce(); } catch (Exception ignore) {}
 
@@ -266,68 +280,112 @@ public class SimulationController {
                     // Pull latest emission update period from config (live-tunable)
                     this.emissionUpdatePeriod = Math.max(1, this.config.getEmissionUpdatePeriodTicks());
                     long tBeforeStats = System.nanoTime();
-                    double simTime = statisticsManager.getCurrentTime();
-                    double avgSpeed = statisticsManager.getAverageSpeed();
-                    double avgVehPerEdge = statisticsManager.getAverageVehiclesPerEdgeCached();
-
-                    int cars = vehicleManager.getVehiclesByType("car").size();
-                    int buses = vehicleManager.getVehiclesByType("bus").size();
-                    int trucks = vehicleManager.getVehiclesByType("truck").size();
-                    int taxis = vehicleManager.getVehiclesByType("taxi").size();
-                    int emergency = vehicleManager.getVehiclesByType("emergency").size();
-
-                    // Calculate color statistics
-                    java.util.Map<ColorFilter, Integer> colorCounts = statisticsManager.getVehicleCountByColor();
-
-                    java.util.Map<String, Integer> hotspots = statisticsManager.getCongestionHotspotsCached(0);
-
-                    // Top fastest vehicles map (vehId -> speed)
-                    java.util.List<sim.model.SimVehicle> fastestList = statisticsManager.getNVehiclesWithHighestSpeed(5);
-                    java.util.Map<String, Double> fastestMap = new java.util.LinkedHashMap<>();
-                    for (sim.model.SimVehicle v : fastestList) {
-                        fastestMap.put(v.getId(), v.getSpeed());
-                    }
-
-                    // Travel time update and pop
-                    statisticsManager.updateVehicleTravelTimes();
-                    double lastTravelTime = statisticsManager.popLastCompletedRouteTravelTime();
-
-                    // Calculate tick speed
                     long tickSleepMillis = config.getTickSleepMillis();
                     double tickSpeed = tickSleepMillis > 0 ? 1000.0 / tickSleepMillis : 0.0;
 
-            boolean doEmissionUpdate = (lastEmissionUpdateTick < 0 || (currentTick - lastEmissionUpdateTick) >= emissionUpdatePeriod);
-            double co2 = doEmissionUpdate
-                ? statisticsManager.getTotalCO2Aggregated(this.config, this.vehicleManager)
-                            : (latestStats != null ? latestStats.totalCO2Emission : 0.0);
-            double noise = doEmissionUpdate
-                ? statisticsManager.getTotalNoiseAggregated(this.config, this.vehicleManager)
-                            : (latestStats != null ? latestStats.totalNoiseEmission : 0.0);
-            if (doEmissionUpdate) {
-                        lastEmissionUpdateTick = currentTick;
+                    boolean doFullStats = latestStats == null
+                            || (currentTick - lastDashboardUpdateTick) >= DASHBOARD_UPDATE_PERIOD;
+
+                    if (!doFullStats && latestStats != null) {
+                        double simTime = statisticsManager.getCurrentTime();
+                        StatsSnapshot previous = latestStats;
+                        latestStats = new StatsSnapshot(
+                                currentTick,
+                                simTime,
+                                tickSpeed,
+                                previous.averageSpeed,
+                                previous.averageVehiclesPerEdge,
+                                previous.cars,
+                                previous.buses,
+                                previous.trucks,
+                                previous.taxis,
+                                previous.emergency,
+                                previous.colorCounts,
+                                previous.congestionHotspots,
+                                previous.topFastestVehicles,
+                                previous.totalCO2Emission,
+                                previous.totalNoiseEmission,
+                                previous.lastCompletedRouteTravelTime,
+                                previous.avgTravelTime,
+                                previous.maxTravelTime,
+                                previous.minTravelTime
+                        );
+                    } else {
+                        double simTime = statisticsManager.getCurrentTime();
+                        double avgSpeed = statisticsManager.getAverageSpeed();
+                        double avgVehPerEdge = statisticsManager.getAverageVehiclesPerEdgeCached();
+
+                        int cars = 0;
+                        int buses = 0;
+                        int trucks = 0;
+                        int taxis = 0;
+                        int emergency = 0;
+                        for (SimVehicle vehicle : vehicleManager.getVehiclesCached()) {
+                            String typeId = vehicle.getTypeID();
+                            if (typeId == null) {
+                                continue;
+                            }
+                            switch (typeId) {
+                                case "car": cars++; break;
+                                case "bus": buses++; break;
+                                case "truck": trucks++; break;
+                                case "taxi": taxis++; break;
+                                case "emergency": emergency++; break;
+                                default: break;
+                            }
+                        }
+
+                        // Calculate color statistics
+                        java.util.Map<ColorFilter, Integer> colorCounts = statisticsManager.getVehicleCountByColor();
+
+                        java.util.Map<String, Integer> hotspots = statisticsManager.getCongestionHotspotsCached(0);
+
+                        // Top fastest vehicles map (vehId -> speed)
+                        java.util.List<SimVehicle> fastestList = statisticsManager.getNVehiclesWithHighestSpeed(5);
+                        java.util.Map<String, Double> fastestMap = new java.util.LinkedHashMap<>();
+                        for (SimVehicle v : fastestList) {
+                            fastestMap.put(v.getId(), v.getSpeed());
+                        }
+
+                        // Travel time update and pop
+                        statisticsManager.updateVehicleTravelTimes();
+                        double lastTravelTime = statisticsManager.popLastCompletedRouteTravelTime();
+
+                        boolean doEmissionUpdate = (lastEmissionUpdateTick < 0
+                                || (currentTick - lastEmissionUpdateTick) >= emissionUpdatePeriod);
+                        double co2 = doEmissionUpdate
+                            ? statisticsManager.getTotalCO2Aggregated(this.config, this.vehicleManager)
+                                    : (latestStats != null ? latestStats.totalCO2Emission : 0.0);
+                        double noise = doEmissionUpdate
+                            ? statisticsManager.getTotalNoiseAggregated(this.config, this.vehicleManager)
+                                    : (latestStats != null ? latestStats.totalNoiseEmission : 0.0);
+                        if (doEmissionUpdate) {
+                            lastEmissionUpdateTick = currentTick;
+                        }
+
+            double avgTravelTime = statisticsManager.getAvgTravelTime();
+            double maxTravelTime = statisticsManager.getMaxTravelTime();
+            double minTravelTime = statisticsManager.getMinTravelTime();
+
+                        latestStats = new StatsSnapshot(
+                                currentTick,
+                                simTime,
+                                tickSpeed,
+                                avgSpeed,
+                                avgVehPerEdge,
+                                cars, buses, trucks, taxis, emergency,
+                                colorCounts,
+                                hotspots,
+                                fastestMap,
+                                co2,
+                                noise,
+                lastTravelTime,
+                avgTravelTime,
+                maxTravelTime,
+                minTravelTime
+                        );
+                        lastDashboardUpdateTick = currentTick;
                     }
-
-                    double avgTravelTime = statisticsManager.getAvgTravelTime();
-                    double maxTravelTime = statisticsManager.getMaxTravelTime();
-                    double minTravelTime = statisticsManager.getMinTravelTime();
-
-                    latestStats = new StatsSnapshot(
-                            currentTick,
-                            simTime,
-                            tickSpeed,
-                            avgSpeed,
-                            avgVehPerEdge,
-                            cars, buses, trucks, taxis, emergency,
-                            colorCounts,
-                            hotspots,
-                            fastestMap,
-                            co2,
-                            noise,
-                            lastTravelTime,
-                            avgTravelTime,
-                            maxTravelTime,
-                            minTravelTime
-                    );
                     long tAfterStats = System.nanoTime();
                     // Per-tick performance trace (DEBUG level). Helps detect periodic stalls.
                     if (log.isDebugEnabled()) {
@@ -335,7 +393,7 @@ public class SimulationController {
                         long durCacheMs   = (tAfterCache - tBeforeCache) / 1_000_000;
                         long durSpawnMs   = (tAfterLiveSpawn - tBeforeLiveSpawn) / 1_000_000;
                         long durStatsMs   = (tAfterStats - tBeforeStats) / 1_000_000;
-                        log.debug("Tick {} | simStep={}ms, cache={}ms, liveSpawn(count={})={}ms, stats={}ms", 
+                        log.debug("Tick {} | simStep={}ms, cache={}ms, liveSpawn(count={})={}ms, stats={}ms",
                                 currentTick, durSimStepMs, durCacheMs, liveSpawnCount, durSpawnMs, durStatsMs);
                     }
                 } catch (Throwable ignore) {}

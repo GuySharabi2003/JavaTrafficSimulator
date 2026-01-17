@@ -1142,6 +1142,7 @@ public class SimulationPanel {
         // Draw vehicles (cull by viewport to reduce draw calls on large maps)
         if (vehicles != null) {
             double scale = computeScale();
+            double vehicleScale = computeVehicleScale(scale);
             Rectangle2D worldView = computeWorldViewportRect();
             for (SimVehicle vehicle : vehicles) {
                 try {
@@ -1191,8 +1192,18 @@ public class SimulationPanel {
                     }
 
                     Point2D p0 = mapToCanvas(vehicle.getX(),     vehicle.getY());
-                    double drawLength = length * scale;
-                    double drawWidth  = width  * scale;
+                    double drawLength = length * vehicleScale;
+                    double drawWidth  = width  * vehicleScale;
+                    double minVehiclePixels = 12.0;
+                    double minVehicleWidthPixels = 6.0;
+                    if (drawLength < minVehiclePixels) {
+                        double ratio = minVehiclePixels / Math.max(0.001, drawLength);
+                        drawLength = minVehiclePixels;
+                        drawWidth = drawWidth * ratio;
+                    }
+                    if (drawWidth < minVehicleWidthPixels) {
+                        drawWidth = minVehicleWidthPixels;
+                    }
 
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
@@ -1258,6 +1269,17 @@ public class SimulationPanel {
         if (worldWidth <= 0 || worldHeight <= 0) return 1.0;
         double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
         return baseScale * zoomFactor;
+    }
+
+    /**
+     * Boosts vehicle scale slightly when zoomed out to keep vehicles visible,
+     * while preserving relative size when zoomed in.
+     */
+    private double computeVehicleScale(double baseScale) {
+        double z = zoomFactor;
+        if (z <= 0) return baseScale;
+        double boost = (z < 1.0) ? Math.min(6.0, 1.4 / Math.pow(z, 0.75)) : 1.0;
+        return baseScale * boost;
     }
 
     /**

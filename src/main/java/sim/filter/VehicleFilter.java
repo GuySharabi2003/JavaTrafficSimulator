@@ -150,7 +150,7 @@ public class VehicleFilter {
             return vehicles;
         }
         
-        List<SimVehicle> filtered = new ArrayList<>();
+        List<SimVehicle> filtered = new ArrayList<>(vehicles.size());
         for (SimVehicle v : vehicles) {
             if (matchesFilters(v)) {
                 filtered.add(v);
