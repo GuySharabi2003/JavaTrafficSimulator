@@ -1,45 +1,51 @@
 package sim.config;
 
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import java.io.File;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
+import java.io.BufferedInputStream;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Shared cache for parsed SUMO net.xml documents to avoid repeated parsing.
  */
 public final class NetXmlCache {
-    private static final Map<String, Document> NET_DOC_CACHE = new HashMap<>();
+    private static final int XML_BUFFER_SIZE = 1024 * 1024;
+    private static final Map<String, NetSummary> NET_SUMMARY_CACHE = new HashMap<>();
 
     private NetXmlCache() {}
 
-    private static DocumentBuilder newDocumentBuilder() throws Exception {
-        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-        try { dbf.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false); } catch (Exception ignored) {}
-        try { dbf.setFeature("http://xml.org/sax/features/external-general-entities", false); } catch (Exception ignored) {}
-        try { dbf.setFeature("http://xml.org/sax/features/external-parameter-entities", false); } catch (Exception ignored) {}
-        dbf.setXIncludeAware(false);
-        dbf.setExpandEntityReferences(false);
-        return dbf.newDocumentBuilder();
+    private static XMLInputFactory newXmlInputFactory() {
+        try {
+            return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
+                .getDeclaredConstructor().newInstance();
+        } catch (Throwable ignored) {
+            try {
+                System.setProperty("javax.xml.stream.XMLInputFactory",
+                    "com.ctc.wstx.stax.WstxInputFactory");
+                return XMLInputFactory.newInstance();
+            } catch (Throwable fallback) {
+                throw new RuntimeException("No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
+            }
+        }
     }
 
-    public static synchronized Document getNetDocument(String netPath) throws Exception {
-        if (netPath == null || netPath.isEmpty()) {
-            return null;
+    private static class NetSummary {
+        final Map<String, String> edgeNames;
+        final Set<String> edgeIds;
+        final Map<String, Set<String>> edgePermissions;
+
+        NetSummary(Map<String, String> edgeNames, Set<String> edgeIds, Map<String, Set<String>> edgePermissions) {
+            this.edgeNames = edgeNames;
+            this.edgeIds = edgeIds;
+            this.edgePermissions = edgePermissions;
         }
-        Document cached = NET_DOC_CACHE.get(netPath);
-        if (cached != null) {
-            return cached;
-        }
-        DocumentBuilder db = newDocumentBuilder();
-        Document doc = db.parse(new File(netPath));
-        NET_DOC_CACHE.put(netPath, doc);
-        return doc;
     }
 
     public static String resolveNetPathFromConfig(SimConfig cfg) throws Exception {
@@ -49,24 +55,149 @@ public final class NetXmlCache {
         int idx = cfgPath.lastIndexOf('/');
         String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
 
-        DocumentBuilder db = newDocumentBuilder();
-        Document cfgDoc = db.parse(new File(cfgPath));
-        NodeList inputNodes = cfgDoc.getElementsByTagName("input");
-        if (inputNodes.getLength() == 0) return null;
-        Element input = (Element) inputNodes.item(0);
-        NodeList netFileNodes = input.getElementsByTagName("net-file");
-        if (netFileNodes.getLength() == 0) return null;
-        String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
-        if (netFileName == null || netFileName.isEmpty()) return null;
-        return baseDir + "/" + netFileName;
+    XMLInputFactory factory = newXmlInputFactory();
+        try (InputStream in = new BufferedInputStream(new FileInputStream(cfgPath), XML_BUFFER_SIZE)) {
+            XMLStreamReader reader = factory.createXMLStreamReader(in);
+            try {
+                while (reader.hasNext()) {
+                    int event = reader.next();
+                    if (event == XMLStreamConstants.START_ELEMENT && "net-file".equals(reader.getLocalName())) {
+                        String netFileName = reader.getAttributeValue(null, "value");
+                        if (netFileName != null && !netFileName.isEmpty()) {
+                            return baseDir + "/" + netFileName;
+                        }
+                    }
+                }
+            } finally {
+                try { reader.close(); } catch (Exception ignored) {}
+            }
+        }
+        return null;
     }
 
-    public static Document getNetDocumentForConfig(SimConfig cfg) throws Exception {
+    public static synchronized Map<String, String> getEdgeNames(String netPath) throws Exception {
+        NetSummary summary = getOrParseSummary(netPath, null);
+        return summary != null ? summary.edgeNames : Collections.emptyMap();
+    }
+
+    public static synchronized Set<String> getEdgeIds(String netPath) throws Exception {
+        NetSummary summary = getOrParseSummary(netPath, null);
+        return summary != null ? summary.edgeIds : Collections.emptySet();
+    }
+
+    public static synchronized Map<String, Set<String>> getEdgePermissions(String netPath, Set<String> permittedClasses) throws Exception {
+        NetSummary summary = getOrParseSummary(netPath, permittedClasses);
+        return summary != null ? summary.edgePermissions : Collections.emptyMap();
+    }
+
+    public static Map<String, String> getEdgeNamesForConfig(SimConfig cfg) throws Exception {
         String netPath = resolveNetPathFromConfig(cfg);
-        return netPath != null ? getNetDocument(netPath) : null;
+        return netPath != null ? getEdgeNames(netPath) : Collections.emptyMap();
+    }
+
+    public static Set<String> getEdgeIdsForConfig(SimConfig cfg) throws Exception {
+        String netPath = resolveNetPathFromConfig(cfg);
+        return netPath != null ? getEdgeIds(netPath) : Collections.emptySet();
+    }
+
+    public static Map<String, Set<String>> getEdgePermissionsForConfig(SimConfig cfg, Set<String> permittedClasses) throws Exception {
+        String netPath = resolveNetPathFromConfig(cfg);
+        return netPath != null ? getEdgePermissions(netPath, permittedClasses) : Collections.emptyMap();
+    }
+
+    private static NetSummary getOrParseSummary(String netPath, Set<String> permittedClasses) throws Exception {
+        if (netPath == null || netPath.isEmpty()) return null;
+        NetSummary cached = NET_SUMMARY_CACHE.get(netPath);
+        if (cached != null) return cached;
+        NetSummary parsed = parseNetSummary(netPath, permittedClasses);
+        if (parsed != null) {
+            NET_SUMMARY_CACHE.put(netPath, parsed);
+        }
+        return parsed;
+    }
+
+    private static NetSummary parseNetSummary(String netPath, Set<String> permittedClasses) throws Exception {
+        Map<String, String> edgeNames = new HashMap<>();
+        Set<String> edgeIds = new HashSet<>();
+        Map<String, Set<String>> edgePermissions = new HashMap<>();
+
+    XMLInputFactory factory = newXmlInputFactory();
+        try (InputStream in = new BufferedInputStream(new FileInputStream(netPath), XML_BUFFER_SIZE)) {
+            XMLStreamReader reader = factory.createXMLStreamReader(in);
+            String currentEdgeId = null;
+            String currentFunc = null;
+            Set<String> currentAllowed = null;
+            boolean currentHasExplicit = false;
+            try {
+                while (reader.hasNext()) {
+                    int event = reader.next();
+                    if (event == XMLStreamConstants.START_ELEMENT) {
+                        String name = reader.getLocalName();
+                        if ("edge".equals(name)) {
+                            currentEdgeId = reader.getAttributeValue(null, "id");
+                            currentFunc = reader.getAttributeValue(null, "function");
+                            currentAllowed = new HashSet<>();
+                            currentHasExplicit = false;
+                            if (currentEdgeId != null && !currentEdgeId.isEmpty()) {
+                                edgeIds.add(currentEdgeId);
+                                if (!currentEdgeId.startsWith(":") && (currentFunc == null || !"internal".equals(currentFunc))) {
+                                    String edgeName = reader.getAttributeValue(null, "name");
+                                    if (edgeName != null && !edgeName.isEmpty()) {
+                                        edgeNames.put(currentEdgeId, edgeName);
+                                    }
+                                }
+                            }
+                        } else if ("lane".equals(name) && currentEdgeId != null) {
+                            if (currentEdgeId.startsWith(":") || (currentFunc != null && "internal".equals(currentFunc))) {
+                                continue;
+                            }
+                            String allow = reader.getAttributeValue(null, "allow");
+                            String disallow = reader.getAttributeValue(null, "disallow");
+                            if (allow != null && !allow.isEmpty()) {
+                                currentHasExplicit = true;
+                                for (String a : allow.split("\\s+")) {
+                                    if (permittedClasses == null || permittedClasses.contains(a)) {
+                                        currentAllowed.add(a);
+                                    }
+                                }
+                            } else if (disallow != null && !disallow.isEmpty()) {
+                                currentHasExplicit = true;
+                                if (permittedClasses != null) {
+                                    Set<String> laneAllowed = new HashSet<>(permittedClasses);
+                                    for (String d : disallow.split("\\s+")) {
+                                        laneAllowed.remove(d);
+                                    }
+                                    currentAllowed.addAll(laneAllowed);
+                                }
+                            }
+                        }
+                    } else if (event == XMLStreamConstants.END_ELEMENT && "edge".equals(reader.getLocalName())) {
+                        if (currentEdgeId != null && !currentEdgeId.isEmpty()
+                                && !currentEdgeId.startsWith(":")
+                                && (currentFunc == null || !"internal".equals(currentFunc))) {
+                            Set<String> allowed = currentAllowed != null ? currentAllowed : new HashSet<>();
+                            if (!currentHasExplicit && permittedClasses != null) {
+                                allowed = new HashSet<>(permittedClasses);
+                            }
+                            if (!allowed.isEmpty()) {
+                                edgePermissions.put(currentEdgeId, allowed);
+                            }
+                        }
+                        currentEdgeId = null;
+                        currentFunc = null;
+                        currentAllowed = null;
+                        currentHasExplicit = false;
+                    }
+                }
+            } finally {
+                try { reader.close(); } catch (Exception ignored) {}
+            }
+        }
+
+        return new NetSummary(edgeNames, edgeIds, edgePermissions);
     }
 
     public static synchronized void clear() {
-        NET_DOC_CACHE.clear();
+        NET_SUMMARY_CACHE.clear();
     }
 }

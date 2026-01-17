@@ -10,27 +10,7 @@ import java.util.*;
 public class XmlConfigParser {
     // Parse net.xml and return Map<edgeId, edgeName>
     public static Map<String, String> parseEdgeNames(String netXmlPath) throws Exception {
-        Document doc = NetXmlCache.getNetDocument(netXmlPath);
-        return parseEdgeNames(doc);
-    }
-
-    public static Map<String, String> parseEdgeNames(Document doc) {
-        Map<String, String> edgeIdToName = new HashMap<>();
-        if (doc == null) return edgeIdToName;
-        NodeList edgeList = doc.getElementsByTagName("edge");
-        for (int i = 0; i < edgeList.getLength(); i++) {
-            Element edge = (Element) edgeList.item(i);
-            String idAttr = edge.getAttribute("id");
-            String func = edge.getAttribute("function");
-            if (idAttr == null || idAttr.isEmpty()) continue;
-            if (idAttr.startsWith(":")) continue;
-            if (func != null && !func.isEmpty() && func.equals("internal")) continue;
-            String name = edge.getAttribute("name");
-            if (name != null && !name.isEmpty()) {
-                edgeIdToName.put(idAttr, name);
-            }
-        }
-        return edgeIdToName;
+        return NetXmlCache.getEdgeNames(netXmlPath);
     }
 
     // Parse routes.rou.xml and return List<routeId>

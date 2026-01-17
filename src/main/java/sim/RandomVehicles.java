@@ -130,44 +130,7 @@ public class RandomVehicles {
     private static void ensureNetPermissionsLoaded(sim.config.SimConfig cfg) {
         if (!edgeAllowedClasses.isEmpty()) return;
         try {
-            var netDoc = NetXmlCache.getNetDocumentForConfig(cfg);
-            if (netDoc == null) return;
-            NodeList edgeList = netDoc.getElementsByTagName("edge");
-            for (int i = 0; i < edgeList.getLength(); i++) {
-                Element edge = (Element) edgeList.item(i);
-                String idAttr = edge.getAttribute("id");
-                String func = edge.getAttribute("function");
-                if (idAttr == null || idAttr.isEmpty()) continue;
-                if (idAttr.startsWith(":")) continue; // internal edges
-                if (func != null && !func.isEmpty() && func.equals("internal")) continue;
-
-                java.util.Set<String> allowed = new java.util.HashSet<>();
-                NodeList lanes = edge.getElementsByTagName("lane");
-                boolean hasExplicit = false;
-                for (int j = 0; j < lanes.getLength(); j++) {
-                    Element lane = (Element) lanes.item(j);
-                    String allow = lane.getAttribute("allow");
-                    String disallow = lane.getAttribute("disallow");
-                    if (allow != null && !allow.isEmpty()) {
-                        hasExplicit = true;
-                        for (String a : allow.split("\\s+")) {
-                            if (permittedClasses.contains(a)) allowed.add(a);
-                        }
-                    } else if (disallow != null && !disallow.isEmpty()) {
-                        hasExplicit = true;
-                        java.util.Set<String> laneAllowed = new java.util.HashSet<>(permittedClasses);
-                        for (String d : disallow.split("\\s+")) {
-                            laneAllowed.remove(d);
-                        }
-                        allowed.addAll(laneAllowed);
-                    }
-                }
-                if (!hasExplicit) {
-                    // No lane-level rules: assume all permitted classes allowed
-                    allowed.addAll(permittedClasses);
-                }
-                edgeAllowedClasses.put(idAttr, allowed);
-            }
+            edgeAllowedClasses.putAll(NetXmlCache.getEdgePermissionsForConfig(cfg, permittedClasses));
         } catch (Exception e) {
             // On failure, keep map empty (treated as permissive later)
         }
@@ -402,16 +365,7 @@ public class RandomVehicles {
     private static void ensureNetEdgesLoaded(sim.config.SimConfig cfg) {
         if (netEdgeIds != null) return;
         try {
-            var netDoc = NetXmlCache.getNetDocumentForConfig(cfg);
-            if (netDoc == null) return;
-            NodeList edgeList = netDoc.getElementsByTagName("edge");
-            java.util.HashSet<String> ids = new java.util.HashSet<>();
-            for (int i = 0; i < edgeList.getLength(); i++) {
-                Element edge = (Element) edgeList.item(i);
-                String idAttr = edge.getAttribute("id");
-                if (idAttr != null && !idAttr.isEmpty()) ids.add(idAttr);
-            }
-            netEdgeIds = ids;
+            netEdgeIds = new java.util.HashSet<>(NetXmlCache.getEdgeIdsForConfig(cfg));
         } catch (Exception ignore) {
             netEdgeIds = null;
         }

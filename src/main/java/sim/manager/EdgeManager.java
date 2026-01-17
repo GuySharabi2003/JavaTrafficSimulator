@@ -243,10 +243,7 @@ public class EdgeManager {
     private void ensureEdgeNamesLoaded(sim.config.SimConfig cfg) {
         if (!edgeIdToName.isEmpty()) return;
         try {
-            String netPath = sim.config.NetXmlCache.resolveNetPathFromConfig(cfg);
-            if (netPath == null || netPath.isEmpty()) return;
-            org.w3c.dom.Document netDoc = sim.config.NetXmlCache.getNetDocument(netPath);
-            edgeIdToName.putAll(sim.config.XmlConfigParser.parseEdgeNames(netDoc));
+            edgeIdToName.putAll(sim.config.NetXmlCache.getEdgeNamesForConfig(cfg));
         } catch (Exception ignore) {
             // If parsing fails, we keep the name map empty and fall back to ids
         }
