@@ -161,6 +161,9 @@ public class SimulationPanel {
     private double dragStartY;
     private double panStartX;
     private double panStartY;
+    
+    // Cache for last rendered vehicles (used when panning to maintain filter state)
+    private List<SimVehicle> lastRenderedVehicles = new ArrayList<>();
 
     // Lane geometry
     private static class LaneShape {
@@ -618,11 +621,16 @@ public class SimulationPanel {
      * Redraws all dynamic simulation elements on the foreground canvas.
      * This includes vehicles and lane signals with the current zoom factor applied. 
      *
-     * @param vehicles Optional list of vehicles; if null, vehicles are requested from the view model.
+     * @param vehicles Optional list of vehicles; if null, uses the last rendered vehicles
+     *                  (to preserve filtered state during panning/zooming).
      */
     public void redraw(List<SimVehicle> vehicles) {
         if (vehicles == null) {
-            vehicles = viewModel.getVehicles();
+            // Use last rendered vehicles to preserve filter state during panning
+            vehicles = lastRenderedVehicles;
+        } else {
+            // Cache the new vehicle list for future redraws (panning)
+            lastRenderedVehicles = new ArrayList<>(vehicles);
         }
 
         GraphicsContext gc = canvas.getGraphicsContext2D();
