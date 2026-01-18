@@ -4,6 +4,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -47,7 +48,11 @@ public class JavadocToPdf {
             throw new IllegalArgumentException("Input not found: " + inputPath);
         }
 
-        Files.createDirectories(pdfPath.getParent());
+        Path outputDir = pdfPath.toAbsolutePath().getParent();
+        if (outputDir == null) {
+            outputDir = Paths.get(".").toAbsolutePath();
+        }
+        Files.createDirectories(outputDir);
 
         String baseUri;
         String html;
@@ -63,11 +68,21 @@ public class JavadocToPdf {
         jsoupDoc.outputSettings().syntax(Syntax.xml);
         org.w3c.dom.Document w3cDoc = new W3CDom().fromJsoup(jsoupDoc);
 
-        try (OutputStream out = Files.newOutputStream(pdfPath)) {
+        Path tempPdf = Files.createTempFile(outputDir, pdfPath.getFileName().toString(), ".part");
+        try (OutputStream out = Files.newOutputStream(tempPdf)) {
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.withW3cDocument(w3cDoc, baseUri);
             builder.toStream(out);
             builder.run();
+        } catch (Exception e) {
+            Files.deleteIfExists(tempPdf);
+            throw e;
+        }
+
+        try {
+            Files.move(tempPdf, pdfPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception e) {
+            Files.move(tempPdf, pdfPath, StandardCopyOption.REPLACE_EXISTING);
         }
 
         log.info("PDF written to: {}", pdfPath);

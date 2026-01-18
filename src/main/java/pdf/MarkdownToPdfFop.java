@@ -13,12 +13,14 @@ import javax.xml.transform.Result;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.TransformerFactoryConfigurationError;
 import javax.xml.transform.sax.SAXResult;
 import javax.xml.transform.stream.StreamSource;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /**
  * Converts Markdown text to PDF.
@@ -66,24 +68,93 @@ public class MarkdownToPdfFop {
      */
     public void generatePdf(String markdown, Path outputPdf) throws Exception {
         if (markdown == null) markdown = "";
-        Files.createDirectories(outputPdf.toAbsolutePath().getParent());
+        Path outputDir = outputPdf.toAbsolutePath().getParent();
+        if (outputDir == null) {
+            outputDir = Path.of(".").toAbsolutePath();
+        }
+        Files.createDirectories(outputDir);
 
         Node document = parser.parse(markdown);
         String foXml = renderFo(document);
 
         // FO -> PDF via FOP
-        try (OutputStream out = Files.newOutputStream(outputPdf);
+    Path tempPdf = Files.createTempFile(outputDir, outputPdf.getFileName().toString(), ".part");
+    try (OutputStream out = Files.newOutputStream(tempPdf);
              InputStream foIn = new ByteArrayInputStream(foXml.getBytes(StandardCharsets.UTF_8))) {
 
             FOUserAgent userAgent = fopFactory.newFOUserAgent();
             Fop fop = fopFactory.newFop(MimeConstants.MIME_PDF, userAgent, out);
 
-            TransformerFactory transformerFactory = TransformerFactory.newInstance();
+            TransformerFactory transformerFactory;
+            try {
+                System.clearProperty("javax.xml.transform.TransformerFactory");
+                transformerFactory = TransformerFactory.newInstance();
+            } catch (TransformerFactoryConfigurationError ex) {
+                System.setProperty("javax.xml.transform.TransformerFactory",
+                    "org.apache.xalan.processor.TransformerFactoryImpl");
+                transformerFactory = TransformerFactory.newInstance();
+            }
             Transformer transformer = transformerFactory.newTransformer(); // identity transformer
 
             Source src = new StreamSource(foIn);
             Result res = new SAXResult(fop.getDefaultHandler());
             transformer.transform(src, res);
+        } catch (Throwable e) {
+            Files.deleteIfExists(tempPdf);
+            throw e;
+        }
+
+        try {
+            Files.move(tempPdf, outputPdf, StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception e) {
+            Files.move(tempPdf, outputPdf, StandardCopyOption.REPLACE_EXISTING);
+        }
+
+        validatePdf(outputPdf);
+    }
+
+    private static void validatePdf(Path outputPdf) throws IOException {
+        if (!Files.exists(outputPdf)) {
+            throw new IOException("PDF export failed: output not found");
+        }
+        long size = Files.size(outputPdf);
+        if (size < 8) {
+            Files.deleteIfExists(outputPdf);
+            throw new IOException("PDF export failed: output too small");
+        }
+
+        byte[] header = new byte[5];
+        try (InputStream in = Files.newInputStream(outputPdf)) {
+            if (in.read(header) != header.length) {
+                Files.deleteIfExists(outputPdf);
+                throw new IOException("PDF export failed: invalid header");
+            }
+        }
+        String headerStr = new String(header, StandardCharsets.US_ASCII);
+        if (!headerStr.startsWith("%PDF-")) {
+            Files.deleteIfExists(outputPdf);
+            throw new IOException("PDF export failed: invalid PDF header");
+        }
+
+        int tailLen = (int) Math.min(8, size);
+        byte[] tail = new byte[tailLen];
+        try (InputStream in = Files.newInputStream(outputPdf)) {
+            long skipped = in.skip(size - tailLen);
+            while (skipped < size - tailLen) {
+                long extra = in.skip((size - tailLen) - skipped);
+                if (extra <= 0) break;
+                skipped += extra;
+            }
+            if (in.read(tail) != tailLen) {
+                Files.deleteIfExists(outputPdf);
+                throw new IOException("PDF export failed: invalid EOF");
+            }
+        }
+        String tailStr = new String(tail, StandardCharsets.US_ASCII);
+        if (!tailStr.contains("%%EOF")) {
+            Files.deleteIfExists(outputPdf);
+            throw new IOException("PDF export failed: missing EOF marker");
         }
     }
 
@@ -358,15 +429,19 @@ public class MarkdownToPdfFop {
      * @param img image node
      */
     private void renderImageAsTextFallback(Image img) {
-            // Embedding images in FOP requires resolvers and path handling.
-            // As a simple fallback render the alt text together with the image URL.
-            String alt = img.getText().toString();
-            String url = img.getUrl().toString();
-            sb.append("<fo:inline font-style=\"italic\">[Image: ")
-              .append(escapeXml(alt.isBlank() ? "image" : alt))
-              .append(" — ")
-              .append(escapeXml(url))
-              .append("]</fo:inline>");
+                        String alt = img.getText().toString();
+                        String url = img.getUrl().toString();
+                        if (url != null && !url.isBlank()) {
+                                sb.append("<fo:block space-before=\"6pt\" space-after=\"6pt\">")
+                                    .append("<fo:external-graphic src=\"url('")
+                                    .append(escapeXml(url))
+                                    .append("')\" content-width=\"scale-to-fit\" width=\"100%\"/>")
+                                    .append("</fo:block>");
+                                return;
+                        }
+                        sb.append("<fo:inline font-style=\"italic\">[Image: ")
+                            .append(escapeXml(alt.isBlank() ? "image" : alt))
+                            .append("]</fo:inline>");
         }
 
     /**

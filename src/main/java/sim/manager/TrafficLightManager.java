@@ -88,12 +88,16 @@ public class TrafficLightManager {
      * @return list of traffic light IDs
      */
     public List<String> getAllTrafficLights() {
-        StringVector ids = TrafficLight.getIDList();
-        List<String> result = new ArrayList<>();
-        for (int i = 0; i < ids.size(); i++) {
-            result.add(ids.get(i));
+        try {
+            StringVector ids = TrafficLight.getIDList();
+            List<String> result = new ArrayList<>();
+            for (int i = 0; i < ids.size(); i++) {
+                result.add(ids.get(i));
+            }
+            return result;
+        } catch (Throwable ignored) {
+            return new ArrayList<>();
         }
-        return result;
     }
 
     /**
@@ -105,7 +109,12 @@ public class TrafficLightManager {
      * @return current red-yellow-green state string
      */
     public String getCurrentPhase(String tlsId) {
-        return TrafficLight.getRedYellowGreenState(tlsId);
+        if (tlsId == null) return "";
+        try {
+            return TrafficLight.getRedYellowGreenState(tlsId);
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     /**
@@ -117,11 +126,15 @@ public class TrafficLightManager {
      */
     public List<SimTrafficLight> getTrafficLights() {
         List<SimTrafficLight> result = new ArrayList<>();
-        StringVector ids = TrafficLight.getIDList();
-        for (int i = 0; i < ids.size(); i++) {
-            String id = ids.get(i);
-            String state = TrafficLight.getRedYellowGreenState(id);
-            result.add(new SimTrafficLight(id, state));
+        try {
+            StringVector ids = TrafficLight.getIDList();
+            for (int i = 0; i < ids.size(); i++) {
+                String id = ids.get(i);
+                String state = TrafficLight.getRedYellowGreenState(id);
+                result.add(new SimTrafficLight(id, state));
+            }
+        } catch (Throwable ignored) {
+            return result;
         }
         return result;
     }
@@ -225,9 +238,13 @@ public class TrafficLightManager {
      */
     public List<String> getControlledLanesOrdered(String tlsId) {
         List<String> result = new ArrayList<>();
-        StringVector lanesVec = TrafficLight.getControlledLanes(tlsId);
-        for (int i = 0; i < lanesVec.size(); i++) {
-            result.add(lanesVec.get(i));
+        try {
+            StringVector lanesVec = TrafficLight.getControlledLanes(tlsId);
+            for (int i = 0; i < lanesVec.size(); i++) {
+                result.add(lanesVec.get(i));
+            }
+        } catch (Throwable ignored) {
+            return result;
         }
         return result;
     }
@@ -310,7 +327,7 @@ public class TrafficLightManager {
             int current = TrafficLight.getPhase(tlsId);
             currentPhaseIndex.put(tlsId, current);
             return current;
-        } catch (Exception e) {
+        } catch (Throwable e) {
             log.debug("Failed to read current phase for TLS {}. Using cached value.", tlsId, e);
             return currentPhaseIndex.getOrDefault(tlsId, 0);
         }

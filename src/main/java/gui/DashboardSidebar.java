@@ -1,7 +1,6 @@
 package gui;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -11,7 +10,9 @@ import org.slf4j.LoggerFactory;
 import csv.CsvExport;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.application.Platform;
 import javafx.scene.control.Button;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
@@ -24,6 +25,7 @@ import pdf.MarkdownToPdfFop;
 import sim.filter.VehicleFilter.ColorFilter;
 import sim.filter.VehicleFilter.VehicleTypeFilter;
 import sim.manager.StatisticsManager;
+import sim.manager.StatsExportBundle;
 
 /**
  * Sidebar panel for the dashboard view.
@@ -48,7 +50,7 @@ public class DashboardSidebar {
         closeBox.setAlignment(Pos.TOP_RIGHT);
 
         // Optional dashboard switch (not wired yet)
-        Button switchButton = new Button("🗺 Switch to Map View");
+        Button switchButton = new Button("🗺 Map View");
         switchButton.getStyleClass().add("switch_button");
         switchButton.setMaxWidth(Double.MAX_VALUE);
         switchButton.setOnAction(e -> switchToMapAction.run());
@@ -187,168 +189,120 @@ public class DashboardSidebar {
 
         speedRangeBox.getChildren().addAll(speedRangeTitle, minLabel, minSlider, maxLabel, maxSlider, rangeLabel);
 
+        Button exportCSVButton = new Button("📊 Export Data as CSV");
+        exportCSVButton.getStyleClass().addAll("export_button", "csv");
+        exportCSVButton.setMaxWidth(Double.MAX_VALUE);
+
         Button exportPDFButton = new Button("📄 Export Report as PDF");
         exportPDFButton.getStyleClass().addAll("export_button", "pdf");
         exportPDFButton.setMaxWidth(Double.MAX_VALUE);
+
+        exportCSVButton.setOnAction(e -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Save Dashboard Data as CSV");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+            java.io.File file = chooser.showSaveDialog(owner.getScene().getWindow());
+            if (file != null) {
+                Path outputPath = file.toPath();
+                runExportAsync("Dashboard CSV export", exportCSVButton, exportPDFButton, () -> {
+                    StatsExportBundle bundle = statisticsManager.buildExportBundle(5);
+                    Map<String, Object> filterSettings = new java.util.LinkedHashMap<>();
+                    filterSettings.put("Vehicle Type", statisticsManager.getVehicleTypeFilter());
+                    filterSettings.put("Color", statisticsManager.getColorFilter());
+                    filterSettings.put("Speed Range",
+                        String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(), statisticsManager.getMaxSpeedFilter()));
+                    bundle.prependSection("Filter Settings", filterSettings);
+
+                    List<String[]> rows = StatisticsExportFormatter.toCsvRows(bundle, "Dashboard Report");
+                    String[][] arr = new String[rows.size()][];
+                    rows.toArray(arr);
+                    new CsvExport().exportToCsv(arr, outputPath.toString());
+                });
+            }
+        });
+
         exportPDFButton.setOnAction(e -> {
             FileChooser chooser = new FileChooser();
             chooser.setTitle("Save Dashboard Report as PDF");
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
             java.io.File file = chooser.showSaveDialog(owner.getScene().getWindow());
             if (file != null) {
-                try {
-                    // Get filtered statistics
-                    var filteredStats = statisticsManager.generateFilteredStatistics();
+                Path outputPath = ensurePdfExtension(file.toPath());
+                runExportAsync("Dashboard PDF export", exportPDFButton, exportCSVButton, () -> {
+                    StatsExportBundle bundle = statisticsManager.buildExportBundle(5);
+                    Map<String, Object> filterSettings = new java.util.LinkedHashMap<>();
+                    filterSettings.put("Vehicle Type", statisticsManager.getVehicleTypeFilter());
+                    filterSettings.put("Color", statisticsManager.getColorFilter());
+                    filterSettings.put("Speed Range",
+                        String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(), statisticsManager.getMaxSpeedFilter()));
+                    bundle.prependSection("Filter Settings", filterSettings);
 
-                    StringBuilder md = new StringBuilder();
-                    md.append("# Dashboard Report\n\n");
-
-                    // Add filter information
-                    md.append("## Filter Settings\n");
-                    md.append("- **Vehicle Type**: ").append(statisticsManager.getVehicleTypeFilter()).append("\n");
-                    md.append("- **Color**: ").append(statisticsManager.getColorFilter()).append("\n");
-                    md.append("- **Speed Range**: ")
-                            .append(String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(), statisticsManager.getMaxSpeedFilter()))
-                            .append("\n\n");
-
-                    // Add filtered statistics
-                    md.append("## Statistics (Filtered)\n");
-                    md.append("- **Vehicle Count**: ").append(filteredStats.get("vehicleCount")).append("\n");
-                    md.append("- **Average Speed**: ")
-                            .append(String.format("%.2f km/h", ((Number)filteredStats.get("averageSpeed_kmh")).doubleValue()))
-                            .append("\n");
-                    md.append("- **Max Speed**: ")
-                            .append(String.format("%.2f km/h", ((Number)filteredStats.get("maxSpeed_ms")).doubleValue() * 3.6))
-                            .append("\n");
-                    md.append("- **Min Speed**: ")
-                            .append(String.format("%.2f km/h", ((Number)filteredStats.get("minSpeed_ms")).doubleValue() * 3.6))
-                            .append("\n");
-                    md.append("- **Total Distance**: ")
-                            .append(String.format("%.2f km", ((Number)filteredStats.get("totalDistance_m")).doubleValue() / 1000.0))
-                            .append("\n");
-                    md.append("- **Average Distance**: ")
-                            .append(String.format("%.2f km", ((Number)filteredStats.get("averageDistance_m")).doubleValue() / 1000.0))
-                            .append("\n");
-                    md.append("- **Stopped Vehicles**: ").append(filteredStats.get("stoppedVehicles")).append("\n");
-                    md.append("\n## Top 5 Fastest Vehicles (Filtered)\n");
-                    @SuppressWarnings("unchecked")
-                    Map<String, Double> fastestVehicles = (Map<String, Double>) filteredStats.get("fastestVehicles");
-                    fastestVehicles.forEach((k,v) -> md.append("- ").append(k)
-                            .append(": ").append(String.format("%.2f km/h", v)).append("\n"));
-                    md.append("\n## Top 5 Vehicles by Distance (Filtered)\n");
-                    @SuppressWarnings("unchecked")
-                    Map<String, Double> highestDistance = (Map<String, Double>) filteredStats.get("highestDistanceVehicles");
-                    highestDistance.forEach((k,v) -> md.append("- ").append(k)
-                            .append(": ").append(String.format("%.2f km", v)).append("\n"));
-
-                    MarkdownToPdfFop.createPdf(md.toString(), Path.of(file.getAbsolutePath()).toString());
-                } catch (Exception ex) {
-                    log.error("Failed to export dashboard report as PDF", ex);
-                }
+                    String markdown = StatisticsExportFormatter.toMarkdown(bundle, "Dashboard Report");
+                    MarkdownToPdfFop.createPdf(markdown, outputPath.toString());
+                });
             }
         });
 
-        Button exportCSVButton = new Button("📊 Export Data as CSV");
-        exportCSVButton.getStyleClass().addAll("export_button", "csv");
-        exportCSVButton.setMaxWidth(Double.MAX_VALUE);
-        exportCSVButton.setOnAction(e -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Save Dashboard Data as CSV");
-            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
-            java.io.File file = chooser.showSaveDialog(owner.getScene().getWindow());
-            // Get filtered statistics
-            var filteredStats = statisticsManager.generateFilteredStatistics();
-
-            if (file != null) {
-                try {
-                    List<String[]> rows = new ArrayList<>();
-
-                    // Create header row with all section titles
-                    rows.add(new String[]{"Filter Settings", "", "", "Filtered Statistics", "", "", "Top 5 Fastest Vehicles", "Speed (km/h)", "", "Top 5 Vehicles by Distance", "Distance (km)"});
-
-                    // Get data
-                    @SuppressWarnings("unchecked")
-                    Map<String, Double> fastestVehicles = (Map<String, Double>) filteredStats.get("fastestVehicles");
-                    @SuppressWarnings("unchecked")
-                    Map<String, Double> highestDistance = (Map<String, Double>) filteredStats.get("highestDistanceVehicles");
-
-                    // Convert maps to lists for indexing
-                    List<String> fastestIds = new ArrayList<>(fastestVehicles.keySet());
-                    List<Double> fastestSpeeds = new ArrayList<>(fastestVehicles.values());
-                    List<String> distanceIds = new ArrayList<>(highestDistance.keySet());
-                    List<Double> distanceValues = new ArrayList<>(highestDistance.values());
-
-                    // Row 1: Filter Settings + Statistics + First vehicles
-                    rows.add(new String[]{
-                        "Vehicle Type", statisticsManager.getVehicleTypeFilter().toString(), "",
-                        "Vehicle Count", filteredStats.get("vehicleCount").toString(), "",
-                        fastestIds.size() > 0 ? fastestIds.get(0) : "", fastestIds.size() > 0 ? String.format("%.2f", fastestSpeeds.get(0)) : "", "",
-                        distanceIds.size() > 0 ? distanceIds.get(0) : "", distanceIds.size() > 0 ? String.format("%.2f", distanceValues.get(0)) : ""
-                    });
-
-                    // Row 2
-                    rows.add(new String[]{
-                        "Color", statisticsManager.getColorFilter().toString(), "",
-                        "Average Speed (km/h)", String.format("%.2f", ((Number)filteredStats.get("averageSpeed_kmh")).doubleValue()), "",
-                        fastestIds.size() > 1 ? fastestIds.get(1) : "", fastestIds.size() > 1 ? String.format("%.2f", fastestSpeeds.get(1)) : "", "",
-                        distanceIds.size() > 1 ? distanceIds.get(1) : "", distanceIds.size() > 1 ? String.format("%.2f", distanceValues.get(1)) : ""
-                    });
-
-                    // Row 3
-                    rows.add(new String[]{
-                        "Speed Range", String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(), statisticsManager.getMaxSpeedFilter()), "",
-                        "Max Speed (km/h)", String.format("%.2f", ((Number)filteredStats.get("maxSpeed_ms")).doubleValue() * 3.6), "",
-                        fastestIds.size() > 2 ? fastestIds.get(2) : "", fastestIds.size() > 2 ? String.format("%.2f", fastestSpeeds.get(2)) : "", "",
-                        distanceIds.size() > 2 ? distanceIds.get(2) : "", distanceIds.size() > 2 ? String.format("%.2f", distanceValues.get(2)) : ""
-                    });
-
-                    // Row 4
-                    rows.add(new String[]{
-                        "", "", "",
-                        "Min Speed (km/h)", String.format("%.2f", ((Number)filteredStats.get("minSpeed_ms")).doubleValue() * 3.6), "",
-                        fastestIds.size() > 3 ? fastestIds.get(3) : "", fastestIds.size() > 3 ? String.format("%.2f", fastestSpeeds.get(3)) : "", "",
-                        distanceIds.size() > 3 ? distanceIds.get(3) : "", distanceIds.size() > 3 ? String.format("%.2f", distanceValues.get(3)) : ""
-                    });
-
-                    // Row 5
-                    rows.add(new String[]{
-                        "", "", "",
-                        "Total Distance (km)", String.format("%.2f", ((Number)filteredStats.get("totalDistance_m")).doubleValue() / 1000.0), "",
-                        fastestIds.size() > 4 ? fastestIds.get(4) : "", fastestIds.size() > 4 ? String.format("%.2f", fastestSpeeds.get(4)) : "", "",
-                        distanceIds.size() > 4 ? distanceIds.get(4) : "", distanceIds.size() > 4 ? String.format("%.2f", distanceValues.get(4)) : ""
-                    });
-
-                    // Row 6
-                    rows.add(new String[]{
-                        "", "", "",
-                        "Average Distance (km)", String.format("%.2f", ((Number)filteredStats.get("averageDistance_m")).doubleValue() / 1000.0), "",
-                        "", "", "",
-                        "", ""
-                    });
-
-                    // Row 7
-                    rows.add(new String[]{
-                        "", "", "",
-                        "Stopped Vehicles", filteredStats.get("stoppedVehicles").toString(), "",
-                        "", "", "",
-                        "", ""
-                    });
-
-                    String[][] arr = new String[rows.size()][];
-                    rows.toArray(arr);
-                    new CsvExport().exportToCsv(arr, file.getAbsolutePath());
-                } catch (Exception ex) {
-                    log.error("Failed to export dashboard data as CSV", ex);
-                }
-            }
-        });
-
-        VBox exportBox = new VBox(10, exportPDFButton, exportCSVButton);
+    VBox exportBox = new VBox(10, exportPDFButton, exportCSVButton);
 
         root.getChildren().addAll(closeBox, switchButton, exportTextLabel, vehicleTypeBox, colorBox, speedRangeBox, exportBox);
     }
 
     public VBox getRoot() {
         return root;
+    }
+
+    private static Path ensurePdfExtension(Path path) {
+        String name = path.getFileName().toString();
+        if (name.toLowerCase().endsWith(".pdf")) {
+            return path;
+        }
+        return path.resolveSibling(name + ".pdf");
+    }
+
+    private void showExportError(String title, Exception ex) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("PDF Export Failed");
+        alert.setHeaderText("Could not export " + title + " as PDF");
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = "Please check the logs for details.";
+        }
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void runExportAsync(String label,
+                                Button primaryButton,
+                                Button secondaryButton,
+                                ThrowingRunnable work) {
+        String primaryText = primaryButton.getText();
+        String secondaryText = secondaryButton.getText();
+        Platform.runLater(() -> {
+            primaryButton.setDisable(true);
+            secondaryButton.setDisable(true);
+            primaryButton.setText("⏳ Exporting...");
+            secondaryButton.setText("⏳ Exporting...");
+        });
+        new Thread(() -> {
+            try {
+                work.run();
+            } catch (Exception ex) {
+                log.error("{} failed", label, ex);
+                Platform.runLater(() -> showExportError(label, ex));
+            } finally {
+                Platform.runLater(() -> {
+                    primaryButton.setDisable(false);
+                    secondaryButton.setDisable(false);
+                    primaryButton.setText(primaryText);
+                    secondaryButton.setText(secondaryText);
+                });
+            }
+        }, label.replace(' ', '-').toLowerCase()).start();
+    }
+
+    @FunctionalInterface
+    private interface ThrowingRunnable {
+        void run() throws Exception;
     }
 }

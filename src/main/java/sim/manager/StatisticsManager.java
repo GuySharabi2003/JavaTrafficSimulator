@@ -1199,13 +1199,315 @@ public class StatisticsManager {
     }
 
     /**
+     * Builds an export bundle that includes all available statistics in a single pass.
+     * Expensive edge/lane loops are shared to keep the export fast.
+     *
+     * @param topN how many items to include in "top" sections (>=1)
+     * @return export bundle with sections ready for formatting
+     */
+    public StatsExportBundle buildExportBundle(int topN) {
+        int safeTopN = Math.max(1, topN);
+        StatsExportBundle bundle = new StatsExportBundle();
+
+        List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
+        int vehicleCount = vehicles.size();
+
+        double totalSpeed = 0.0;
+        double maxSpeed = 0.0;
+        double minSpeed = Double.MAX_VALUE;
+        int stoppedVehicles = 0;
+        double totalDistance = 0.0;
+
+        double minSpeedFilterMs = getMinSpeedFilter() / 3.6;
+        double maxSpeedFilterMs = getMaxSpeedFilter() / 3.6;
+    int vehiclesBetweenSpeed = 0;
+    int vehiclesBelowSpeed = 0;
+    int vehiclesExceedingSpeed = 0;
+
+        Map<ColorFilter, Integer> colorCounts = new LinkedHashMap<>();
+        colorCounts.put(ColorFilter.BLUE, 0);
+        colorCounts.put(ColorFilter.RED, 0);
+        colorCounts.put(ColorFilter.GREEN, 0);
+        colorCounts.put(ColorFilter.YELLOW, 0);
+        colorCounts.put(ColorFilter.ORANGE, 0);
+        colorCounts.put(ColorFilter.NO_FILTER, 0);
+
+        for (SimVehicle v : vehicles) {
+            double speed = v.getSpeed();
+            totalSpeed += speed;
+            maxSpeed = Math.max(maxSpeed, speed);
+            minSpeed = Math.min(minSpeed, speed);
+            totalDistance += v.getDistance();
+            if (speed < 0.1) {
+                stoppedVehicles++;
+            }
+            if (speed >= minSpeedFilterMs && speed <= maxSpeedFilterMs) {
+                vehiclesBetweenSpeed++;
+            } else if (speed < minSpeedFilterMs) {
+                vehiclesBelowSpeed++;
+            } else if (speed > maxSpeedFilterMs) {
+                vehiclesExceedingSpeed++;
+            }
+
+            org.eclipse.sumo.libtraci.TraCIColor vColor = v.getColor();
+            if (vColor != null) {
+                ColorFilter matched = matchColorToFilter(vColor);
+                colorCounts.put(matched, colorCounts.get(matched) + 1);
+            }
+        }
+
+    double averageSpeed = vehicleCount == 0 ? 0.0 : totalSpeed / vehicleCount;
+        double averageDistance = vehicleCount == 0 ? 0.0 : totalDistance / vehicleCount;
+        double averageSpeedOverTime = averageSpeedHistory.isEmpty()
+                ? 0.0
+                : getAverageSpeedOverTime(Math.min(10, averageSpeedHistory.size()));
+
+        if (vehicleCount == 0) {
+            minSpeed = 0.0;
+        }
+
+        List<Double> speedValuesKmh = new ArrayList<>(vehicles.size());
+        for (SimVehicle v : vehicles) {
+            speedValuesKmh.add(v.getSpeed() * 3.6);
+        }
+
+        List<SimVehicle> sortedBySpeed = new ArrayList<>(vehicles);
+        sortedBySpeed.sort((a, b) -> Double.compare(b.getSpeed(), a.getSpeed()));
+        Map<String, Double> topFastestVehicles = new LinkedHashMap<>();
+        for (int i = 0; i < Math.min(safeTopN, sortedBySpeed.size()); i++) {
+            SimVehicle v = sortedBySpeed.get(i);
+            topFastestVehicles.put(v.getId(), v.getSpeed() * 3.6);
+        }
+
+        List<SimVehicle> sortedByDistance = new ArrayList<>(vehicles);
+        sortedByDistance.sort((a, b) -> Double.compare(b.getDistance(), a.getDistance()));
+        Map<String, Double> topDistanceVehicles = new LinkedHashMap<>();
+        for (int i = 0; i < Math.min(safeTopN, sortedByDistance.size()); i++) {
+            SimVehicle v = sortedByDistance.get(i);
+            topDistanceVehicles.put(v.getId(), v.getDistance() / 1000.0);
+        }
+
+        // Edge-based stats (single pass over edges)
+        ensureEdgeIdsCached();
+        Map<String, Integer> vehicleCountsPerEdge = new HashMap<>();
+    Map<String, Integer> averageSpeedByEdge = new HashMap<>();
+    Map<String, Double> travelTimePerEdge = new HashMap<>();
+        Map<String, Double> co2EmissionPerEdge = new HashMap<>();
+        Map<String, Double> noiseEmissionPerEdge = new HashMap<>();
+        Map<String, Integer> congestionHotspots = new HashMap<>();
+        double totalCO2 = 0.0;
+        double totalNoise = 0.0;
+
+        for (int i = 0; i < cachedEdgeIds.size(); i++) {
+            String edgeId = cachedEdgeIds.get(i);
+            int count = Edge.getLastStepVehicleNumber(edgeId);
+            if (count > 0) {
+                vehicleCountsPerEdge.put(edgeId, count);
+                double speedSum = Edge.getLastStepMeanSpeed(edgeId) * count;
+                averageSpeedByEdge.put(edgeId, (int) (speedSum / count));
+                String displayName = getEdgeDisplayName(edgeId);
+                congestionHotspots.put(displayName, congestionHotspots.getOrDefault(displayName, 0) + count);
+            }
+            double travelTimeEdge = Edge.getTraveltime(edgeId);
+            travelTimePerEdge.put(edgeId, travelTimeEdge);
+            double co2 = Edge.getCO2Emission(edgeId);
+            double noise = Edge.getNoiseEmission(edgeId);
+            co2EmissionPerEdge.put(edgeId, co2);
+            noiseEmissionPerEdge.put(edgeId, noise);
+            totalCO2 += co2;
+            totalNoise += noise;
+        }
+
+    double averageVehiclesPerEdge = vehicleCountsPerEdge.isEmpty()
+        ? 0.0
+        : vehicleCountsPerEdge.values().stream().mapToInt(Integer::intValue).average().orElse(0.0);
+    double averageCarsPerEdge = averageVehiclesPerEdge;
+
+        Map<String, Integer> vehicleCountsPerEdgeCached = getVehicleCountsPerEdgeFromCache();
+        double averageVehiclesPerEdgeCached = vehicleCountsPerEdgeCached.isEmpty()
+                ? 0.0
+                : vehicleCountsPerEdgeCached.values().stream().mapToInt(Integer::intValue).average().orElse(0.0);
+
+        Map<String, Integer> congestionHotspotsCached = getCongestionHotspotsCached(0);
+
+    Map<String, Integer> vehicleCountsPerEdgeNamed = mapEdgeKeys(vehicleCountsPerEdge);
+    Map<String, Integer> vehicleCountsPerEdgeCachedNamed = mapEdgeKeys(vehicleCountsPerEdgeCached);
+    Map<String, Integer> averageSpeedByEdgeNamed = mapEdgeKeys(averageSpeedByEdge);
+    Map<String, Double> travelTimePerEdgeNamed = mapEdgeKeys(travelTimePerEdge);
+    Map<String, Double> co2EmissionPerEdgeNamed = mapEdgeKeys(co2EmissionPerEdge);
+    Map<String, Double> noiseEmissionPerEdgeNamed = mapEdgeKeys(noiseEmissionPerEdge);
+
+    Map<String, Integer> topEdgesByVehicleCount = topNByValue(vehicleCountsPerEdgeNamed, safeTopN);
+    Map<String, Double> topEdgesByCO2 = topNByValue(co2EmissionPerEdgeNamed, safeTopN);
+    Map<String, Double> topEdgesByNoise = topNByValue(noiseEmissionPerEdgeNamed, safeTopN);
+
+        // Lane-based stats (single pass over lanes)
+        Map<String, Integer> vehicleCountsPerLane = new HashMap<>();
+        Map<String, Double> travelTimePerLane = new HashMap<>();
+        double totalWaitingTime = 0.0;
+        double totalTravelTimeAllLanes = 0.0;
+        StringVector laneIds = Lane.getIDList();
+        for (int i = 0; i < laneIds.size(); i++) {
+            String laneId = laneIds.get(i);
+            int count = Lane.getLastStepVehicleNumber(laneId);
+            if (count > 0) {
+                vehicleCountsPerLane.put(laneId, count);
+            }
+            totalWaitingTime += Lane.getWaitingTime(laneId);
+            double laneTravelTime = Lane.getTraveltime(laneId);
+            totalTravelTimeAllLanes += laneTravelTime;
+            travelTimePerLane.put(laneId, laneTravelTime);
+        }
+    Map<String, Integer> vehicleCountsPerLaneNamed = mapLaneKeys(vehicleCountsPerLane);
+    Map<String, Double> travelTimePerLaneNamed = mapLaneKeys(travelTimePerLane);
+    Map<String, Integer> topLanesByVehicleCount = topNByValue(vehicleCountsPerLaneNamed, safeTopN);
+
+        double averageWaitingTime = vehicleCount == 0 ? 0.0 : totalWaitingTime / vehicleCount;
+
+        double avgTravelTime = getAvgTravelTime();
+        double maxTravelTime = getMaxTravelTime();
+        double minTravelTime = getMinTravelTime();
+        double lastTravelTime = getLastCompletedRouteTravelTime();
+
+    double totalCO2ByVehicles = getTotalCO2EmissionByVehicles(vehicleManager);
+    double totalNoiseByVehicles = getTotalNoiseEmissionByVehicles(vehicleManager);
+    double totalCO2Aggregated = getTotalCO2Aggregated(config, vehicleManager);
+    double totalNoiseAggregated = getTotalNoiseAggregated(config, vehicleManager);
+
+        Map<String, Object> coreStats = new LinkedHashMap<>();
+        coreStats.put("simTime_s", getCurrentTime());
+        coreStats.put("vehicleCount", vehicleCount);
+        coreStats.put("averageSpeed_ms", averageSpeed);
+        coreStats.put("averageSpeed_kmh", averageSpeed * 3.6);
+        coreStats.put("averageSpeedOverLastSteps_ms", averageSpeedOverTime);
+        coreStats.put("minSpeed_ms", minSpeed);
+        coreStats.put("maxSpeed_ms", maxSpeed);
+    coreStats.put("stoppedVehicles", stoppedVehicles);
+    coreStats.put("stoppedVehiclesPercent", vehicleCount == 0 ? 0.0 : (stoppedVehicles * 100.0) / vehicleCount);
+        coreStats.put("totalDistance_m", totalDistance);
+        coreStats.put("averageDistance_m", averageDistance);
+        coreStats.put("averageVehiclesPerEdge", averageVehiclesPerEdge);
+        coreStats.put("averageVehiclesPerEdgeCached", averageVehiclesPerEdgeCached);
+    coreStats.put("averageCarsPerEdge", averageCarsPerEdge);
+
+        Map<String, Object> speedRangeStats = new LinkedHashMap<>();
+        speedRangeStats.put("minSpeedFilter_kmh", getMinSpeedFilter());
+        speedRangeStats.put("maxSpeedFilter_kmh", getMaxSpeedFilter());
+        speedRangeStats.put("vehiclesBetweenSpeedFilter", vehiclesBetweenSpeed);
+    speedRangeStats.put("vehiclesBetweenSpeedFilterPercent", vehicleCount == 0 ? 0.0 : (vehiclesBetweenSpeed * 100.0) / vehicleCount);
+        speedRangeStats.put("vehiclesBelowMinSpeedFilter", vehiclesBelowSpeed);
+    speedRangeStats.put("vehiclesBelowMinSpeedFilterPercent", vehicleCount == 0 ? 0.0 : (vehiclesBelowSpeed * 100.0) / vehicleCount);
+        speedRangeStats.put("vehiclesExceedingMaxSpeedFilter", vehiclesExceedingSpeed);
+    speedRangeStats.put("vehiclesExceedingMaxSpeedFilterPercent", vehicleCount == 0 ? 0.0 : (vehiclesExceedingSpeed * 100.0) / vehicleCount);
+
+        Map<String, Object> travelStats = new LinkedHashMap<>();
+        travelStats.put("totalTravelTimeAllLanes_s", totalTravelTimeAllLanes);
+        travelStats.put("avgTravelTime_s", avgTravelTime);
+        travelStats.put("maxTravelTime_s", maxTravelTime);
+        travelStats.put("minTravelTime_s", minTravelTime);
+        travelStats.put("lastCompletedRouteTravelTime_s", lastTravelTime);
+
+        Map<String, Object> waitingStats = new LinkedHashMap<>();
+        waitingStats.put("totalWaitingTime_s", totalWaitingTime);
+        waitingStats.put("averageWaitingTimePerVehicle_s", averageWaitingTime);
+
+        Map<String, Object> emissionsStats = new LinkedHashMap<>();
+        emissionsStats.put("totalCO2Emission_mg_s", totalCO2);
+    emissionsStats.put("totalCO2EmissionByVehicles_mg_s", totalCO2ByVehicles);
+        emissionsStats.put("totalCO2Aggregated_mg_s", totalCO2Aggregated);
+        emissionsStats.put("totalNoiseEmission", totalNoise);
+    emissionsStats.put("totalNoiseEmissionByVehicles", totalNoiseByVehicles);
+        emissionsStats.put("totalNoiseAggregated", totalNoiseAggregated);
+
+
+        bundle.addSection("Core Statistics", coreStats);
+        bundle.addSection("Speed Filter Breakdown", speedRangeStats);
+        bundle.addSection("Vehicle Color Counts", colorCounts);
+        bundle.addSection("Top Fastest Vehicles (km/h)", topFastestVehicles);
+        bundle.addSection("Top Vehicles by Distance (km)", topDistanceVehicles);
+        bundle.addSection("Travel Time Statistics", travelStats);
+        bundle.addSection("Waiting Time Statistics", waitingStats);
+
+    bundle.addSection("Vehicle Counts Per Lane", vehicleCountsPerLaneNamed);
+    bundle.addSection("Travel Time Per Lane", travelTimePerLaneNamed);
+        bundle.addSection("Top Lanes by Vehicle Count", topLanesByVehicleCount);
+
+    bundle.addSection("Vehicle Counts Per Edge", vehicleCountsPerEdgeNamed);
+    bundle.addSection("Vehicle Counts Per Edge (Cached)", vehicleCountsPerEdgeCachedNamed);
+        bundle.addSection("Congestion Hotspots", congestionHotspots);
+        bundle.addSection("Congestion Hotspots (Cached)", congestionHotspotsCached);
+    bundle.addSection("Average Speed by Edge (m/s)", averageSpeedByEdgeNamed);
+    bundle.addSection("Travel Time Per Edge", travelTimePerEdgeNamed);
+        bundle.addSection("Top Edges by Vehicle Count", topEdgesByVehicleCount);
+
+        bundle.addSection("Emissions Summary", emissionsStats);
+    bundle.addSection("CO2 Emission Per Edge", co2EmissionPerEdgeNamed);
+    bundle.addSection("Noise Emission Per Edge", noiseEmissionPerEdgeNamed);
+        bundle.addSection("Top Edges by CO2 Emission", topEdgesByCO2);
+        bundle.addSection("Top Edges by Noise Emission", topEdgesByNoise);
+
+        bundle.addSection("Filtered Statistics", generateFilteredStatistics());
+
+        return bundle;
+    }
+
+    private static <T extends Number> Map<String, T> topNByValue(Map<String, T> source, int n) {
+        List<Map.Entry<String, T>> list = new ArrayList<>(source.entrySet());
+        list.sort((a, b) -> Double.compare(b.getValue().doubleValue(), a.getValue().doubleValue()));
+        Map<String, T> result = new LinkedHashMap<>();
+        for (int i = 0; i < n && i < list.size(); i++) {
+            Map.Entry<String, T> entry = list.get(i);
+            result.put(entry.getKey(), entry.getValue());
+        }
+        return result;
+    }
+
+    private <T> Map<String, T> mapEdgeKeys(Map<String, T> source) {
+        Map<String, T> result = new LinkedHashMap<>();
+        for (Map.Entry<String, T> entry : source.entrySet()) {
+            String displayName = getEdgeDisplayName(entry.getKey());
+            result.put(displayName, entry.getValue());
+        }
+        return result;
+    }
+
+    private <T> Map<String, T> mapLaneKeys(Map<String, T> source) {
+        Map<String, T> result = new LinkedHashMap<>();
+        for (Map.Entry<String, T> entry : source.entrySet()) {
+            String laneId = entry.getKey();
+            String displayName = resolveLaneDisplayName(laneId);
+            result.put(displayName, entry.getValue());
+        }
+        return result;
+    }
+
+    private String resolveLaneDisplayName(String laneId) {
+        if (laneId == null) return null;
+        String edgeId = null;
+        try {
+            edgeId = Lane.getEdgeID(laneId);
+        } catch (Exception ignore) {
+            // fallback below
+        }
+        if (edgeId == null || edgeId.isBlank()) {
+            int underscore = laneId.lastIndexOf('_');
+            if (underscore > 0) {
+                edgeId = laneId.substring(0, underscore);
+            } else {
+                edgeId = laneId;
+            }
+        }
+        String edgeName = getEdgeDisplayName(edgeId);
+        return edgeName + " [" + laneId + "]";
+    }
+
+    /**
      * Generates comprehensive statistics for the currently filtered vehicles.
      * Uses the active filter state (vehicle type, color, speed range) to compute statistics
      * only for vehicles that match the current filters.
      * 
      * @return Map containing all important statistics for filtered vehicles:
      *         - vehicleCount: number of vehicles matching filters
-     *         - filteredVehicleIds: List of all vehicle IDs matching filters
      *         - averageSpeed_ms: average speed in m/s (logic from getAverageSpeed())
      *         - averageSpeed_kmh: average speed in km/h
      *         - totalDistance_m: total distance traveled in meters (logic from getTotalDistanceTraveled())
@@ -1223,14 +1525,7 @@ public class StatisticsManager {
         List<SimVehicle> filteredVehicles = getFilteredVehicles();
         int count = filteredVehicles.size();
         
-        // Collect all filtered vehicle IDs
-        List<String> filteredVehicleIds = new ArrayList<>();
-        for (SimVehicle v : filteredVehicles) {
-            filteredVehicleIds.add(v.getId());
-        }
-        
         stats.put("vehicleCount", count);
-        stats.put("filteredVehicleIds", filteredVehicleIds);
         
         if (count == 0) {
             // Return zeros for empty result set

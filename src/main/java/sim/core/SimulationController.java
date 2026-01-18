@@ -2,9 +2,9 @@ package sim.core;
 
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import sim.config.SimConfig;
@@ -32,6 +32,7 @@ public class SimulationController {
     private final VehicleManager vehicleManager;
     private final TrafficLightManager trafficLightManager;
     private final StatisticsManager statisticsManager;
+
     private final EdgeManager edgeManager;
     private final RouteManager routeManager;
     private InterfaceTrafficLightController tlController;
@@ -451,11 +452,17 @@ public class SimulationController {
     }
 
     private void safeClose(String reason) {
+        closing.set(true);
         if (closed.getAndSet(true)) {
             return;
         }
+        closeTraCI(reason);
+    }
+
+    private void closeTraCI(String reason) {
         try {
             Simulation.close();
+            log.info("TraCI connection closed ({})", reason);
         } catch (Throwable t) {
             log.debug("Simulation.close failed during {}: {}", reason, t.getMessage());
         }

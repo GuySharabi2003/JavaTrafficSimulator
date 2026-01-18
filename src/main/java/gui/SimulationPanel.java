@@ -11,6 +11,7 @@ import org.eclipse.sumo.libtraci.TraCIColor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javafx.animation.AnimationTimer;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
@@ -193,6 +194,13 @@ public class SimulationPanel {
     private double dragStartY;
     private double panStartX;
     private double panStartY;
+
+    private static final long DRAG_FRAME_NANOS = 16_000_000L; // ~60 FPS
+    private boolean dragRenderPending = false;
+    private boolean isDragging = false;
+    private long lastDragRenderNanos = 0L;
+    private final AnimationTimer dragRenderTimer;
+    private boolean dragRenderTimerRunning = false;
     
     // Cache for last rendered vehicles (used when panning to maintain filter state)
     private List<SimVehicle> lastRenderedVehicles = new ArrayList<>();
@@ -388,12 +396,14 @@ public class SimulationPanel {
             handleClick(mx, my);
         });
 
-        // Drag for panning
+        // Drag for panning (throttled rendering for smoother feel)
         canvasContainer.setOnMousePressed(e -> {
             dragStartX = e.getX();
             dragStartY = e.getY();
             panStartX = panX;
             panStartY = panY;
+            isDragging = true;
+            requestDragRender();
         });
 
         canvasContainer.setOnMouseDragged(e -> {
@@ -402,10 +412,50 @@ public class SimulationPanel {
             panX = panStartX + dx;
             panY = panStartY + dy;
             clampPanToMap();
-            drawNetworkOnce();
-            redraw(null);
-            updateEdgeHighlightOverlay();
+            requestDragRender();
         });
+
+        canvasContainer.setOnMouseReleased(e -> {
+            isDragging = false;
+            requestDragRender();
+        });
+
+        dragRenderTimer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                if (!dragRenderPending) {
+                    if (!isDragging) {
+                        stop();
+                        dragRenderTimerRunning = false;
+                    }
+                    return;
+                }
+                if (now - lastDragRenderNanos < DRAG_FRAME_NANOS) {
+                    return;
+                }
+                lastDragRenderNanos = now;
+                dragRenderPending = false;
+                renderDragFrame();
+                if (!isDragging) {
+                    stop();
+                    dragRenderTimerRunning = false;
+                }
+            }
+        };
+    }
+
+    private void requestDragRender() {
+        dragRenderPending = true;
+        if (!dragRenderTimerRunning) {
+            dragRenderTimer.start();
+            dragRenderTimerRunning = true;
+        }
+    }
+
+    private void renderDragFrame() {
+        drawNetworkOnce();
+        redraw(null);
+        updateEdgeHighlightOverlay();
     }
 
     /**
@@ -1441,6 +1491,16 @@ public class SimulationPanel {
      */
     static public String getSelectedVehicleID() {
         return selectedVehicleID;}
+
+
+    /**
+     * Sets the selected vehicle ID to null, clearing any selection.
+     * 
+     */
+    static public void clearSelectedVehicleID() {
+        selectedVehicleID = null;
+    }
+
 
     /**
      * Draws a detailed vehicle shape based on its type.

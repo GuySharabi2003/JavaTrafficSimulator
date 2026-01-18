@@ -220,6 +220,14 @@ public class SimulationFrame {
                 if (tick != lastTick) {
                     lastTick = tick;
                     SimulationGUI.getGUI().updateLaneSignalColors();
+
+                    // If the selected vehicle disappeared (arrived/removed), clear selection.
+                    String selectedVehId = SimulationPanel.getSelectedVehicleID();
+                    if (selectedVehId != null && controller.getVehicleManager().getVehicleById(selectedVehId) == null) {
+                        SimulationPanel.clearSelectedVehicleID();
+                        updateSelectedVehicleInfo("----", "----");
+                    }
+
                     // Always use filtered vehicles (if no filter is active, returns all vehicles)
                     simulationPanel.redraw(filterPanel.getFilteredVehicles());
                 }

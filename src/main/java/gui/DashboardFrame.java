@@ -39,7 +39,7 @@ public class DashboardFrame {
      * @param viewModel  View model that handles simulation and data for the views.
      */
     public DashboardFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
-        this.topPanel = new DashboardTopPanel(viewModel);
+    this.topPanel = new DashboardTopPanel(viewModel, statisticsManager);
         this.midPanel = new DashboardMidPanel(viewModel);
         this.bottomPanel = new DashboardBottomPanel(viewModel);
 

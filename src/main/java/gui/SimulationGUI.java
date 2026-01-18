@@ -177,7 +177,10 @@ public class SimulationGUI extends Application {
                     controller.stop();
                 }
                 if (simulationThread != null && simulationThread.isAlive()) {
-                    try { simulationThread.join(500); } catch (InterruptedException e) {
+                    simulationThread.interrupt();
+                    try {
+                        simulationThread.join(500);
+                    } catch (InterruptedException e) {
                         log.debug("Interrupted while waiting for simulation thread", e);
                     }
                 }

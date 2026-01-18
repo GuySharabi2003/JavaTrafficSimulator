@@ -11,7 +11,9 @@ import org.slf4j.LoggerFactory;
 import csv.CsvExport;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.application.Platform;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
@@ -19,6 +21,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import pdf.MarkdownToPdfFop;
+import sim.manager.StatsExportBundle;
 
 /**
  * This Class represents the top panel of the simulation's dashboard GUI 
@@ -40,6 +43,7 @@ public class DashboardTopPanel {
     private Label averageTravelTimeLabel;
     private Label maxTravelTimeLabel;
     private Label minTravelTimeLabel;
+    private final sim.manager.StatisticsManager statisticsManager;
 
 
 
@@ -49,8 +53,9 @@ public class DashboardTopPanel {
      *
      * @param viewModel The view model that handles simulation logic.
      */
-    public DashboardTopPanel(SimulationViewModel viewModel) {
+    public DashboardTopPanel(SimulationViewModel viewModel, sim.manager.StatisticsManager statisticsManager) {
         this.root = new HBox(20);
+        this.statisticsManager = statisticsManager;
         build(); }
 
 
@@ -195,29 +200,22 @@ public class DashboardTopPanel {
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
             java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
             if (file != null) {
-                try {
-                    java.util.List<String[]> rows = rowsProvider.get();
-                    if (rows == null || rows.isEmpty()) return;
-
-                    int cols = rows.get(0).length;
-                    String[] header;
-                    if (cols == 2) {
-                        header = new String[]{"Field", "Value"};
-                    } else {
-                        header = new String[cols];
-                        for (int i = 0; i < cols; i++) header[i] = "Col" + (i + 1);
+                String outputPath = file.getAbsolutePath();
+                new Thread(() -> {
+                    try {
+                        StatsExportBundle bundle = statisticsManager.buildExportBundle(5);
+                        Map<String, Object> context = new java.util.LinkedHashMap<>();
+                        context.put("Export Context", title);
+                        bundle.prependSection("Context", context);
+                        List<String[]> rows = StatisticsExportFormatter.toCsvRows(bundle, title + " Export");
+                        String[][] arr = new String[rows.size()][];
+                        rows.toArray(arr);
+                        new CsvExport().exportToCsv(arr, outputPath);
+                    } catch (Exception ex) {
+                        log.error("Failed to export CSV for {}", title, ex);
+                        Platform.runLater(() -> showExportError(title, ex));
                     }
-
-                    java.util.List<String[]> full = new ArrayList<>();
-                    full.add(header);
-                    full.addAll(rows);
-
-                    String[][] arr = new String[full.size()][];
-                    full.toArray(arr);
-                    new CsvExport().exportToCsv(arr, file.getAbsolutePath());
-                } catch (Exception ex) {
-                    log.error("Failed to export CSV for {}", title, ex);
-                }
+                }, "dashboard-top-export-csv").start();
             }
         });
 
@@ -227,16 +225,20 @@ public class DashboardTopPanel {
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
             java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
             if (file != null) {
-                try {
-                    StringBuilder md = new StringBuilder();
-                    md.append("# ").append(title).append("\n\n");
-                    for (String[] r : rowsProvider.get()) {
-                        md.append("- **").append(r[0]).append("**: ").append(r.length>1? r[1] : "").append("\n");
+                Path outputPath = ensurePdfExtension(file.toPath());
+                new Thread(() -> {
+                    try {
+                        StatsExportBundle bundle = statisticsManager.buildExportBundle(5);
+                        Map<String, Object> context = new java.util.LinkedHashMap<>();
+                        context.put("Export Context", title);
+                        bundle.prependSection("Context", context);
+                        String markdown = StatisticsExportFormatter.toMarkdown(bundle, title + " Export");
+                        new MarkdownToPdfFop().generatePdf(markdown, outputPath);
+                    } catch (Exception ex) {
+                        log.error("Failed to export PDF for {}", title, ex);
+                        Platform.runLater(() -> showExportError(title, ex));
                     }
-                    new MarkdownToPdfFop().generatePdf(md.toString(), Path.of(file.getAbsolutePath()));
-                } catch (Exception ex) {
-                    log.error("Failed to export PDF for {}", title, ex);
-                }
+                }, "dashboard-top-export-pdf").start();
             }
         });
 
@@ -289,6 +291,26 @@ public class DashboardTopPanel {
         maxTravelTimeLabel.setText(String.format("Max Travel time: %.2f m", maxTravelTime));
         minTravelTimeLabel.setText(String.format("Min Travel time: %.2f m", minTravelTime));
 
+    }
+
+    private static Path ensurePdfExtension(Path path) {
+        String name = path.getFileName().toString();
+        if (name.toLowerCase().endsWith(".pdf")) {
+            return path;
+        }
+        return path.resolveSibling(name + ".pdf");
+    }
+
+    private void showExportError(String title, Exception ex) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("PDF Export Failed");
+        alert.setHeaderText("Could not export " + title + " as PDF");
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = "Please check the logs for details.";
+        }
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
 

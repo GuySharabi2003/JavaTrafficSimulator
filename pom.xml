@@ -52,6 +52,13 @@
       <version>2.10</version>
     </dependency>
 
+    <!-- TransformerFactory provider fallback (used when system property forces Xalan) -->
+    <dependency>
+      <groupId>xalan</groupId>
+      <artifactId>xalan</artifactId>
+      <version>2.7.2</version>
+    </dependency>
+
     <dependency>
       <groupId>xerces</groupId>
       <artifactId>xercesImpl</artifactId>
@@ -70,6 +77,7 @@
       <artifactId>jsoup</artifactId>
       <version>1.17.2</version>
     </dependency>
+
 
     <!-- StAX provider for streaming XML parsing -->
     <dependency>
