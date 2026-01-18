@@ -49,6 +49,7 @@ public class StatisticsManager {
     }
 
     // Track vehicle data to calculate travel time based on distance/speed
+    private final Map<String, Double> vehicleDepartureTimes = new HashMap<>(); // vehicle ID -> departure time
     private final Map<String, VehicleStartData> vehicleStartData = new HashMap<>(); // vehicle ID -> start data
     private final Deque<Double> completedRouteTravelTimes = new ArrayDeque<>(); // LIFO travel times for completed
                                                                                 // routes
@@ -335,61 +336,32 @@ public class StatisticsManager {
      * Should be called once every simulation tick/step
      */
     public void updateVehicleTravelTimes() {
+        double currentTime = getCurrentTime();
         List<SimVehicle> currentVehicles = vehicleManager.getVehiclesCached();
         // Speed up membership checks by using a set of current vehicle IDs
         java.util.Set<String> currentIds = new java.util.HashSet<>(Math.max(16, currentVehicles.size() * 2));
-        for (SimVehicle v : currentVehicles)
-            currentIds.add(v.getId());
-
-        // Track new vehicles by recording their start data (distance and speed)
+        for (SimVehicle v : currentVehicles) currentIds.add(v.getId());
+        
+        // Track new vehicles by recording their start time
         for (SimVehicle vehicle : currentVehicles) {
             String vid = vehicle.getId();
-            if (!vehicleStartData.containsKey(vid)) {
-                // Store the distance traveled so far and average speed
-                vehicleStartData.put(vid, new VehicleStartData(vehicle.getDistance(), vehicle.getSpeed()));
-            } else {
-                // Update the distance and speed for existing vehicles (they may have moved)
-                VehicleStartData data = vehicleStartData.get(vid);
-                data.distance = vehicle.getDistance();
-                data.avgSpeed = vehicle.getSpeed();
+            if (!vehicleDepartureTimes.containsKey(vid)) {
+                vehicleDepartureTimes.put(vid, currentTime);
             }
         }
 
-        // Check for vehicles no longer in simulation and calculate travel time
-        java.util.Iterator<Map.Entry<String, VehicleStartData>> it = vehicleStartData.entrySet().iterator();
+        
+        // Check for vehicles no longer in simulation and remove in one pass
+        java.util.Iterator<Map.Entry<String, Double>> it = vehicleDepartureTimes.entrySet().iterator();
         while (it.hasNext()) {
-            Map.Entry<String, VehicleStartData> entry = it.next();
-            String vehicleId = entry.getKey();
-            if (!currentIds.contains(vehicleId)) {
-                // Vehicle has left the simulation
-                // Find the final distance of the vehicle from previous snapshot if available
-                double distance = entry.getValue().distance;
-                double avgSpeed = entry.getValue().avgSpeed;
-
-                // Calculate travel time as distance / speed
-                // Avoid division by zero
-                double travelTime = 0.0;
-                if (avgSpeed > 0.001) {
-                    travelTime = distance / avgSpeed;
-                } else {
-                    // If speed is 0 or very small, use a default large value
-                    travelTime = distance > 0 ? distance / 0.1 : 0.0;
-                }
-
-                recordCompletedTravelTime(travelTime);
+            Map.Entry<String, Double> entry = it.next();
+            if (!currentIds.contains(entry.getKey())) {
+                double travelTime = currentTime - entry.getValue();
+                completedRouteTravelTimes.push(travelTime);
+                allTravelTimes.add(travelTime);
                 it.remove();
             }
         }
-    }
-
-    /**
-     * Records a completed travel time into the rolling and historical lists.
-     *
-     * @param travelTime travel time in seconds
-     */
-    private void recordCompletedTravelTime(double travelTime) {
-        completedRouteTravelTimes.addLast(travelTime);
-        allTravelTimes.add(travelTime);
     }
 
     /**
