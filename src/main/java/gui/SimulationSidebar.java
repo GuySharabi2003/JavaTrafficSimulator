@@ -250,7 +250,7 @@ public class SimulationSidebar {
         setSpeedField.getStyleClass().add("amount_field");
         setSpeedField.setPrefWidth(120);
 
-        Button setSpeedButton = new Button("💨 Set target Speed");
+        Button setSpeedButton = new Button("💨 Set  Speed");
         setSpeedButton.getStyleClass().add("standard_button");
         setSpeedButton.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(setSpeedButton, Priority.ALWAYS);
@@ -270,7 +270,7 @@ public class SimulationSidebar {
                 viewModel.log("❌ Speed Change failed. No vehicle selected or vehicle not found.");
             }
             else {
-            vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed * 3.6 ); // m/s to km/h
+            vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed / 3.6 ); // km/h to m/s
             viewModel.log("💨 Set target speed of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewSpeed + " km/h");
             }
 
