@@ -425,15 +425,19 @@ public class MarkdownToPdfFop {
      * @param img image node
      */
     private void renderImageAsTextFallback(Image img) {
-            // Embedding images in FOP requires resolvers and path handling.
-            // As a simple fallback render the alt text together with the image URL.
-            String alt = img.getText().toString();
-            String url = img.getUrl().toString();
-            sb.append("<fo:inline font-style=\"italic\">[Image: ")
-              .append(escapeXml(alt.isBlank() ? "image" : alt))
-              .append(" — ")
-              .append(escapeXml(url))
-              .append("]</fo:inline>");
+                        String alt = img.getText().toString();
+                        String url = img.getUrl().toString();
+                        if (url != null && !url.isBlank()) {
+                                sb.append("<fo:block space-before=\"6pt\" space-after=\"6pt\">")
+                                    .append("<fo:external-graphic src=\"url('")
+                                    .append(escapeXml(url))
+                                    .append("')\" content-width=\"scale-to-fit\" width=\"100%\"/>")
+                                    .append("</fo:block>");
+                                return;
+                        }
+                        sb.append("<fo:inline font-style=\"italic\">[Image: ")
+                            .append(escapeXml(alt.isBlank() ? "image" : alt))
+                            .append("]</fo:inline>");
         }
 
     /**
