@@ -3,11 +3,10 @@ package sim.manager;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import org.eclipse.sumo.libtraci.Edge;
 import org.eclipse.sumo.libtraci.StringVector;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * High-level abstraction over libtraci's {@link Edge} API.
@@ -249,7 +248,8 @@ public class EdgeManager {
         if (!edgeIdToName.isEmpty()) return;
         try {
             edgeIdToName.putAll(sim.config.NetXmlCache.getEdgeNamesForConfig(cfg));
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            log.debug("Failed to load the edge names from net.xml; falling back to IDs", e);
             // If parsing fails, we keep the name map empty and fall back to ids
         }
     }

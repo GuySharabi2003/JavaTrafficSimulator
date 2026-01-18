@@ -384,14 +384,18 @@ public class VehicleManager {
      * Removes a vehicle from the simulation.
      */
     public void removeVehicle(String vehId) {
-        try { Vehicle.remove(vehId); } catch (Exception ignore) {}
+        try { Vehicle.remove(vehId); } catch (Exception e) {
+            log.debug("Failed to remove vehicle {}", vehId, e);
+        }
     }
 
     /**
      * Sets a fixed speed for a vehicle.
      */
     public void setVehicleSpeed(String vehId, double speed) {
-        try { Vehicle.setSpeed(vehId, speed); } catch (Exception ignore) {}
+        try { Vehicle.setSpeed(vehId, speed); } catch (Exception e) {
+            log.debug("Failed to set speed for vehicle {} to {}", vehId, speed, e);
+        }
     }
 
     /**
@@ -412,7 +416,9 @@ public class VehicleManager {
      * Changes the route of a vehicle during runtime.
      */
     public void changeVehicleRoute(String vehId, String newRouteId) {
-        try { Vehicle.setRouteID(vehId, newRouteId); } catch (Exception ignore) {}
+        try { Vehicle.setRouteID(vehId, newRouteId); } catch (Exception e) {
+            log.debug("Failed to change route for vehicle {} to {}", vehId, newRouteId, e);
+        }
     }
 
     public void setVehicleColor(String vehId, double r, double g, double b, double a) {
@@ -426,7 +432,8 @@ public class VehicleManager {
             org.eclipse.sumo.libtraci.TraCIColor color =
                     new org.eclipse.sumo.libtraci.TraCIColor(ri, gi, bi, ai);
             org.eclipse.sumo.libtraci.Vehicle.setColor(vehId, color);
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            log.debug("Failed to set color for vehicle {}", vehId, e);
         }
     }
 
@@ -742,6 +749,7 @@ public class VehicleManager {
         try {
             return TraCIPosition.cast(result);
         } catch (Exception e) {
+            log.debug("Failed to cast TraCI position result", e);
             return null;
         }
     }
@@ -771,6 +779,7 @@ public class VehicleManager {
             try {
                 return Double.parseDouble(result.getString());
             } catch (Exception ignore) {
+                log.debug("Failed to parse double result for varId {}", varId, e);
                 return fallback;
             }
         }
@@ -798,6 +807,7 @@ public class VehicleManager {
             try {
                 return Integer.parseInt(result.getString());
             } catch (Exception ignore) {
+                log.debug("Failed to parse int result for varId {}", varId, e);
                 return fallback;
             }
         }

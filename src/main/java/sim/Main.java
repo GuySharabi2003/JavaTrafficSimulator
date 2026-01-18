@@ -335,6 +335,8 @@ public class Main {
                 controller.stop();
                 log.info("SimulationController stopped");
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            log.warn("Failed to shut down SimulationController properlly", t);
+        }
     }
 }

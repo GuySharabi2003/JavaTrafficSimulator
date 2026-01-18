@@ -13,6 +13,8 @@ import org.eclipse.sumo.libtraci.Lane;
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
 import org.eclipse.sumo.libtraci.Vehicle;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sim.config.NetXmlCache;
 import sim.config.SimConfig;
@@ -26,6 +28,7 @@ import sim.model.SimVehicle;
  * Uses {@link VehicleManager} and libtraci {@link Simulation} to compute values.
  */
 public class StatisticsManager {
+    private static final Logger log = LoggerFactory.getLogger(StatisticsManager.class);
 
     private final VehicleManager vehicleManager;
     private final List<Double> averageSpeedHistory;
@@ -85,7 +88,8 @@ public class StatisticsManager {
         }
         try {
             edgeNameMap = NetXmlCache.getEdgeNamesForConfig(config);
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            log.debug("Failed to load the edge names from net.xml", e);
             edgeNameMap = java.util.Collections.emptyMap();
         }
     }
@@ -121,7 +125,8 @@ public class StatisticsManager {
                 result.add(ids.get(i));
             }
             return result;
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            log.debug("Failed to read the active vehicle IDs", e);
             return java.util.Collections.emptySet();
         }
     }
@@ -254,7 +259,8 @@ public class StatisticsManager {
                 cachedSimTimeSeconds = t;
                 return t;
             }
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            log.debug("Failed to read the simulation time; using cached value", e);
             // Fallback below
         }
         return cachedSimTimeSeconds;
@@ -955,7 +961,9 @@ public class StatisticsManager {
             }
             try {
                 sum += org.eclipse.sumo.libtraci.Vehicle.getCO2Emission(v.getId());
-            } catch (Exception ignore) {}
+            } catch (Exception e) {
+                log.debug("Failed to read the CO2 emission for vehicle {}", v.getId(), e);
+            }
         }
         return sum;
     }
@@ -978,7 +986,9 @@ public class StatisticsManager {
             }
             try {
                 sum += org.eclipse.sumo.libtraci.Vehicle.getNoiseEmission(v.getId());
-            } catch (Exception ignore) {}
+            } catch (Exception e) {
+                log.debug("Failed to read the noise emission for vehicle {}", v.getId(), e);
+            }
         }
         return sum;
     }
@@ -1171,20 +1181,20 @@ public class StatisticsManager {
      * @return reserved return value (currently always 0.0)
      */
     public double printAllStatistics() {
-        System.out.println("Current Time: " + getCurrentTime());
-        System.out.println("Vehicle Count: " + getVehicleCount());
-        System.out.println("Average Speed: " + getAverageSpeed());
-        System.out.println("Total Distance Traveled: " + getTotalDistanceTraveled());
-        System.out.println("Total CO2 Emission: " + getTotalCO2Emission());
-        System.out.println("Total Noise Emission: " + getTotalNoiseEmission());
-        System.out.println("Total Waiting Time: " + getTotalWaitingTime());
-        System.out.println("Average Waiting Time per Vehicle: " + getAverageWaitingTimePerVehicle());
-        System.out.println("Leaderboard Statistics:");
-        System.out.println("5 Fastest Vehicles : " + getNVehiclesWithHighestSpeed(5));
-        System.out.println("5 Most Crowded Lanes: " + getTopNLanesByVehicleCount(5));
-        System.out.println("5 Edges with Highest CO2 Emission: " + getTopNEdgesByCO2Emission(5));
-        System.out.println("5 Edges with Highest Noise Emission: " + getTopNEdgesByNoiseEmission(5));
-        System.out.println("5 Edges with Highest Vehicle Count: " + getTopNEdgesByVehicleCount(5));
+        log.info("Current Time: {}", getCurrentTime());
+        log.info("Vehicle Count: {}", getVehicleCount());
+        log.info("Average Speed: {}", getAverageSpeed());
+        log.info("Total Distance Traveled: {}", getTotalDistanceTraveled());
+        log.info("Total CO2 Emission: {}", getTotalCO2Emission());
+        log.info("Total Noise Emission: {}", getTotalNoiseEmission());
+        log.info("Total Waiting Time: {}", getTotalWaitingTime());
+        log.info("Average Waiting Time per Vehicle: {}", getAverageWaitingTimePerVehicle());
+        log.info("Leaderboard Statistics:");
+        log.info("5 Fastest Vehicles : {}", getNVehiclesWithHighestSpeed(5));
+        log.info("5 Most Crowded Lanes: {}", getTopNLanesByVehicleCount(5));
+        log.info("5 Edges with Highest CO2 Emission: {}", getTopNEdgesByCO2Emission(5));
+        log.info("5 Edges with Highest Noise Emission: {}", getTopNEdgesByNoiseEmission(5));
+        log.info("5 Edges with Highest Vehicle Count: {}", getTopNEdgesByVehicleCount(5));
         return 0.0;
     }
 

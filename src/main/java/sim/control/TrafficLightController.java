@@ -335,7 +335,9 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     return Double.parseDouble(value);
                 }
             }
-        } catch (Exception ignore) {}
+        } catch (Exception e) {
+            log.debug("Failed to parse the distance from nextTlsInfo: {}", info, e);
+        }
         return -1.0;
     }
 }

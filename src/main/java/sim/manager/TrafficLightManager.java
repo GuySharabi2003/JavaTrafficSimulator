@@ -10,6 +10,8 @@ import org.eclipse.sumo.libtraci.TraCILogic;
 import org.eclipse.sumo.libtraci.TraCILogicVector;
 import org.eclipse.sumo.libtraci.TraCIPhaseVector;
 import org.eclipse.sumo.libtraci.TrafficLight;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sim.config.SimConfig;
 import sim.model.SimTrafficLight;
@@ -21,6 +23,8 @@ import sim.model.SimTrafficLight;
  * and change their active phase using TraCI.
  */
 public class TrafficLightManager {
+
+    private static final Logger log = LoggerFactory.getLogger(TrafficLightManager.class);
 
     // Config for parameters like USER_LOCK_TICKS
     private final SimConfig config;
@@ -258,8 +262,7 @@ public class TrafficLightManager {
 
         setPhase(tlsId, next);
         currentPhaseIndex.put(tlsId, next);
-        System.out.println("TLS " + tlsId + " clicked: switch from " + current + " to " + next 
-        + " at tick " + currentTick);
+        log.info("TLS {} clicked: switch from {} to {} at tick {}", tlsId, current, next, currentTick);
 
         // lock automatic switching for some ticks (configured in SimConfig)
         userLockUntilTick.put(tlsId, currentTick + config.getUserLockTicks());
@@ -281,6 +284,7 @@ public class TrafficLightManager {
             currentPhaseIndex.put(tlsId, current);
             return current;
         } catch (Exception ignored) {
+            log.debug("Failed to read current phase for TLS {}. Using cached value.", tlsId);
             return currentPhaseIndex.getOrDefault(tlsId, 0);
         }
     }

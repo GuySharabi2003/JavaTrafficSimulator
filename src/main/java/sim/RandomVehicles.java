@@ -21,8 +21,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
-import sim.config.NetXmlCache;
 
+import sim.config.NetXmlCache;
 import sim.core.SimulationController;
 import sim.manager.RouteManager;
 import sim.manager.VehicleManager;
@@ -148,7 +148,7 @@ public class RandomVehicles {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to load vehicle type attributes", e);
         }
     }
     
@@ -472,7 +472,8 @@ public class RandomVehicles {
         if (netEdgeIds != null) return;
         try {
             netEdgeIds = new java.util.HashSet<>(NetXmlCache.getEdgeIdsForConfig(cfg));
-        } catch (Exception ignore) {
+        } catch (Exception e) {
+            log.warn("Failed to load net edge IDs for the route validation", e);
             netEdgeIds = null;
         }
     }

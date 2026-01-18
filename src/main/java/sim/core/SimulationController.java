@@ -227,7 +227,9 @@ public class SimulationController {
             running = false;
             try {
                 Simulation.close();
-            } catch (Exception ignore) {}
+            } catch (Exception closeError) {
+                log.debug("Failed to close SUMO after a startup failure", closeError);
+            }
         }
     }
 
@@ -255,7 +257,9 @@ public class SimulationController {
             statisticsManager.updateCurrentTime(simTimeFromTick);
 
             // Warm up edge cache on the simulation thread to avoid TraCI calls from UI thread
-            try { edgeManager.prefetchAllNormalEdgesOnce(); } catch (Exception ignore) {}
+            try { edgeManager.prefetchAllNormalEdgesOnce(); } catch (Exception e) {
+                log.debug("Failed to prefetch edge cache", e);
+            }
 
                 long tBeforeCache = System.nanoTime();
                 vehicleManager.updateCache(currentTick, this.config);
@@ -396,13 +400,17 @@ public class SimulationController {
                         log.debug("Tick {} | simStep={}ms, cache={}ms, liveSpawn(count={})={}ms, stats={}ms",
                                 currentTick, durSimStepMs, durCacheMs, liveSpawnCount, durSpawnMs, durStatsMs);
                     }
-                } catch (Throwable ignore) {}
+                } catch (Throwable e) {
+                    log.error("Failed to build dashboard stats snapshot", e);
+                }
         } catch (Throwable e) {
             log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
             running = false;
             try {
                 Simulation.close();
-            } catch (Exception ignore) {}
+            } catch (Exception closeError) {
+                log.debug("Failed to close SUMO after simulation error", closeError);
+            }
         }
 
         if (tlController != null && running) {
@@ -418,7 +426,9 @@ public class SimulationController {
                 // Gracefully handle TraCI connection closure during UI shutdown
                 log.error("Traffic light controller update failed, stopping simulation: {}", e.getMessage());
                 running = false;
-                try { Simulation.close(); } catch (Exception ignore) {}
+                try { Simulation.close(); } catch (Exception closeError) {
+                    log.debug("Failed to close SUMO after traffic light controller error", closeError);
+                }
             }
         }
     }
