@@ -106,29 +106,6 @@ public class SimulationSidebar {
 
         VBox findStreetBox = new VBox(4, findStreetField, findVehiclesOnStreetBtn);
 
-        TextField findVehicleField = new TextField();
-        findVehicleField.setPromptText("🚗 Search for Vehicle");
-        findVehicleField.getStyleClass().add("textfield");
-
-        Button findVehicleBtn = new Button("Find");
-        findVehicleBtn.getStyleClass().add("standard_button");
-        findVehicleBtn.setMaxWidth(Double.MAX_VALUE);
-        findVehicleBtn.setOnAction(e -> {
-            String vehicleId = findVehicleField.getText().trim();
-            if (vehicleId.isEmpty()) {
-                viewModel.log("No Vehicle ID enetered.");
-                return;
-            }
-            var veh = vehicleManager.getVehicleById(vehicleId);
-            if (veh == null){
-                viewModel.log("Vehicle with ID " + vehicleId + " wasnt found. (Cache evtl. noch nicht initialisiert)");
-            } else {
-                viewModel.log("Vehicle with ID " + vehicleId + " was found on Edge " + veh.getRoadId() + ".");
-            }
-        });
-
-        VBox findVehicleBox = new VBox(4, findVehicleField, findVehicleBtn);
-
         // Live vehicle spawning controls
         Button addVehicleBtn = new Button("🚗 Add Vehicle(s)");
         addVehicleBtn.getStyleClass().add("standard_button");
@@ -355,35 +332,6 @@ public class SimulationSidebar {
         VBox vehicleSelectBox = new VBox(4, selectedVehicleLabel, selectedVehicleIdLabel, selectedVehicleTypeLabel,
                 rerouteBox, deleteVehicleButton);
 
-        Label filterVehiclesLabel = new Label("🔍 Delete Vehicles on Edge");
-        filterVehiclesLabel.getStyleClass().add("section_label");
-        filterVehiclesLabel.setMaxWidth(Double.MAX_VALUE);
-
-        TextField filterLocationField = new TextField();
-        filterLocationField.setPromptText("📍 Edge: ");
-        filterLocationField.getStyleClass().add("param_field");
-        Button filterLocationBtn = new Button("Delete Vehicles");
-        filterLocationBtn.getStyleClass().add("standard_button");
-        filterLocationBtn.setMaxWidth(Double.MAX_VALUE);
-        filterLocationBtn.setOnAction(e -> {
-            String edgeId = filterLocationField.getText().trim();
-            if (edgeId.isEmpty()) {
-                viewModel.log("Please enter a valid Edge ID to filter.");
-                return;
-            }
-            var vehiclesOnEdge = vehicleManager.getVehiclesOnEdge(edgeId);
-            if (vehiclesOnEdge == null || vehiclesOnEdge.isEmpty()) {
-                viewModel.log("No vehicles found on edge: " + edgeId + ". (Cache evtl. noch nicht initialisiert)");
-                return;
-            }
-            viewModel.log("Found " + vehiclesOnEdge.size() + " vehicle(s) on edge " + edgeId + ".");
-            for (var veh : vehiclesOnEdge) {
-                vehicleManager.removeVehicle(veh.getId());
-            }
-        });
-
-        VBox filterFields = new VBox(4, filterVehiclesLabel, filterLocationField, filterLocationBtn);
-
         // Log area
         Label logsLabel = new Label("📋 Logs");
         logsLabel.getStyleClass().add("logs_label");
@@ -407,10 +355,8 @@ public class SimulationSidebar {
                 closeBox,
                 switchButton,
                 findStreetBox,
-                findVehicleBox,
                 vehicleParameters,
                 vehicleSelectBox,
-                filterFields,
                 new Separator(),
                 filterTitledPane,
                 logsLabel,
