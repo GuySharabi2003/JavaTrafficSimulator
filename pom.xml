@@ -113,10 +113,34 @@
     </profile>
 
     <profile>
-      <id>javafx-mac</id>
+      <id>javafx-mac-arm64</id>
       <activation>
         <os>
           <family>mac</family>
+          <arch>aarch64</arch>
+        </os>
+      </activation>
+      <dependencies>
+        <dependency>
+          <groupId>org.openjfx</groupId>
+          <artifactId>javafx-controls</artifactId>
+          <version>${javafx.version}</version>
+          <classifier>mac-aarch64</classifier>
+        </dependency>
+        <dependency>
+          <groupId>org.openjfx</groupId>
+          <artifactId>javafx-graphics</artifactId>
+          <version>${javafx.version}</version>
+          <classifier>mac-aarch64</classifier>
+        </dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <id>javafx-mac-x64</id>
+      <activation>
+        <os>
+          <family>mac</family>
+          <arch>x86_64</arch>
         </os>
       </activation>
       <dependencies>
