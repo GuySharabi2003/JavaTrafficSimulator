@@ -2,6 +2,8 @@ package sim.core;
 
 import org.eclipse.sumo.libtraci.Simulation;
 import org.eclipse.sumo.libtraci.StringVector;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +32,8 @@ public class SimulationController {
     private final VehicleManager vehicleManager;
     private final TrafficLightManager trafficLightManager;
     private final StatisticsManager statisticsManager;
+
+    private final AtomicBoolean closing = new AtomicBoolean(false);
     private final EdgeManager edgeManager;
     private final RouteManager routeManager;
     private InterfaceTrafficLightController tlController;
@@ -220,14 +224,12 @@ public class SimulationController {
      */
     public void start(StringVector cmd) {
         try {
+            closing.set(false);
             Simulation.start(cmd);
             running = true;
         } catch (Exception e) {
             log.error("Could not start SUMO (GUI may have been closed or config invalid): {}", e.getMessage());
-            running = false;
-            try {
-                Simulation.close();
-            } catch (Exception ignore) {}
+            closeTraCI("start-failed");
         }
     }
 
@@ -399,10 +401,7 @@ public class SimulationController {
                 } catch (Throwable ignore) {}
         } catch (Throwable e) {
             log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
-            running = false;
-            try {
-                Simulation.close();
-            } catch (Exception ignore) {}
+            closeTraCI("step-error");
         }
 
         if (tlController != null && running) {
@@ -417,8 +416,7 @@ public class SimulationController {
             } catch (Throwable e) {
                 // Gracefully handle TraCI connection closure during UI shutdown
                 log.error("Traffic light controller update failed, stopping simulation: {}", e.getMessage());
-                running = false;
-                try { Simulation.close(); } catch (Exception ignore) {}
+                closeTraCI("tl-update-error");
             }
         }
     }
@@ -428,13 +426,19 @@ public class SimulationController {
      * After this call, the controller is no longer running.
      */
     public void stop() {
-        if (!running) return;
+        closeTraCI("stop-requested");
+    }
+
+    private void closeTraCI(String reason) {
+        running = false;
+        if (!closing.compareAndSet(false, true)) {
+            return;
+        }
         try {
             Simulation.close();
+            log.info("TraCI connection closed ({})", reason);
         } catch (Throwable t) {
-            log.error("Simulation.close failed: {}", t.getMessage());
-        } finally {
-            running = false;
+            log.error("Simulation.close failed ({}): {}", reason, t.getMessage());
         }
     }
 

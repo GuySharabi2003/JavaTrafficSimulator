@@ -176,6 +176,7 @@ public class SimulationGUI extends Application {
                     controller.stop();
                 }
                 if (simulationThread != null && simulationThread.isAlive()) {
+                    simulationThread.interrupt();
                     try { simulationThread.join(500); } catch (InterruptedException ignored) {}
                 }
             } catch (Throwable ignored) {}
