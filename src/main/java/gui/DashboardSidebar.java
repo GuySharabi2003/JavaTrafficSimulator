@@ -50,7 +50,7 @@ public class DashboardSidebar {
         closeBox.setAlignment(Pos.TOP_RIGHT);
 
         // Optional dashboard switch (not wired yet)
-        Button switchButton = new Button("🗺 Switch to Map View");
+        Button switchButton = new Button("🗺 Map View");
         switchButton.getStyleClass().add("switch_button");
         switchButton.setMaxWidth(Double.MAX_VALUE);
         switchButton.setOnAction(e -> switchToMapAction.run());
