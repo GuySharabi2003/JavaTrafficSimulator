@@ -5,6 +5,8 @@ import org.eclipse.sumo.libtraci.StringVector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import sim.config.SimConfig;
 import sim.control.InterfaceTrafficLightController;
 import sim.control.RandomTrafficLightController;
@@ -37,6 +39,8 @@ public class SimulationController {
 
     private boolean running = false;
     private volatile boolean paused = false;
+    private final AtomicBoolean closing = new AtomicBoolean(false);
+    private final AtomicBoolean closed = new AtomicBoolean(false);
 
     // Global tick counter for the simulation
     private long currentTick = 0;
@@ -220,16 +224,14 @@ public class SimulationController {
      */
     public void start(StringVector cmd) {
         try {
+            closing.set(false);
+            closed.set(false);
             Simulation.start(cmd);
             running = true;
         } catch (Exception e) {
             log.error("Could not start SUMO (GUI may have been closed or config invalid): {}", e.getMessage());
             running = false;
-            try {
-                Simulation.close();
-            } catch (Exception closeError) {
-                log.debug("Failed to close SUMO after a startup failure", closeError);
-            }
+            safeClose("startup failure");
         }
     }
 
@@ -404,13 +406,13 @@ public class SimulationController {
                     log.error("Failed to build dashboard stats snapshot", e);
                 }
         } catch (Throwable e) {
-            log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
-            running = false;
-            try {
-                Simulation.close();
-            } catch (Exception closeError) {
-                log.debug("Failed to close SUMO after simulation error", closeError);
+            if (!closing.get()) {
+                log.error("SUMO GUI was closed or TraCI error occurred, stopping simulation: {}", e.getMessage());
+            } else {
+                log.debug("Simulation step aborted during shutdown: {}", e.getMessage());
             }
+            running = false;
+            safeClose("simulation error");
         }
 
         if (tlController != null && running) {
@@ -424,11 +426,13 @@ public class SimulationController {
                 }
             } catch (Throwable e) {
                 // Gracefully handle TraCI connection closure during UI shutdown
-                log.error("Traffic light controller update failed, stopping simulation: {}", e.getMessage());
-                running = false;
-                try { Simulation.close(); } catch (Exception closeError) {
-                    log.debug("Failed to close SUMO after traffic light controller error", closeError);
+                if (!closing.get()) {
+                    log.error("Traffic light controller update failed, stopping simulation: {}", e.getMessage());
+                } else {
+                    log.debug("Traffic light controller aborted during shutdown: {}", e.getMessage());
                 }
+                running = false;
+                safeClose("traffic light controller error");
             }
         }
     }
@@ -438,13 +442,22 @@ public class SimulationController {
      * After this call, the controller is no longer running.
      */
     public void stop() {
-        if (!running) return;
+        if (closing.getAndSet(true)) {
+            running = false;
+            return;
+        }
+        running = false;
+        safeClose("stop");
+    }
+
+    private void safeClose(String reason) {
+        if (closed.getAndSet(true)) {
+            return;
+        }
         try {
             Simulation.close();
         } catch (Throwable t) {
-            log.error("Simulation.close failed: {}", t.getMessage());
-        } finally {
-            running = false;
+            log.debug("Simulation.close failed during {}: {}", reason, t.getMessage());
         }
     }
 
