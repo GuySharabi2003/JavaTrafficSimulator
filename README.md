@@ -41,16 +41,17 @@ Additional helper scripts are included for generating random vehicles and for au
 
 | Feature / Task                                           | Description                                                                                                                                                                                         | Estimated Time | Milestone 3 |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------- |
-| Dashboard UI composition                                 | Build the dashboard layout (top/mid/bottom panels) with KPI tiles, charts placeholders, and summary boxes wired to the view model.                                                                  | 6–8 h          | Milestone 3 |
-| Sidebar filters (vehicle type, color, speed)             | Implement filter controls in the sidebar, connect them to the statistics manager, and ensure the simulation view updates in real time.                                                             | 5–6 h          | Milestone 3 |
-| Export pipeline (CSV/PDF)                                | Add CSV and PDF export actions for dashboard statistics, including filter settings in the exported report.                                                                                        | 5–7 h          | Milestone 3 |
-| Statistics export formatter                              | Provide Markdown/CSV formatting helpers for export bundles (headings, sections, lists) with consistent naming.                                                                                      | 3–4 h          | Milestone 3 |
-| Vehicle filter panel (map view)                          | Add a reusable filter panel for the map view and integrate it with vehicle drawing/highlighting.                                                                                                   | 4–5 h          | Milestone 3 |
-| Edge highlight layer                                     | Implement edge highlighting for selected or filtered entities in the map view, including efficient redraw handling.                                                                               | 4–6 h          | Milestone 3 |
-| Dashboard statistics enhancements                        | Extend exportable stats (top edges, lanes, congestion hotspots, emissions) and ensure they respect current filter settings.                                                                        | 6–8 h          | Milestone 3 |
-| PDF documentation utilities                              | Integrate Markdown-to-PDF conversion utilities to generate reports and documentation artifacts directly from the application.                                                                      | 3–4 h          | Milestone 3 |
-| UX polish & styling                                      | Align UI styling to the design system (colors, spacing, typography) and refine controls for accessibility and readability.                                                                          | 4–5 h          | Milestone 3 |
-| Milestone 3 project report                               | Write a report covering dashboard features, filtering/export workflow, and UI architecture updates.                                                                                                | 2–3 h          | Milestone 3 |
+| Dashboard UI composition                                 | Build the dashboard layout (top/mid/bottom panels) with KPI tiles, charts placeholders, and summary boxes wired to the view model.                                                                  | 12–16 h        | Milestone 3 |
+| Sidebar filters (vehicle type, color, speed)             | Implement filter controls in the sidebar, connect them to the statistics manager, and ensure the simulation view updates in real time.                                                             | 10–12 h        | Milestone 3 |
+| Export pipeline (CSV/PDF)                                | Add CSV and PDF export actions for dashboard statistics, including filter settings in the exported report.                                                                                        | 10–14 h        | Milestone 3 |
+| Statistics export formatter                              | Provide Markdown/CSV formatting helpers for export bundles (headings, sections, lists) with consistent naming.                                                                                      | 6–8 h          | Milestone 3 |
+| Vehicle filter panel (map view)                          | Add a reusable filter panel for the map view and integrate it with vehicle drawing/highlighting.                                                                                                   | 8–10 h         | Milestone 3 |
+| Edge highlight layer                                     | Implement edge highlighting for selected or filtered entities in the map view, including efficient redraw handling.                                                                               | 8–12 h         | Milestone 3 |
+| Dashboard statistics enhancements                        | Extend exportable stats (top edges, lanes, congestion hotspots, emissions) and ensure they respect current filter settings.                                                                        | 12–16 h        | Milestone 3 |
+| PDF documentation utilities                              | Integrate Markdown-to-PDF conversion utilities to generate reports and documentation artifacts directly from the application.                                                                      | 6–8 h          | Milestone 3 |
+| JAR builder task                                         | Add a build task and documentation to produce a runnable JAR artifact for releases and demos.                                                                                                     | 4–6 h          | Milestone 3 |
+| UX polish & styling                                      | Align UI styling to the design system (colors, spacing, typography) and refine controls for accessibility and readability.                                                                          | 8–10 h         | Milestone 3 |
+| Milestone 3 project report                               | Write a report covering dashboard features, filtering/export workflow, and UI architecture updates.                                                                                                | 4–6 h          | Milestone 3 |
 
 ## Technology Stack
 
@@ -119,6 +120,36 @@ This command will:
 - Run all steps up to the Maven `package` phase
 - Execute the `scripts/java_to_mermaid.py` script (as configured in `pom.xml`) to generate or update the UML diagram at `UmlDiagram/classUML_auto.mmd`
 - Create the packaged JAR file in the `target/` directory
+
+### 2.1 Build a Runnable JAR
+
+The project configures the Maven Assembly plugin to produce a self-contained JAR. Build it with:
+
+```sh
+mvn clean package
+```
+
+This produces:
+
+- `target/app.jar` (fat JAR with dependencies)
+
+### 2.2 Run the JAR
+
+```sh
+java -jar target/app.jar
+```
+
+If the native `libtracijni` library cannot be found, run with the library path set (macOS/Linux):
+
+```sh
+java -Djava.library.path=lib -jar target/app.jar
+```
+
+On Windows, you can provide the library path with:
+
+```cmd
+java -Djava.library.path=lib -jar target\app.jar
+```
 
 ### 3. Run the Java Application
 
