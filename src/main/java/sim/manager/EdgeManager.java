@@ -27,7 +27,8 @@ public class EdgeManager {
     private List<String> cachedNormalEdges = null;
 
     /**
-     * Cache mapping from edge id to display name (taken from net.xml "name" attribute).
+     * Cache mapping from edge id to display name (taken from net.xml "name"
+     * attribute).
      */
     private java.util.Map<String, String> edgeIdToName = new java.util.HashMap<>();
 
@@ -37,10 +38,12 @@ public class EdgeManager {
     public static class EdgeEntry {
         public final String id;
         public final String name;
+
         public EdgeEntry(String id, String name) {
             this.id = id;
             this.name = name;
         }
+
         /**
          * Returns the display name when available, otherwise the edge id.
          *
@@ -84,7 +87,8 @@ public class EdgeManager {
      * @return cached list of normal edges (may be empty, never {@code null})
      */
     public synchronized List<String> getAllNormalEdgesCached() {
-        // Do NOT hit TraCI from arbitrary threads; only return cache if already initialized.
+        // Do NOT hit TraCI from arbitrary threads; only return cache if already
+        // initialized.
         return (cachedNormalEdges != null) ? cachedNormalEdges : java.util.Collections.emptyList();
     }
 
@@ -186,7 +190,8 @@ public class EdgeManager {
     public boolean edgeExists(String edgeId) {
         // Use cached edge list to avoid TraCI calls from non-simulation threads
         for (String id : getAllNormalEdgesCached()) {
-            if (edgeId.equals(id)) return true;
+            if (edgeId.equals(id))
+                return true;
         }
         return false;
     }
@@ -241,11 +246,13 @@ public class EdgeManager {
     }
 
     /**
-     * Ensures that the mapping from edge id to human-friendly name is loaded by parsing the active net.xml.
+     * Ensures that the mapping from edge id to human-friendly name is loaded by
+     * parsing the active net.xml.
      * The net.xml path is resolved via the currently selected sumocfg.
      */
     private void ensureEdgeNamesLoaded(sim.config.SimConfig cfg) {
-        if (!edgeIdToName.isEmpty()) return;
+        if (!edgeIdToName.isEmpty())
+            return;
         try {
             edgeIdToName.putAll(sim.config.NetXmlCache.getEdgeNamesForConfig(cfg));
         } catch (Exception e) {

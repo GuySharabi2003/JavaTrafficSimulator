@@ -27,7 +27,8 @@ import org.slf4j.LoggerFactory;
 import sim.model.SimVehicle;
 
 /**
- * High-level abstraction layer for accessing and controlling vehicles via libtraci.
+ * High-level abstraction layer for accessing and controlling vehicles via
+ * libtraci.
  * 
  * This manager provides:
  * - A cached snapshot of all vehicles per simulation tick
@@ -59,13 +60,18 @@ public class VehicleManager {
     private final Object contextSubscriptionLock = new Object();
     private volatile boolean contextSubscribed = false;
     private volatile IntVector contextSubscriptionVars = null;
+
     /**
-     * Sets all supported attributes for a vehicle type via TraCI, if they are present in the map.
+     * Sets all supported attributes for a vehicle type via TraCI, if they are
+     * present in the map.
+     * 
      * @param typeId Vehicle type ID
-     * @param attrs Map with attribute names and values (e.g. from vehicleTypes.add.xml)
+     * @param attrs  Map with attribute names and values (e.g. from
+     *               vehicleTypes.add.xml)
      */
     public void setVehicleTypeAttributesFromMap(String typeId, java.util.Map<String, String> attrs) {
-        if (attrs == null) return;
+        if (attrs == null)
+            return;
         try {
             if (attrs.containsKey("length")) {
                 double length = Double.parseDouble(attrs.get("length"));
@@ -135,10 +141,10 @@ public class VehicleManager {
     private final java.util.Map<String, org.eclipse.sumo.libtraci.TraCIColor> vehicleColorCache = new java.util.HashMap<>();
     private final java.util.Map<String, Long> vehicleColorLastTick = new java.util.HashMap<>();
     private final java.util.Map<String, Double> vehicleLengthCache = new java.util.HashMap<>();
-    private final java.util.Map<String, Double> vehicleWidthCache  = new java.util.HashMap<>();
-    private final java.util.Map<String, String> vehicleTypeCache   = new java.util.HashMap<>();
-    private final java.util.Map<String, String> nextTlsInfoCache   = new java.util.HashMap<>();
-    private final java.util.Map<String, Long>   nextTlsInfoLastTick= new java.util.HashMap<>();
+    private final java.util.Map<String, Double> vehicleWidthCache = new java.util.HashMap<>();
+    private final java.util.Map<String, String> vehicleTypeCache = new java.util.HashMap<>();
+    private final java.util.Map<String, String> nextTlsInfoCache = new java.util.HashMap<>();
+    private final java.util.Map<String, Long> nextTlsInfoLastTick = new java.util.HashMap<>();
 
     /**
      * Updates the internal vehicle cache.
@@ -150,10 +156,11 @@ public class VehicleManager {
 
     /**
      * Optimized cache update using tick and configuration.
-     * Reduces repeated TraCI calls for static properties and throttles nextTLS queries.
+     * Reduces repeated TraCI calls for static properties and throttles nextTLS
+     * queries.
      *
      * @param currentTick current global tick from controller
-     * @param config simulation configuration with optimization parameters
+     * @param config      simulation configuration with optimization parameters
      */
     public synchronized void updateCache(long currentTick, sim.config.SimConfig config) {
         getVehiclesOptimized(currentTick, config);
@@ -201,7 +208,8 @@ public class VehicleManager {
     }
 
     /**
-     * Optimized snapshot builder that caches mostly-static properties and throttles nextTLS queries.
+     * Optimized snapshot builder that caches mostly-static properties and throttles
+     * nextTLS queries.
      */
     private java.util.List<SimVehicle> getVehiclesOptimized(long currentTick, sim.config.SimConfig config) {
         return getVehiclesFromContextResults(currentTick, config);
@@ -245,22 +253,21 @@ public class VehicleManager {
         double distance = getDoubleResult(results, Constants.VAR_DISTANCE, 0.0);
 
         return new SimVehicle(
-            id,
-            pos.getX(),
-            pos.getY(),
-            speed,
-            roadId,
-            laneId,
-            laneIdx,
-            routeId,
-            typeId,
-            color,
-            length,
-            width,
-            angle,
-            tlsInfo,
-            distance
-        );
+                id,
+                pos.getX(),
+                pos.getY(),
+                speed,
+                roadId,
+                laneId,
+                laneIdx,
+                routeId,
+                typeId,
+                color,
+                length,
+                width,
+                angle,
+                tlsInfo,
+                distance);
     }
 
     // =====================================================
@@ -283,8 +290,7 @@ public class VehicleManager {
                         first.getId(),
                         first.getTlIndex(),
                         first.getDist(),
-                        first.getState()
-                );
+                        first.getState());
             }
         }
         return null;
@@ -299,7 +305,8 @@ public class VehicleManager {
      */
     public SimVehicle getVehicleById(String id) {
         for (SimVehicle v : getVehiclesCached()) {
-            if (v.getId().equals(id)) return v;
+            if (v.getId().equals(id))
+                return v;
         }
         return null;
     }
@@ -310,7 +317,8 @@ public class VehicleManager {
     public List<SimVehicle> getVehiclesOnEdge(String edgeId) {
         List<SimVehicle> result = new ArrayList<>();
         for (SimVehicle v : getVehiclesCached()) {
-            if (edgeId.equals(v.getRoadId())) result.add(v);
+            if (edgeId.equals(v.getRoadId()))
+                result.add(v);
         }
         return result;
     }
@@ -321,7 +329,8 @@ public class VehicleManager {
     public List<SimVehicle> getVehiclesOnLane(String laneId) {
         List<SimVehicle> result = new ArrayList<>();
         for (SimVehicle v : getVehiclesCached()) {
-            if (laneId.equals(v.getLaneId())) result.add(v);
+            if (laneId.equals(v.getLaneId()))
+                result.add(v);
         }
         return result;
     }
@@ -332,7 +341,8 @@ public class VehicleManager {
     public List<SimVehicle> getVehiclesByType(String typeId) {
         List<SimVehicle> result = new ArrayList<>();
         for (SimVehicle v : getVehiclesCached()) {
-            if (typeId.equals(v.getTypeID())) result.add(v);
+            if (typeId.equals(v.getTypeID()))
+                result.add(v);
         }
         return result;
     }
@@ -343,7 +353,8 @@ public class VehicleManager {
     public List<SimVehicle> getSlowVehicles(double speedThreshold) {
         List<SimVehicle> result = new ArrayList<>();
         for (SimVehicle v : getVehiclesCached()) {
-            if (v.getSpeed() < speedThreshold) result.add(v);
+            if (v.getSpeed() < speedThreshold)
+                result.add(v);
         }
         return result;
     }
@@ -362,7 +373,7 @@ public class VehicleManager {
         List<SimVehicle> result = new ArrayList<>();
         for (SimVehicle v : getVehiclesCached()) {
             if (v.getX() >= minX && v.getX() <= maxX
-             && v.getY() >= minY && v.getY() <= maxY) {
+                    && v.getY() >= minY && v.getY() <= maxY) {
                 result.add(v);
             }
         }
@@ -384,7 +395,9 @@ public class VehicleManager {
      * Removes a vehicle from the simulation.
      */
     public void removeVehicle(String vehId) {
-        try { Vehicle.remove(vehId); } catch (Exception e) {
+        try {
+            Vehicle.remove(vehId);
+        } catch (Exception e) {
             log.debug("Failed to remove vehicle {}", vehId, e);
         }
     }
@@ -393,7 +406,9 @@ public class VehicleManager {
      * Sets a fixed speed for a vehicle.
      */
     public void setVehicleSpeed(String vehId, double speed) {
-        try { Vehicle.setSpeed(vehId, speed); } catch (Exception e) {
+        try {
+            Vehicle.setSpeed(vehId, speed);
+        } catch (Exception e) {
             log.debug("Failed to set speed for vehicle {} to {}", vehId, speed, e);
         }
     }
@@ -416,7 +431,9 @@ public class VehicleManager {
      * Changes the route of a vehicle during runtime.
      */
     public void changeVehicleRoute(String vehId, String newRouteId) {
-        try { Vehicle.setRouteID(vehId, newRouteId); } catch (Exception e) {
+        try {
+            Vehicle.setRouteID(vehId, newRouteId);
+        } catch (Exception e) {
             log.debug("Failed to change route for vehicle {} to {}", vehId, newRouteId, e);
         }
     }
@@ -429,15 +446,12 @@ public class VehicleManager {
             int bi = (int) Math.round(b * 255.0);
             int ai = (int) Math.round(a * 255.0);
 
-            org.eclipse.sumo.libtraci.TraCIColor color =
-                    new org.eclipse.sumo.libtraci.TraCIColor(ri, gi, bi, ai);
+            org.eclipse.sumo.libtraci.TraCIColor color = new org.eclipse.sumo.libtraci.TraCIColor(ri, gi, bi, ai);
             org.eclipse.sumo.libtraci.Vehicle.setColor(vehId, color);
         } catch (Exception e) {
             log.debug("Failed to set color for vehicle {}", vehId, e);
         }
     }
-
-
 
     // =====================================================
     // ===================== VEHICLE IDS ====================
@@ -455,7 +469,7 @@ public class VehicleManager {
     }
 
     private java.util.List<SimVehicle> getVehiclesFromContextResults(long currentTick,
-                                                                     sim.config.SimConfig config) {
+            sim.config.SimConfig config) {
         ContextSubscriptionResults contextResults = fetchContextResults();
         if (contextResults == null || contextResults.isEmpty()) {
             return cachedVehiclesView;
@@ -549,7 +563,25 @@ public class VehicleManager {
             SimVehicle v = vehiclePool.get(id);
             if (v == null) {
                 v = new SimVehicle(
-                    id,
+                        id,
+                        pos.getX(),
+                        pos.getY(),
+                        speed,
+                        roadId,
+                        laneId,
+                        laneIdx,
+                        routeId,
+                        typeId,
+                        colorObj,
+                        length,
+                        width,
+                        angle,
+                        tlsInfo,
+                        distance);
+                vehiclePool.put(id, v);
+            }
+
+            v.update(
                     pos.getX(),
                     pos.getY(),
                     speed,
@@ -563,42 +595,22 @@ public class VehicleManager {
                     width,
                     angle,
                     tlsInfo,
-                    distance
-                );
-                vehiclePool.put(id, v);
-            }
-
-            v.update(
-                pos.getX(),
-                pos.getY(),
-                speed,
-                roadId,
-                laneId,
-                laneIdx,
-                routeId,
-                typeId,
-                colorObj,
-                length,
-                width,
-                angle,
-                tlsInfo,
-                null,
-                null,
-                null,
-                null,
-                distance,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                updateSequence
-            );
+                    null,
+                    null,
+                    null,
+                    null,
+                    distance,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    updateSequence);
 
             vehicleBuffer.add(v);
         }
@@ -619,7 +631,8 @@ public class VehicleManager {
     }
 
     /**
-     * Removes vehicles from the pool that have not been seen within the grace period.
+     * Removes vehicles from the pool that have not been seen within the grace
+     * period.
      *
      * @param seenTick current tick used for staleness comparison
      */
@@ -658,7 +671,8 @@ public class VehicleManager {
                 if (contextSubscriptionVars == null) {
                     contextSubscriptionVars = buildContextSubscriptionVars();
                 }
-                Simulation.subscribeContext(SIM_CONTEXT_ID, Vehicle.getDOMAIN_ID(), CONTEXT_RADIUS, contextSubscriptionVars);
+                Simulation.subscribeContext(SIM_CONTEXT_ID, Vehicle.getDOMAIN_ID(), CONTEXT_RADIUS,
+                        contextSubscriptionVars);
                 contextSubscribed = true;
             } catch (Exception first) {
                 try {
@@ -725,7 +739,7 @@ public class VehicleManager {
      * Gets a specific TraCI variable result by ID.
      *
      * @param results TraCI result set
-     * @param varId variable ID
+     * @param varId   variable ID
      * @return TraCI result or null
      */
     private TraCIResult getResult(TraCIResults results, int varId) {
@@ -757,8 +771,8 @@ public class VehicleManager {
     /**
      * Extracts a double value from TraCI results with fallback.
      *
-     * @param results TraCI results
-     * @param varId variable ID
+     * @param results  TraCI results
+     * @param varId    variable ID
      * @param fallback fallback value
      * @return resolved double value
      */
@@ -789,8 +803,8 @@ public class VehicleManager {
     /**
      * Extracts an integer value from TraCI results with fallback.
      *
-     * @param results TraCI results
-     * @param varId variable ID
+     * @param results  TraCI results
+     * @param varId    variable ID
      * @param fallback fallback value
      * @return resolved integer value
      */
@@ -818,8 +832,8 @@ public class VehicleManager {
     /**
      * Extracts a string value from TraCI results with fallback.
      *
-     * @param results TraCI results
-     * @param varId variable ID
+     * @param results  TraCI results
+     * @param varId    variable ID
      * @param fallback fallback value
      * @return resolved string value
      */
@@ -838,7 +852,7 @@ public class VehicleManager {
      * Extracts a color value from TraCI results.
      *
      * @param results TraCI results
-     * @param varId variable ID
+     * @param varId   variable ID
      * @return TraCI color or null
      */
     private TraCIColor getColorResult(TraCIResults results, int varId) {

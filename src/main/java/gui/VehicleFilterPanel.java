@@ -38,7 +38,7 @@ public class VehicleFilterPanel {
     /**
      * Creates a new vehicle filter panel.
      *
-     * @param viewModel The simulation view model.
+     * @param viewModel       The simulation view model.
      * @param simulationPanel The simulation panel to update on filter changes.
      */
     public VehicleFilterPanel(SimulationViewModel viewModel, SimulationPanel simulationPanel) {
@@ -63,14 +63,13 @@ public class VehicleFilterPanel {
         colorBox.setPadding(new Insets(5, 0, 5, 0));
 
         colorCombo.getItems().setAll(
-            "No Filter",
-            "Red",
-            "Yellow",
-            "Green",
-            "Blue",
-            "Orange",
-            "Other"
-        );
+                "No Filter",
+                "Red",
+                "Yellow",
+                "Green",
+                "Blue",
+                "Orange",
+                "Other");
         colorCombo.getSelectionModel().selectFirst();
         colorCombo.getStyleClass().add("dropdown");
         colorCombo.setMaxWidth(Double.MAX_VALUE);
@@ -84,13 +83,12 @@ public class VehicleFilterPanel {
         VBox typeBox = new VBox(5);
         typeBox.setPadding(new Insets(5, 0, 5, 0));
         typeCombo.getItems().setAll(
-            "All Types",
-            "Bus",
-            "Truck",
-            "Car",
-            "Emergency",
-            "Taxi"
-        );
+                "All Types",
+                "Bus",
+                "Truck",
+                "Car",
+                "Emergency",
+                "Taxi");
         typeCombo.getSelectionModel().selectFirst();
         typeCombo.getStyleClass().add("dropdown");
         typeCombo.setMaxWidth(Double.MAX_VALUE);
@@ -125,8 +123,7 @@ public class VehicleFilterPanel {
         speedBox.getChildren().addAll(
                 minSpeedLabel, minSpeedSlider,
                 maxSpeedLabel, maxSpeedSlider,
-                speedRangeLabel
-        );
+                speedRangeLabel);
 
         // Assemble all sections
         root.getChildren().addAll(
@@ -137,8 +134,7 @@ public class VehicleFilterPanel {
                 typeBox,
                 new Separator(),
                 speedLabel,
-                speedBox
-        );
+                speedBox);
     }
 
     /**
@@ -190,7 +186,8 @@ public class VehicleFilterPanel {
     }
 
     /**
-     * Determines the current filter criteria and returns whether any filter is active.
+     * Determines the current filter criteria and returns whether any filter is
+     * active.
      */
     private void updateFilterStatus() {
         boolean anyColorSelected = !"No Filter".equals(colorCombo.getValue());
@@ -207,28 +204,38 @@ public class VehicleFilterPanel {
      */
     private boolean matchesColorFilter(SimVehicle vehicle) {
         String selected = colorCombo.getValue();
-        if ("No Filter".equals(selected)) return true;
+        if ("No Filter".equals(selected))
+            return true;
 
         TraCIColor color = vehicle.getColor();
-        if (color == null) return "Other".equals(selected);
+        if (color == null)
+            return "Other".equals(selected);
 
         double r = color.getR();
         double g = color.getG();
         double b = color.getB();
 
         // Normalize colors if they are > 1 (0-255 range)
-        if (r > 1) r /= 255;
-        if (g > 1) g /= 255;
-        if (b > 1) b /= 255;
+        if (r > 1)
+            r /= 255;
+        if (g > 1)
+            g /= 255;
+        if (b > 1)
+            b /= 255;
 
         // Check color matches
-        if ("Red".equals(selected) && isRed(r, g, b)) return true;
-        if ("Yellow".equals(selected) && isYellow(r, g, b)) return true;
-        if ("Green".equals(selected) && isGreen(r, g, b)) return true;
-        if ("Blue".equals(selected) && isBlue(r, g, b)) return true;
-        if ("Orange".equals(selected) && isOrange(r, g, b)) return true;
+        if ("Red".equals(selected) && isRed(r, g, b))
+            return true;
+        if ("Yellow".equals(selected) && isYellow(r, g, b))
+            return true;
+        if ("Green".equals(selected) && isGreen(r, g, b))
+            return true;
+        if ("Blue".equals(selected) && isBlue(r, g, b))
+            return true;
+        if ("Orange".equals(selected) && isOrange(r, g, b))
+            return true;
         if ("Other".equals(selected) && !isRed(r, g, b) && !isYellow(r, g, b) && !isGreen(r, g, b) &&
-            !isBlue(r, g, b) && !isOrange(r, g, b)) {
+                !isBlue(r, g, b) && !isOrange(r, g, b)) {
             return true;
         }
 
@@ -240,23 +247,30 @@ public class VehicleFilterPanel {
      */
     private boolean matchesTypeFilter(SimVehicle vehicle) {
         String selected = typeCombo.getValue();
-        if ("All Types".equals(selected)) return true;
+        if ("All Types".equals(selected))
+            return true;
 
         String typeId = vehicle.getTypeID();
-        if (typeId == null) return "Car".equals(selected);
+        if (typeId == null)
+            return "Car".equals(selected);
 
         String typeLower = typeId.toLowerCase();
 
-        if ("Bus".equals(selected) && typeLower.contains("bus")) return true;
-        if ("Truck".equals(selected) && (typeLower.contains("truck") || typeLower.contains("trailer"))) return true;
-        if ("Car".equals(selected) && typeLower.contains("car")) return true;
-        if ("Emergency".equals(selected) && typeLower.contains("emergency")) return true;
-        if ("Taxi".equals(selected) && typeLower.contains("taxi")) return true;
+        if ("Bus".equals(selected) && typeLower.contains("bus"))
+            return true;
+        if ("Truck".equals(selected) && (typeLower.contains("truck") || typeLower.contains("trailer")))
+            return true;
+        if ("Car".equals(selected) && typeLower.contains("car"))
+            return true;
+        if ("Emergency".equals(selected) && typeLower.contains("emergency"))
+            return true;
+        if ("Taxi".equals(selected) && typeLower.contains("taxi"))
+            return true;
 
         // Default type mappings
         if (!typeLower.contains("bus") && !typeLower.contains("truck") &&
-            !typeLower.contains("trailer") && !typeLower.contains("emergency") &&
-            !typeLower.contains("taxi") && "Car".equals(selected)) {
+                !typeLower.contains("trailer") && !typeLower.contains("emergency") &&
+                !typeLower.contains("taxi") && "Car".equals(selected)) {
             return true;
         }
 
@@ -318,26 +332,27 @@ public class VehicleFilterPanel {
     /**
      * Returns the currently filtered list of vehicles.
      * This dynamically applies filters to the current vehicle list,
-     * ensuring new vehicles are filtered correctly and filters persist across ticks.
+     * ensuring new vehicles are filtered correctly and filters persist across
+     * ticks.
      */
     public List<SimVehicle> getFilteredVehicles() {
         List<SimVehicle> allVehicles = viewModel.getVehicles();
-        
+
         // Update filter status
         updateFilterStatus();
-        
+
         if (!filterActive) {
             // No filters active, return all vehicles
             return new ArrayList<>(allVehicles);
         }
-        
+
         // Get current filter criteria
         boolean anyColorSelected = !"No Filter".equals(colorCombo.getValue());
 
         boolean anyTypeSelected = !"All Types".equals(typeCombo.getValue());
 
         boolean speedFilterActive = minSpeedSlider.getValue() > 0 || maxSpeedSlider.getValue() < 100;
-        
+
         // Apply filters dynamically
         return allVehicles.stream()
                 .filter(vehicle -> {

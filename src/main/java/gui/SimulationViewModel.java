@@ -77,11 +77,11 @@ public interface SimulationViewModel {
     /**
      * Adjusts the simulation speed by changing the tick sleep.
      *
-     * @param increase true to increase speed (decrease sleep), false to decrease speed (increase sleep)
-     * @param ms   amount in milliseconds to adjust the sleep duration
+     * @param increase true to increase speed (decrease sleep), false to decrease
+     *                 speed (increase sleep)
+     * @param ms       amount in milliseconds to adjust the sleep duration
      */
     void setSimulationSpeed(boolean increase, int ms);
-
 
     /**
      * Sets a fixed simulation tick sleep.
@@ -90,7 +90,6 @@ public interface SimulationViewModel {
      */
     void setSimulationSpeedFixed(int ms);
 
-
     /**
      * Updates the GUI status label with the given text.
      *
@@ -98,12 +97,9 @@ public interface SimulationViewModel {
      */
     void updateStatus(String status);
 
-
     void addStateListener(Runnable listener);
 
-
     void removeStateListener(Runnable listener);
-
 
     /**
      * Adds a listener that will be notified when the simulation speed changes.
@@ -111,7 +107,6 @@ public interface SimulationViewModel {
      * @param listener The listener to be notified on speed changes
      */
     void addSpeedChangeListener(Runnable listener);
-
 
     /**
      * Removes a speed change listener.

@@ -20,8 +20,10 @@ import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
 
 /**
- * Adaptive traffic light controller that tries to reduce queues at intersections.
- * It uses queue lengths and emergency vehicles to decide which phase should be active.
+ * Adaptive traffic light controller that tries to reduce queues at
+ * intersections.
+ * It uses queue lengths and emergency vehicles to decide which phase should be
+ * active.
  */
 public class TrafficLightController implements InterfaceTrafficLightController {
     private static final Logger log = LoggerFactory.getLogger(TrafficLightController.class);
@@ -39,13 +41,16 @@ public class TrafficLightController implements InterfaceTrafficLightController {
      * Creates a new adaptive traffic light controller.
      * The controller uses both traffic light and vehicle data to pick good phases.
      *
-     * @param trafficLightManager Manager used to query and set traffic light phases.
-     * @param vehicleManager      Manager providing access to all simulated vehicles.
-     * @param config              Global configuration with thresholds and priorities.
+     * @param trafficLightManager Manager used to query and set traffic light
+     *                            phases.
+     * @param vehicleManager      Manager providing access to all simulated
+     *                            vehicles.
+     * @param config              Global configuration with thresholds and
+     *                            priorities.
      */
     public TrafficLightController(TrafficLightManager trafficLightManager,
-                                  VehicleManager vehicleManager,
-                                  SimConfig config) {
+            VehicleManager vehicleManager,
+            SimConfig config) {
         this.trafficLightManager = trafficLightManager;
         this.vehicleManager = vehicleManager;
         this.config = config;
@@ -53,7 +58,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
 
     /**
      * Updates all traffic lights for the current simulation tick.
-     * It respects user locks and forced phases, then chooses phases based on queue lengths and emergency vehicles.
+     * It respects user locks and forced phases, then chooses phases based on queue
+     * lengths and emergency vehicles.
      */
     @Override
     public void update() {
@@ -65,7 +71,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
 
             for (String tlsId : tlsIds) {
                 int phaseCount = trafficLightManager.getPhaseCount(tlsId);
-                if (phaseCount <= 0) continue;
+                if (phaseCount <= 0)
+                    continue;
 
                 // Prevent SUMO's internal program from switching early
                 double stepSeconds = Math.max(0.01, config.getStepLengthSeconds());
@@ -76,7 +83,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
                     int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                     phaseDurationTicks.put(tlsId, duration);
-                    int current = currentPhaseIndex.getOrDefault(tlsId, trafficLightManager.getCurrentPhaseIndex(tlsId));
+                    int current = currentPhaseIndex.getOrDefault(tlsId,
+                            trafficLightManager.getCurrentPhaseIndex(tlsId));
                     currentPhaseIndex.put(tlsId, current);
                     updateRedTicks(tlsId, phaseCount, current);
                     continue;
@@ -107,7 +115,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     phaseDurationTicks.put(tlsId, 0);
                     updateRedTicks(tlsId, phaseCount, next);
                     if (config.isLogTrafficLightDecisions()) {
-                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next, yellowTicks);
+                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next,
+                                yellowTicks);
                     }
                     continue;
                 }
@@ -138,11 +147,12 @@ public class TrafficLightController implements InterfaceTrafficLightController {
 
                 int currentQueue = phaseQueues.getOrDefault(current, 0);
 
-    // Reduce per-tick logging noise on large networks; only log if explicitly enabled
-    if (config.isLogTrafficLightDecisions()) {
-        log.debug("TLS {} duration={} current={} bestPhase={} queues={}",
-            tlsId, duration, current, bestPhase, phaseQueues);
-    }
+                // Reduce per-tick logging noise on large networks; only log if explicitly
+                // enabled
+                if (config.isLogTrafficLightDecisions()) {
+                    log.debug("TLS {} duration={} current={} bestPhase={} queues={}",
+                            tlsId, duration, current, bestPhase, phaseQueues);
+                }
 
                 // 0. Emergency handling: switch to phase with emergency vehicle if allowed
                 if (config.isEmergencyPriorityEnabled()
@@ -152,10 +162,10 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     trafficLightManager.setPhase(tlsId, emergencyPhase);
                     currentPhaseIndex.put(tlsId, emergencyPhase);
                     phaseDurationTicks.put(tlsId, 0);
-            if (config.isLogTrafficLightDecisions()) {
-                log.debug("TLS {} EMERGENCY switch from phase {} to {} | queues={}",
-                        tlsId, current, emergencyPhase, phaseQueues);
-            }
+                    if (config.isLogTrafficLightDecisions()) {
+                        log.debug("TLS {} EMERGENCY switch from phase {} to {} | queues={}",
+                                tlsId, current, emergencyPhase, phaseQueues);
+                    }
                     continue;
                 }
 
@@ -188,7 +198,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 boolean maxGreenReached = duration >= config.getMaxGreenTicks();
                 boolean queueStrongEnough = bestQueue >= minQueueForSwitch;
 
-                // 4. Hysteresis: only switch if best phase is clearly better or maxGreen is reached
+                // 4. Hysteresis: only switch if best phase is clearly better or maxGreen is
+                // reached
                 if ((queueStrongEnough && bestQueue >= currentQueue + config.getHysteresis())
                         || maxGreenReached) {
                     if (bestPhase != current) {
@@ -275,7 +286,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
     }
 
     /**
-     * Builds the mapping from phase indices to green lanes using SUMO logic definitions.
+     * Builds the mapping from phase indices to green lanes using SUMO logic
+     * definitions.
      * Each phase is associated with a list of lanes that show green in that phase.
      *
      * @param tlsId Traffic light ID.
@@ -327,7 +339,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
 
     /**
      * Computes the queue length and emergency presence for a given phase.
-     * Only vehicles on lanes of that phase and within a certain distance are counted.
+     * Only vehicles on lanes of that phase and within a certain distance are
+     * counted.
      *
      * @param tlsId      Traffic light ID.
      * @param phaseIndex Index of the phase to evaluate.
@@ -335,8 +348,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
      * @return QueueInfo with queue length and emergency flag.
      */
     private QueueInfo computeQueueForPhase(String tlsId,
-                                           int phaseIndex,
-                                           List<SimVehicle> vehicles) {
+            int phaseIndex,
+            List<SimVehicle> vehicles) {
         QueueInfo info = new QueueInfo();
         info.queueLength = 0;
         info.hasEmergency = false;
@@ -351,10 +364,12 @@ public class TrafficLightController implements InterfaceTrafficLightController {
 
         for (SimVehicle v : vehicles) {
             String laneId = v.getLaneId();
-            if (laneId == null) continue;
+            if (laneId == null)
+                continue;
 
             // Only vehicles on lanes controlled by this phase
-            if (!greenLanes.contains(laneId)) continue;
+            if (!greenLanes.contains(laneId))
+                continue;
 
             // Optional distance filter using nextTlsInfo
             String tlsInfo = v.getNextTlsInfo();
@@ -384,7 +399,8 @@ public class TrafficLightController implements InterfaceTrafficLightController {
      * @return Parsed distance in meters, or -1 if not available.
      */
     private double extractDistance(String info) {
-        if (info == null) return -1.0;
+        if (info == null)
+            return -1.0;
         try {
             String[] parts = info.split("\\s+");
             for (String p : parts) {

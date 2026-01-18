@@ -25,7 +25,7 @@ import sim.model.SimVehicle;
 /**
  * Main JavaFX entry point for the SUMO traffic simulation GUI.
  * It sets up the main window, connects to the simulation controller
- * and manages shared GUI components like logs and status. 
+ * and manages shared GUI components like logs and status.
  */
 public class SimulationGUI extends Application {
     private static final Logger log = LoggerFactory.getLogger(SimulationGUI.class);
@@ -55,8 +55,10 @@ public class SimulationGUI extends Application {
     private final java.util.Map<String, javafx.scene.paint.Color> laneIdToFxColor = new java.util.HashMap<>();
     private volatile boolean mapLoaded = false;
     private volatile boolean tlsInitialized = false;
+
     /**
-     * Initializes the GUI, loads configuration, and starts the simulation bootstrap.
+     * Initializes the GUI, loads configuration, and starts the simulation
+     * bootstrap.
      *
      * @param stage primary JavaFX stage
      */
@@ -65,82 +67,82 @@ public class SimulationGUI extends Application {
         gui = this;
 
         // Always show selection dialog and start SUMO here
-            final String[] result = new String[1];
-            final int[] initialVehicles = new int[1];
-            Stage dialogStage = new Stage();
-            File configDir = new File("SumoConfig");
-            File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
-            List<String> configNames = new ArrayList<>();
-            if (configs != null) {
-                for (File f : configs) {
-                    configNames.add(f.getName());
-                }
+        final String[] result = new String[1];
+        final int[] initialVehicles = new int[1];
+        Stage dialogStage = new Stage();
+        File configDir = new File("SumoConfig");
+        File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
+        List<String> configNames = new ArrayList<>();
+        if (configs != null) {
+            for (File f : configs) {
+                configNames.add(f.getName());
             }
-            if (configNames.isEmpty()) {
-                Label errorLabel = new Label("No .sumocfg-file found!");
-                VBox errorBox = new VBox(errorLabel);
-                Scene errorScene = new Scene(errorBox, 300, 100);
-                dialogStage.setScene(errorScene);
-                dialogStage.setTitle("Error");
-                dialogStage.showAndWait();
-                Platform.exit();
-                System.exit(0);
-                return;
-            }
-            Label label = new Label("Choose a map:");
-            javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
-            choiceBox.getItems().addAll(configNames);
-            choiceBox.getSelectionModel().selectFirst();
-            Label vehicleLabel = new Label("initialvehicles:");
-            javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
-            javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
-            okButton.setOnAction(e -> {
-                result[0] = "SumoConfig/" + choiceBox.getValue();
-                try {
-                    initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
-                } catch (Exception ex) {
-                    initialVehicles[0] = 100;
-                }
-                dialogStage.close();
-            });
-            VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton);
-            vbox.setStyle("-fx-padding: 20;");
-            Scene dialogScene = new Scene(vbox, 300, 200);
-            dialogStage.setScene(dialogScene);
-            dialogStage.setTitle("Choose-Map");
+        }
+        if (configNames.isEmpty()) {
+            Label errorLabel = new Label("No .sumocfg-file found!");
+            VBox errorBox = new VBox(errorLabel);
+            Scene errorScene = new Scene(errorBox, 300, 100);
+            dialogStage.setScene(errorScene);
+            dialogStage.setTitle("Error");
             dialogStage.showAndWait();
-
-            String selectedConfig = result[0];
-            int initialVehicleCount = initialVehicles[0];
-            if (selectedConfig == null) {
-                Platform.exit();
-                System.exit(0);
-                return;
-            }
+            Platform.exit();
+            System.exit(0);
+            return;
+        }
+        Label label = new Label("Choose a map:");
+        javafx.scene.control.ChoiceBox<String> choiceBox = new javafx.scene.control.ChoiceBox<>();
+        choiceBox.getItems().addAll(configNames);
+        choiceBox.getSelectionModel().selectFirst();
+        Label vehicleLabel = new Label("initialvehicles:");
+        javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
+        javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
+        okButton.setOnAction(e -> {
+            result[0] = "SumoConfig/" + choiceBox.getValue();
             try {
-                config = new SimConfig(selectedConfig);
-                config.setInitialRandomVehicles(initialVehicleCount);
-                controller = new SimulationController(
+                initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
+            } catch (Exception ex) {
+                initialVehicles[0] = 100;
+            }
+            dialogStage.close();
+        });
+        VBox vbox = new VBox(10, label, choiceBox, vehicleLabel, vehicleField, okButton);
+        vbox.setStyle("-fx-padding: 20;");
+        Scene dialogScene = new Scene(vbox, 300, 200);
+        dialogStage.setScene(dialogScene);
+        dialogStage.setTitle("Choose-Map");
+        dialogStage.showAndWait();
+
+        String selectedConfig = result[0];
+        int initialVehicleCount = initialVehicles[0];
+        if (selectedConfig == null) {
+            Platform.exit();
+            System.exit(0);
+            return;
+        }
+        try {
+            config = new SimConfig(selectedConfig);
+            config.setInitialRandomVehicles(initialVehicleCount);
+            controller = new SimulationController(
                     new sim.manager.TrafficLightManager(config),
                     new sim.manager.VehicleManager(),
-                    config
-                );
-            } catch (Throwable t) {
-                log.error("Failed to initialize simulation controller", t);
-                Platform.exit();
-                System.exit(1);
-                return;
-            }
+                    config);
+        } catch (Throwable t) {
+            log.error("Failed to initialize simulation controller", t);
+            Platform.exit();
+            System.exit(1);
+            return;
+        }
 
         SimulationViewModel viewModel = new DefaultSimulationViewModel(controller);
 
         trafficLightManager = controller.getTrafficLightManager();
 
-        // Create Control panel in separate instances but using same view model so the state is shared 
-    simulationControlPanel = new ControlPanel(viewModel);
-    dashboardControlPanel = new ControlPanel(viewModel);
-    simulationControlPanel.setStartLocked(true);
-    dashboardControlPanel.setStartLocked(true);
+        // Create Control panel in separate instances but using same view model so the
+        // state is shared
+        simulationControlPanel = new ControlPanel(viewModel);
+        dashboardControlPanel = new ControlPanel(viewModel);
+        simulationControlPanel.setStartLocked(true);
+        dashboardControlPanel.setStartLocked(true);
 
         // Create main frame
         simulationFrame = new SimulationFrame(controller, viewModel, simulationControlPanel);
@@ -148,8 +150,8 @@ public class SimulationGUI extends Application {
 
         Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 
-        double w = bounds.getWidth() - 40;   // margins left/right
-        double h = bounds.getHeight() - 80;  // margins top/bottom
+        double w = bounds.getWidth() - 40; // margins left/right
+        double h = bounds.getHeight() - 80; // margins top/bottom
 
         currentScene = new Scene(simulationFrame.getRoot(), w, h);
 
@@ -171,7 +173,8 @@ public class SimulationGUI extends Application {
         stage.setMinHeight(bounds.getHeight() * 0.6);
 
         stage.setOnCloseRequest(event -> {
-            // Graceful shutdown to avoid TraCI 'Connection already closed' errors in background threads
+            // Graceful shutdown to avoid TraCI 'Connection already closed' errors in
+            // background threads
             try {
                 if (controller != null) {
                     controller.stop();
@@ -192,7 +195,7 @@ public class SimulationGUI extends Application {
         });
         stage.show();
 
-    addLog("GUI started.");
+        addLog("GUI started.");
 
         // Initial redraw
         simulationFrame.getSimulationPanel().redraw(null);
@@ -220,7 +223,8 @@ public class SimulationGUI extends Application {
                     });
                     return;
                 }
-                // Initialize vehicle cache once to avoid GUI timers accessing an empty cache before the first step
+                // Initialize vehicle cache once to avoid GUI timers accessing an empty cache
+                // before the first step
                 try {
                     controller.getVehicleManager().updateCache(0L, config);
                 } catch (Exception e) {
@@ -246,11 +250,10 @@ public class SimulationGUI extends Application {
         prepareThread.start();
     }
 
-
     /**
      * Registers log UI components so log messages can be appended to the panel.
      *
-     * @param logInfo VBox that contains log entries
+     * @param logInfo   VBox that contains log entries
      * @param logScroll scroll container for the log panel
      */
     public void initLogComponents(VBox logInfo, ScrollPane logScroll) {
@@ -268,17 +271,27 @@ public class SimulationGUI extends Application {
     }
 
     // Static accessors for compatibility with existing code
-    public static SimulationGUI getGUI() { return gui; }
-    public static SimulationController getController() { return gui != null ? gui.controller : null; }
-    public static SimConfig getConfig() { return gui != null ? gui.config : null; }
+    public static SimulationGUI getGUI() {
+        return gui;
+    }
+
+    public static SimulationController getController() {
+        return gui != null ? gui.controller : null;
+    }
+
+    public static SimConfig getConfig() {
+        return gui != null ? gui.config : null;
+    }
 
     /**
      * Starts the simulation loop in a background thread if not already running.
      */
     public void startSimulationLoop() {
-    SimulationController controller = this.controller;
-        if (controller == null) return;
-        if (simulationThread != null && simulationThread.isAlive()) return;
+        SimulationController controller = this.controller;
+        if (controller == null)
+            return;
+        if (simulationThread != null && simulationThread.isAlive())
+            return;
         simulationThread = new Thread(() -> {
             try {
                 Main.runSimulationLoop(controller);
@@ -292,9 +305,10 @@ public class SimulationGUI extends Application {
 
     /**
      * Adds a log entry to the log panel on the JavaFX application thread.
-     * If log components are not initialized, the call is ignored. 
+     * If log components are not initialized, the call is ignored.
      *
-     * @param message Text message that will be shown with a timestamp in the log view.
+     * @param message Text message that will be shown with a timestamp in the log
+     *                view.
      */
     void addLog(String message) {
         if (logInfo == null || logScroll == null) {
@@ -302,8 +316,7 @@ public class SimulationGUI extends Application {
         }
         Platform.runLater(() -> {
             String timestamp = java.time.LocalTime.now().format(
-                    java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")
-            );
+                    java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
             Label logEntry = new Label("[" + timestamp + "] " + message);
             logEntry.getStyleClass().add("log_entry");
             logEntry.setWrapText(true);
@@ -323,7 +336,8 @@ public class SimulationGUI extends Application {
      * Updates the status label text and CSS style classes on the JavaFX thread.
      * The style class depends on the given status string.
      *
-     * @param status New status text, e.g., "Running", "Paused", "Stopped" or "Stepping".
+     * @param status New status text, e.g., "Running", "Paused", "Stopped" or
+     *               "Stepping".
      */
     void updateStatus(String status) {
         if (statusValueLabel == null) {
@@ -332,8 +346,7 @@ public class SimulationGUI extends Application {
         Platform.runLater(() -> {
             statusValueLabel.setText(status);
             statusValueLabel.getStyleClass().removeAll(
-                    "status_running", "status_paused", "status_stopped", "status_stepping"
-            );
+                    "status_running", "status_paused", "status_stopped", "status_stepping");
             switch (status) {
                 case "Running":
                     statusValueLabel.getStyleClass().add("status_running");
@@ -361,7 +374,8 @@ public class SimulationGUI extends Application {
      */
     List<SimVehicle> currentVehiclesSnapshot() {
         SimulationController controller = this.controller;
-        if (controller == null) return new ArrayList<>();
+        if (controller == null)
+            return new ArrayList<>();
         try {
             return controller.getVehicleManager().getVehiclesCached();
         } catch (Exception e) {
@@ -374,7 +388,8 @@ public class SimulationGUI extends Application {
 
     /**
      * Initializes the mapping from traffic light IDs to their controlled lanes.
-     * The mapping is used later to color lanes according to the current signal state. 
+     * The mapping is used later to color lanes according to the current signal
+     * state.
      */
     private void initTrafficLightLaneMapping() {
         if (trafficLightManager == null) {
@@ -436,7 +451,8 @@ public class SimulationGUI extends Application {
     }
 
     /**
-     * Updates the color of each lane depending on the current phase of the traffic lights.
+     * Updates the color of each lane depending on the current phase of the traffic
+     * lights.
      * Colors are stored in an internal map that can be used by the drawing code.
      */
     // Cache last TLS RYG state to enable incremental lane color updates
@@ -496,7 +512,8 @@ public class SimulationGUI extends Application {
                         break;
                 }
                 laneIdToColor.put(laneId, color);
-                laneIdToFxColor.put(laneId, javafx.scene.paint.Color.rgb(color.getRed(), color.getGreen(), color.getBlue()));
+                laneIdToFxColor.put(laneId,
+                        javafx.scene.paint.Color.rgb(color.getRed(), color.getGreen(), color.getBlue()));
             }
 
             // Remember last state for incremental updates
@@ -519,14 +536,13 @@ public class SimulationGUI extends Application {
 
     /**
      * Returns the map from traffic light IDs to their positions.
-     * Positions can be used by the rendering code to draw icons on the map. 
+     * Positions can be used by the rendering code to draw icons on the map.
      *
      * @return Map with traffic light IDs as keys and 2D positions as values.
      */
     Map<String, java.awt.geom.Point2D> getTrafficLightIdToPosition() {
         return trafficLightIdToPosition;
     }
-
 
     /**
      * Switches the GUI view from SimulationFrame to DashboardFrame.
@@ -548,12 +564,13 @@ public class SimulationGUI extends Application {
         }
     }
 
-
     /**
      * Launches the JavaFX application.
-     * Delegates to Application.launch with the given command-line arguments. 
+     * Delegates to Application.launch with the given command-line arguments.
      *
      * @param args Command-line arguments passed to the application.
      */
-    public static void main(String[] args) { launch(args); }
+    public static void main(String[] args) {
+        launch(args);
+    }
 }

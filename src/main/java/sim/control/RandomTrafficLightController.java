@@ -30,15 +30,18 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
 
     /**
      * Creates a new random traffic light controller.
-     * The controller uses the given managers and configuration to decide phase changes.
+     * The controller uses the given managers and configuration to decide phase
+     * changes.
      *
      * @param trafficLightManager Manager providing access to all traffic lights.
-     * @param vehicleManager      Manager for vehicles (currently not used, but available for extensions).
-     * @param config              Global simulation configuration with timing parameters.
+     * @param vehicleManager      Manager for vehicles (currently not used, but
+     *                            available for extensions).
+     * @param config              Global simulation configuration with timing
+     *                            parameters.
      */
     public RandomTrafficLightController(TrafficLightManager trafficLightManager,
-                                        VehicleManager vehicleManager,
-                                        SimConfig config) {
+            VehicleManager vehicleManager,
+            SimConfig config) {
         this.trafficLightManager = trafficLightManager;
         this.vehicleManager = vehicleManager;
         this.config = config;
@@ -46,7 +49,8 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
 
     /**
      * Updates all traffic lights for the current simulation tick.
-     * It handles user locks, forced phases and random phase changes inside the configured bounds.
+     * It handles user locks, forced phases and random phase changes inside the
+     * configured bounds.
      */
     @Override
     public void update() {
@@ -58,7 +62,8 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
 
             for (String tlsId : tlsIds) {
                 int phaseCount = trafficLightManager.getPhaseCount(tlsId);
-                if (phaseCount <= 0) continue;
+                if (phaseCount <= 0)
+                    continue;
 
                 // Prevent SUMO's internal program from switching early
                 double stepSeconds = Math.max(0.01, config.getStepLengthSeconds());
@@ -69,7 +74,8 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
                 if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
                     int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                     phaseDurationTicks.put(tlsId, duration);
-                    int current = currentPhaseIndex.getOrDefault(tlsId, trafficLightManager.getCurrentPhaseIndex(tlsId));
+                    int current = currentPhaseIndex.getOrDefault(tlsId,
+                            trafficLightManager.getCurrentPhaseIndex(tlsId));
                     currentPhaseIndex.put(tlsId, current);
                     updateRedTicks(tlsId, phaseCount, current);
                     continue;
@@ -95,7 +101,8 @@ public class RandomTrafficLightController implements InterfaceTrafficLightContro
                 if (yellowTicks >= yellowMaxTicks && phaseCount > 1) {
                     int next = (current + 1) % phaseCount;
                     if (config.isLogTrafficLightDecisions()) {
-                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next, yellowTicks);
+                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next,
+                                yellowTicks);
                     }
                     trafficLightManager.setPhase(tlsId, next);
                     currentPhaseIndex.put(tlsId, next);

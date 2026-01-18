@@ -44,16 +44,18 @@ public class SimulationMapParser {
      * Parses the net file and polygon files in parallel and returns combined data.
      *
      * @param netFilePath path to net.xml
-     * @param polyPaths list of polygon file paths
-     * @param config simulation config for route preloading
+     * @param polyPaths   list of polygon file paths
+     * @param config      simulation config for route preloading
      * @return parsed map data
      * @throws Exception if parsing fails
      */
-    public ParsedMapData parseNetAndPolys(String netFilePath, List<String> polyPaths, SimConfig config) throws Exception {
+    public ParsedMapData parseNetAndPolys(String netFilePath, List<String> polyPaths, SimConfig config)
+            throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(3);
         try {
             java.util.concurrent.Callable<ParsedNetData> netTask = () -> {
-                if (netFilePath == null || netFilePath.isEmpty()) return null;
+                if (netFilePath == null || netFilePath.isEmpty())
+                    return null;
                 return parseNetFileStreaming(netFilePath);
             };
             Future<ParsedNetData> netFuture = pool.submit(netTask);
@@ -86,7 +88,8 @@ public class SimulationMapParser {
      * @throws Exception if parsing fails
      */
     public ParsedNetData parseNetFileStreaming(String netFilePath) throws Exception {
-        if (netFilePath == null || netFilePath.isEmpty()) return null;
+        if (netFilePath == null || netFilePath.isEmpty())
+            return null;
 
         List<List<Point2D>> parsedNetPolylines = new ArrayList<>();
         List<LaneShape> parsedLaneShapes = new ArrayList<>();
@@ -122,7 +125,8 @@ public class SimulationMapParser {
                                 continue;
                             }
                             ShapeParseResult shape = parseShape(laneShape);
-                            if (shape.n < 2) continue;
+                            if (shape.n < 2)
+                                continue;
 
                             List<Point2D> poly = new ArrayList<>(shape.n);
                             for (int i = 0; i < shape.n; i++) {
@@ -132,17 +136,22 @@ public class SimulationMapParser {
                             parsedNetPolylines.add(poly);
                             parsedLaneShapes.add(new LaneShape(laneId, poly));
                             if (shape.minX != Double.POSITIVE_INFINITY && shape.minY != Double.POSITIVE_INFINITY
-                                    && shape.maxX != Double.NEGATIVE_INFINITY && shape.maxY != Double.NEGATIVE_INFINITY) {
+                                    && shape.maxX != Double.NEGATIVE_INFINITY
+                                    && shape.maxY != Double.NEGATIVE_INFINITY) {
                                 parsedLaneBounds.add(new Rectangle2D(shape.minX, shape.minY,
                                         Math.max(0, shape.maxX - shape.minX), Math.max(0, shape.maxY - shape.minY)));
                             } else {
                                 parsedLaneBounds.add(new Rectangle2D(0, 0, 0, 0));
                             }
 
-                            if (shape.minX < parsedMinX) parsedMinX = shape.minX;
-                            if (shape.minY < parsedMinY) parsedMinY = shape.minY;
-                            if (shape.maxX > parsedMaxX) parsedMaxX = shape.maxX;
-                            if (shape.maxY > parsedMaxY) parsedMaxY = shape.maxY;
+                            if (shape.minX < parsedMinX)
+                                parsedMinX = shape.minX;
+                            if (shape.minY < parsedMinY)
+                                parsedMinY = shape.minY;
+                            if (shape.maxX > parsedMaxX)
+                                parsedMaxX = shape.maxX;
+                            if (shape.maxY > parsedMaxY)
+                                parsedMaxY = shape.maxY;
 
                             String edgeId = laneId;
                             int underscoreIdx = laneId.indexOf('_');
@@ -158,7 +167,9 @@ public class SimulationMapParser {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception e) {
+                try {
+                    reader.close();
+                } catch (Exception e) {
                     log.debug("Failed to close XMLStreamReader for net.xml", e);
                 }
             }
@@ -187,15 +198,19 @@ public class SimulationMapParser {
      */
     public List<ParsedPolyData> parsePolyFilesStreaming(List<String> polyPaths) throws Exception {
         List<ParsedPolyData> polys = new ArrayList<>();
-        if (polyPaths == null) return polys;
+        if (polyPaths == null)
+            return polys;
         List<String> validPaths = new ArrayList<>();
         for (String polyPath : polyPaths) {
-            if (polyPath == null || polyPath.isEmpty()) continue;
+            if (polyPath == null || polyPath.isEmpty())
+                continue;
             File polyFile = new File(polyPath);
-            if (!polyFile.exists()) continue;
+            if (!polyFile.exists())
+                continue;
             validPaths.add(polyPath);
         }
-        if (validPaths.isEmpty()) return polys;
+        if (validPaths.isEmpty())
+            return polys;
 
         ExecutorService pool = Executors.newFixedThreadPool(validPaths.size());
         try {
@@ -205,7 +220,8 @@ public class SimulationMapParser {
             }
             for (Future<ParsedPolyData> future : futures) {
                 ParsedPolyData data = future.get();
-                if (data != null) polys.add(data);
+                if (data != null)
+                    polys.add(data);
             }
         } finally {
             pool.shutdown();
@@ -221,7 +237,8 @@ public class SimulationMapParser {
      * @throws Exception if parsing fails
      */
     public ParsedPolyData parsePolyFileStreaming(String polyFilePath) throws Exception {
-        if (polyFilePath == null || polyFilePath.isEmpty()) return null;
+        if (polyFilePath == null || polyFilePath.isEmpty())
+            return null;
 
         List<PolyShape> parsedPolys = new ArrayList<>();
         Map<Long, List<PolyShape>> parsedIndex = new HashMap<>();
@@ -234,10 +251,12 @@ public class SimulationMapParser {
                     int event = reader.next();
                     if (event == XMLStreamConstants.START_ELEMENT && "poly".equals(reader.getLocalName())) {
                         String shape = reader.getAttributeValue(null, "shape");
-                        if (shape == null || shape.isEmpty()) continue;
+                        if (shape == null || shape.isEmpty())
+                            continue;
 
                         ShapeParseResult parsed = parseShape(shape);
-                        if (parsed.n < 2) continue;
+                        if (parsed.n < 2)
+                            continue;
 
                         String colorAttr = reader.getAttributeValue(null, "color");
                         Color baseColor = parsePolyColor(colorAttr);
@@ -261,7 +280,9 @@ public class SimulationMapParser {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception e) {
+                try {
+                    reader.close();
+                } catch (Exception e) {
                     log.debug("Failed to close XMLStreamReader for polygon file", e);
                 }
             }
@@ -293,16 +314,17 @@ public class SimulationMapParser {
     private XMLInputFactory newXmlInputFactory() {
         try {
             return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
-                .getDeclaredConstructor().newInstance();
+                    .getDeclaredConstructor().newInstance();
         } catch (Throwable t) {
             log.debug("Woodstox not available, falling back to default XMLInputFactory", t);
             try {
                 System.setProperty("javax.xml.stream.XMLInputFactory",
-                    "com.ctc.wstx.stax.WstxInputFactory");
+                        "com.ctc.wstx.stax.WstxInputFactory");
                 return XMLInputFactory.newInstance();
             } catch (Throwable fallback) {
                 log.error("Failed to create XMLInputFactory", fallback);
-                throw new RuntimeException("No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
+                throw new RuntimeException(
+                        "No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
             }
         }
     }
@@ -325,16 +347,23 @@ public class SimulationMapParser {
         double maxY = Double.NEGATIVE_INFINITY;
 
         while (i < len) {
-            while (i < len && shape.charAt(i) == ' ') i++;
-            if (i >= len) break;
+            while (i < len && shape.charAt(i) == ' ')
+                i++;
+            if (i >= len)
+                break;
             int start = i;
-            while (i < len && shape.charAt(i) != ',' && shape.charAt(i) != ' ') i++;
-            if (i >= len) break;
+            while (i < len && shape.charAt(i) != ',' && shape.charAt(i) != ' ')
+                i++;
+            if (i >= len)
+                break;
             double x = parseDoubleFast(shape, start, i);
-            if (i < len && shape.charAt(i) == ',') i++;
+            if (i < len && shape.charAt(i) == ',')
+                i++;
             start = i;
-            while (i < len && shape.charAt(i) != ' ') i++;
-            if (start == i) break;
+            while (i < len && shape.charAt(i) != ' ')
+                i++;
+            if (start == i)
+                break;
             double y = parseDoubleFast(shape, start, i);
 
             if (n == xs.length) {
@@ -345,10 +374,14 @@ public class SimulationMapParser {
             ys[n] = y;
             n++;
 
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
+            if (x < minX)
+                minX = x;
+            if (y < minY)
+                minY = y;
+            if (x > maxX)
+                maxX = x;
+            if (y > maxY)
+                maxY = y;
         }
 
         if (n < xs.length) {
@@ -361,13 +394,14 @@ public class SimulationMapParser {
     /**
      * Parses a substring as a double without allocations.
      *
-     * @param s input string
+     * @param s     input string
      * @param start start index
-     * @param end end index
+     * @param end   end index
      * @return parsed double
      */
     private double parseDoubleFast(String s, int start, int end) {
-        if (start >= end) return 0.0;
+        if (start >= end)
+            return 0.0;
         int i = start;
         boolean negative = false;
         if (s.charAt(i) == '-') {
@@ -377,7 +411,8 @@ public class SimulationMapParser {
         long intPart = 0L;
         while (i < end) {
             char c = s.charAt(i);
-            if (c < '0' || c > '9') break;
+            if (c < '0' || c > '9')
+                break;
             intPart = intPart * 10L + (c - '0');
             i++;
         }
@@ -388,7 +423,8 @@ public class SimulationMapParser {
             double div = 1.0;
             while (i < end) {
                 char c = s.charAt(i);
-                if (c < '0' || c > '9') break;
+                if (c < '0' || c > '9')
+                    break;
                 frac = frac * 10.0 + (c - '0');
                 div *= 10.0;
                 i++;
@@ -405,10 +441,13 @@ public class SimulationMapParser {
      * @return parsed color or fallback
      */
     private Color parsePolyColor(String colorAttr) {
-        if (colorAttr == null || colorAttr.isEmpty()) return Color.web("#d7d7d7");
+        if (colorAttr == null || colorAttr.isEmpty())
+            return Color.web("#d7d7d7");
         String c = colorAttr.trim().toLowerCase();
-        if ("white".equals(c)) return Color.WHITE;
-        if ("black".equals(c)) return Color.BLACK;
+        if ("white".equals(c))
+            return Color.WHITE;
+        if ("black".equals(c))
+            return Color.BLACK;
         if (c.contains(",")) {
             String[] parts = c.split(",");
             try {
@@ -431,7 +470,7 @@ public class SimulationMapParser {
     /**
      * Inserts a polygon shape into the tile index for fast spatial lookup.
      *
-     * @param poly polygon shape
+     * @param poly  polygon shape
      * @param index tile index map
      */
     private void indexPolyShape(PolyShape poly, Map<Long, List<PolyShape>> index) {
@@ -470,19 +509,22 @@ public class SimulationMapParser {
     }
 
     public record ParsedNetData(List<List<Point2D>> netPolylines,
-                                List<LaneShape> laneShapes,
-                                List<Rectangle2D> laneBoundsWorld,
-                                Map<String, List<LaneShape>> streetNameToLanes,
-                                double netMinX,
-                                double netMinY,
-                                double netMaxX,
-                                double netMaxY) {}
+            List<LaneShape> laneShapes,
+            List<Rectangle2D> laneBoundsWorld,
+            Map<String, List<LaneShape>> streetNameToLanes,
+            double netMinX,
+            double netMinY,
+            double netMaxX,
+            double netMaxY) {
+    }
 
     public record ParsedPolyData(List<PolyShape> polyShapes,
-                                 Map<Long, List<PolyShape>> polyTileIndex) {}
+            Map<Long, List<PolyShape>> polyTileIndex) {
+    }
 
     public record ParsedMapData(ParsedNetData netData,
-                                List<ParsedPolyData> polyData) {}
+            List<ParsedPolyData> polyData) {
+    }
 
     public static class LaneShape {
         public final String laneId;

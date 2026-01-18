@@ -30,7 +30,6 @@ import sim.core.SimulationController;
 import sim.manager.StatsSnapshot;
 import sim.model.SimVehicle;
 
-
 /**
  * Visual panel that draws the SUMO network and all vehicles.
  * It handles zooming, panning, mouse clicks and traffic light visualization.
@@ -39,10 +38,11 @@ public class SimulationPanel {
 
     private static String selectedVehicleID = null;
 
-
     /**
-     * Marks a lane/edge by its ID (e.g. for start/destination/streetname selection).
+     * Marks a lane/edge by its ID (e.g. for start/destination/streetname
+     * selection).
      * Looks up the polyline and calls setSelectedEdge.
+     * 
      * @param edgeId The ID of the edge to highlight
      * @return true, if the edge was found and highlighted, otherwise false
      */
@@ -86,6 +86,7 @@ public class SimulationPanel {
     public void clearEdgeHighlight() {
         clearSelectedEdge();
     }
+
     private String selectedEdgeId = null;
     private List<List<javafx.geometry.Point2D>> selectedEdgePolylines = null;
 
@@ -143,7 +144,7 @@ public class SimulationPanel {
      * @return street name or null if unknown
      */
     public String getStreetByEdgeID(String edgeId) {
-        try{
+        try {
             for (String name : streetNameToLanes.keySet()) {
                 java.util.List<LaneShape> lanes = streetNameToLanes.get(name);
                 for (LaneShape lane : lanes) {
@@ -152,21 +153,22 @@ public class SimulationPanel {
                     }
                 }
             }
-            return null;} 
-            catch (Exception e) {
-                log.error("Failed to resolve street name for edge {}", edgeId, e);
-                return null;
-            }
+            return null;
+        } catch (Exception e) {
+            log.error("Failed to resolve street name for edge {}", edgeId, e);
+            return null;
+        }
     }
 
     public List<List<javafx.geometry.Point2D>> getSelectedEdgePolylines() {
         return selectedEdgePolylines;
     }
+
     private static final Logger log = LoggerFactory.getLogger(SimulationPanel.class);
 
     private final SimulationViewModel viewModel;
-    private final Canvas canvas;            // Vehicles + lane signals
-    private final Canvas backgroundCanvas;  // Static network
+    private final Canvas canvas; // Vehicles + lane signals
+    private final Canvas backgroundCanvas; // Static network
     private final EdgeHighlightLayer edgeHighlightLayer;
     private final StackPane canvasContainer;
     private final Label hudLabel;
@@ -189,7 +191,7 @@ public class SimulationPanel {
     private static final double MAX_ZOOM = 60.0;
     private double panX = 0;
     private double panY = 0;
-    private double cameraRotation = 0.0; 
+    private double cameraRotation = 0.0;
     private double dragStartX;
     private double dragStartY;
     private double panStartX;
@@ -201,7 +203,7 @@ public class SimulationPanel {
     private long lastDragRenderNanos = 0L;
     private final AnimationTimer dragRenderTimer;
     private boolean dragRenderTimerRunning = false;
-    
+
     // Cache for last rendered vehicles (used when panning to maintain filter state)
     private List<SimVehicle> lastRenderedVehicles = new ArrayList<>();
 
@@ -209,6 +211,7 @@ public class SimulationPanel {
     private static class LaneShape {
         final String laneId;
         final List<Point2D> poly;
+
         LaneShape(String laneId, List<Point2D> poly) {
             this.laneId = laneId;
             this.poly = poly;
@@ -285,7 +288,7 @@ public class SimulationPanel {
 
     /**
      * Creates a new simulation panel bound to the given view model.
-     * It sets up the canvases, HUD, zoom controls and mouse handlers. 
+     * It sets up the canvases, HUD, zoom controls and mouse handlers.
      *
      * @param viewModel View model used to fetch current vehicles and log messages.
      */
@@ -293,8 +296,8 @@ public class SimulationPanel {
         this.viewModel = viewModel;
         this.backgroundCanvas = new Canvas(800, 800);
         this.canvas = new Canvas(800, 800);
-    this.edgeHighlightLayer = new EdgeHighlightLayer(800, 800);
-    this.mapParser = new SimulationMapParser(XML_BUFFER_SIZE, polyTileSize);
+        this.edgeHighlightLayer = new EdgeHighlightLayer(800, 800);
+        this.mapParser = new SimulationMapParser(XML_BUFFER_SIZE, polyTileSize);
 
         // Container
         this.canvasContainer = new StackPane();
@@ -310,7 +313,7 @@ public class SimulationPanel {
 
         backgroundCanvas.setManaged(false);
         canvas.setManaged(false);
-        
+
         edgeHighlightLayer.setManaged(true);
         edgeHighlightLayer.setMouseTransparent(true);
         edgeHighlightLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -334,10 +337,10 @@ public class SimulationPanel {
             redraw(null);
         });
 
-            canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
-            canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
-            canvasContainer.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.redraw());
-            canvasContainer.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.redraw());
+        canvas.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.setPrefWidth(newW.doubleValue()));
+        canvas.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.setPrefHeight(newH.doubleValue()));
+        canvasContainer.widthProperty().addListener((obs, oldW, newW) -> edgeHighlightLayer.redraw());
+        canvasContainer.heightProperty().addListener((obs, oldH, newH) -> edgeHighlightLayer.redraw());
         hudLabel = new Label("🚗 Vehicles found on Map");
         hudLabel.getStyleClass().add("hud_label");
         StackPane.setAlignment(hudLabel, Pos.TOP_LEFT);
@@ -366,7 +369,7 @@ public class SimulationPanel {
         // Loading overlay (shown during async map parsing)
         loadingLabel = new Label("Load Map …");
         loadingLabel.setStyle("-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"
-            + "-fx-background-color: rgba(0,0,0,0.6); -fx-padding: 10 16 10 16; -fx-background-radius: 8;");
+                + "-fx-background-color: rgba(0,0,0,0.6); -fx-padding: 10 16 10 16; -fx-background-radius: 8;");
         loadingOverlay = new StackPane(loadingLabel);
         loadingOverlay.setStyle("-fx-background-color: rgba(0,0,0,0.35);");
         loadingOverlay.setVisible(false);
@@ -460,7 +463,7 @@ public class SimulationPanel {
 
     /**
      * Returns the container that holds both canvases and HUD.
-     * This node is used as part of the main window layout. 
+     * This node is used as part of the main window layout.
      *
      * @return StackPane containing the simulation view.
      */
@@ -519,34 +522,46 @@ public class SimulationPanel {
     }
 
     public void loadNetAndPolysAsync(String netFilePath,
-                                     List<String> polyPaths,
-                                     SimConfig config,
-                                     Runnable onLoaded,
-                                     Consumer<Throwable> onFailed) {
+            List<String> polyPaths,
+            SimConfig config,
+            Runnable onLoaded,
+            Consumer<Throwable> onFailed) {
         Task<SimulationMapParser.ParsedMapData> task = new Task<>() {
             @Override
             protected SimulationMapParser.ParsedMapData call() throws Exception {
                 updateMessage("Parsing net.xml …");
-                try { viewModel.log("Starting net.xml parsing …"); } catch (Exception e) {
+                try {
+                    viewModel.log("Starting net.xml parsing …");
+                } catch (Exception e) {
                     log.debug("Failed to write log entry for net.xml start", e);
                 }
                 updateMessage("Parsing polygons …");
-                try { viewModel.log("Starting polygon parsing …"); } catch (Exception e) {
+                try {
+                    viewModel.log("Starting polygon parsing …");
+                } catch (Exception e) {
                     log.debug("Failed to write log entry for polygon start", e);
                 }
                 updateMessage("Parsing routes …");
-                try { viewModel.log("Starting routes parsing …"); } catch (Exception e) {
+                try {
+                    viewModel.log("Starting routes parsing …");
+                } catch (Exception e) {
                     log.debug("Failed to write log entry for routes start", e);
                 }
 
                 SimulationMapParser.ParsedMapData data = mapParser.parseNetAndPolys(netFilePath, polyPaths, config);
-                try { viewModel.log("Net.xml parsing finished."); } catch (Exception e) {
+                try {
+                    viewModel.log("Net.xml parsing finished.");
+                } catch (Exception e) {
                     log.debug("Failed to write log entry for net.xml finish", e);
                 }
-                try { viewModel.log("Polygon parsing finished."); } catch (Exception e) {
+                try {
+                    viewModel.log("Polygon parsing finished.");
+                } catch (Exception e) {
                     log.debug("Failed to write log entry for polygon finish", e);
                 }
-                try { viewModel.log("Routes parsing finished."); } catch (Exception e) {
+                try {
+                    viewModel.log("Routes parsing finished.");
+                } catch (Exception e) {
                     log.debug("Failed to write log entry for routes finish", e);
                 }
                 return data;
@@ -566,13 +581,15 @@ public class SimulationPanel {
                 drawNetworkOnce();
             }
             hideLoadingOverlay();
-            if (onLoaded != null) onLoaded.run();
+            if (onLoaded != null)
+                onLoaded.run();
         });
         task.setOnFailed(e -> {
             Throwable ex = task.getException();
             log.warn("Async map load failed: {}", ex != null ? ex.getMessage() : "unknown");
             hideLoadingOverlay();
-            if (onFailed != null) onFailed.accept(ex);
+            if (onFailed != null)
+                onFailed.accept(ex);
         });
 
         Thread t = new Thread(task, "map-loader");
@@ -599,13 +616,15 @@ public class SimulationPanel {
     }
 
     /**
-     * Loads a SUMO polygon (.poly.xml or .poly.xml.gz) file and prepares polygon drawing.
+     * Loads a SUMO polygon (.poly.xml or .poly.xml.gz) file and prepares polygon
+     * drawing.
      * Polygons are drawn on the static background for performance.
      *
      * @param polyFilePath Path to the SUMO .poly.xml file.
      */
     public void loadPolyFile(String polyFilePath) {
-        if (polyFilePath == null || polyFilePath.isEmpty()) return;
+        if (polyFilePath == null || polyFilePath.isEmpty())
+            return;
         try {
             File f = new File(polyFilePath);
             if (!f.exists()) {
@@ -626,7 +645,8 @@ public class SimulationPanel {
      * @param data parsed net data
      */
     private void applyParsedNet(SimulationMapParser.ParsedNetData data) {
-        if (data == null) return;
+        if (data == null)
+            return;
         netPolylines.clear();
         netPolylines.addAll(data.netPolylines());
         laneShapes.clear();
@@ -654,7 +674,8 @@ public class SimulationPanel {
      * Centers the view on the network bounds.
      */
     private void centerOnMap() {
-        if (netMaxX <= netMinX || netMaxY <= netMinY) return;
+        if (netMaxX <= netMinX || netMaxY <= netMinY)
+            return;
         double worldCenterX = (netMinX + netMaxX) / 2.0;
         double worldCenterY = (netMinY + netMaxY) / 2.0;
 
@@ -673,7 +694,8 @@ public class SimulationPanel {
      * Clamps the panning offsets so the map remains within view.
      */
     private void clampPanToMap() {
-        if (netMaxX <= netMinX || netMaxY <= netMinY) return;
+        if (netMaxX <= netMinX || netMaxY <= netMinY)
+            return;
         double w = canvas.getWidth();
         double h = canvas.getHeight();
 
@@ -687,10 +709,14 @@ public class SimulationPanel {
         double minY = Math.min(Math.min(p1.getY(), p2.getY()), Math.min(p3.getY(), p4.getY()));
         double maxY = Math.max(Math.max(p1.getY(), p2.getY()), Math.max(p3.getY(), p4.getY()));
 
-        if (minX > 0) panX -= minX;
-        if (maxX < w) panX += (w - maxX);
-        if (minY > 0) panY -= minY;
-        if (maxY < h) panY += (h - maxY);
+        if (minX > 0)
+            panX -= minX;
+        if (maxX < w)
+            panX += (w - maxX);
+        if (minY > 0)
+            panY -= minY;
+        if (maxY < h)
+            panY += (h - maxY);
     }
 
     /**
@@ -709,7 +735,8 @@ public class SimulationPanel {
      */
     private void applyParsedPoly(SimulationMapParser.ParsedPolyData data) {
         clearPolyShapes();
-        if (data == null) return;
+        if (data == null)
+            return;
         for (SimulationMapParser.PolyShape poly : data.polyShapes()) {
             polyShapes.add(new PolyShape(poly.xs, poly.ys, poly.n, poly.color, poly.fill, poly.bounds, poly.layer));
         }
@@ -746,25 +773,31 @@ public class SimulationPanel {
 
     /**
      * Returns a sorted list of all unique street names in the network.
-     * Only names that are not empty, not purely numeric, and not internal (no ':') are included.
+     * Only names that are not empty, not purely numeric, and not internal (no ':')
+     * are included.
      */
     public java.util.List<String> getAllStreetNames() {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (String name : streetNameToLanes.keySet()) {
-            if (name == null || name.isEmpty()) continue;
-            if (name.startsWith(":")) continue;
-            if (name.matches("-?\\d+(#\\d+)?")) continue;
+            if (name == null || name.isEmpty())
+                continue;
+            if (name.startsWith(":"))
+                continue;
+            if (name.matches("-?\\d+(#\\d+)?"))
+                continue;
             names.add(name);
         }
         names.sort(String::compareToIgnoreCase);
         return names;
     }
+
     /**
      * Redraws all dynamic simulation elements on the foreground canvas.
-     * This includes vehicles and lane signals with the current zoom factor applied. 
+     * This includes vehicles and lane signals with the current zoom factor applied.
      *
-     * @param vehicles Optional list of vehicles; if null, uses the last rendered vehicles
-     *                  (to preserve filtered state during panning/zooming).
+     * @param vehicles Optional list of vehicles; if null, uses the last rendered
+     *                 vehicles
+     *                 (to preserve filtered state during panning/zooming).
      */
     public void redraw(List<SimVehicle> vehicles) {
         if (vehicles == null) {
@@ -782,22 +815,21 @@ public class SimulationPanel {
         drawSimulation(vehicles, gc);
     }
 
-
     /**
      * Draws vehicles and traffic light signals onto the given graphics context.
-     * Also updates the HUD text and internal lists of clickable objects. 
+     * Also updates the HUD text and internal lists of clickable objects.
      *
      * @param vehicles List of vehicles to draw.
      * @param gc       GraphicsContext for the foreground canvas.
      */
     private void drawSimulation(List<SimVehicle> vehicles, GraphicsContext gc) {
-    drawVehicleRefs.clear();
-    drawVehicleBounds.clear();
-    drawSignalLaneIds.clear();
-    drawSignalBounds.clear();
+        drawVehicleRefs.clear();
+        drawVehicleBounds.clear();
+        drawSignalLaneIds.clear();
+        drawSignalBounds.clear();
 
         int vehicleCount = vehicles != null ? vehicles.size() : 0;
-        
+
         // Get tick and tickspeed from snapshot if available
         StatsSnapshot snapshot = null;
         try {
@@ -808,7 +840,7 @@ public class SimulationPanel {
         } catch (Exception e) {
             log.debug("Failed to obtain stats snapshot", e);
         }
-        
+
         String hudText = "🚗 " + vehicleCount + " Vehicles on Map";
         if (snapshot != null) {
             hudText += "  |  Tick: " + snapshot.tick;
@@ -816,10 +848,9 @@ public class SimulationPanel {
         }
         hudLabel.setText(hudText);
 
-    Map<String, javafx.scene.paint.Color> laneIdToFx =
-        SimulationGUI.getGUI().getLaneIdToFxColor();
-    double signalSize = 6.0;
-    double signalHitSize = 14.0;
+        Map<String, javafx.scene.paint.Color> laneIdToFx = SimulationGUI.getGUI().getLaneIdToFxColor();
+        double signalSize = 6.0;
+        double signalHitSize = 14.0;
 
         // Prepare signal drawing data
         java.util.Map<String, Point2D> tlsLabelPositions = new java.util.HashMap<>();
@@ -845,10 +876,12 @@ public class SimulationPanel {
                 if (lb != null && !intersects(lb, worldView)) {
                     continue;
                 }
-        Color fxCol = laneIdToFx.get(laneShape.laneId);
-        if (fxCol == null) continue;
-        Point2D mapped = laneEndPosCanvas.get(laneShape.laneId);
-        if (mapped == null) continue;
+                Color fxCol = laneIdToFx.get(laneShape.laneId);
+                if (fxCol == null)
+                    continue;
+                Point2D mapped = laneEndPosCanvas.get(laneShape.laneId);
+                if (mapped == null)
+                    continue;
 
                 double x = mapped.getX() - signalSize / 2;
                 double y = mapped.getY() - signalSize / 2;
@@ -898,14 +931,18 @@ public class SimulationPanel {
                     }
                     TraCIColor c = vehicle.getColor();
                     double r = c.getR(), g = c.getG(), b = c.getB();
-                    if (r > 1 || g > 1 || b > 1) { r /= 255; g /= 255; b /= 255; }
+                    if (r > 1 || g > 1 || b > 1) {
+                        r /= 255;
+                        g /= 255;
+                        b /= 255;
+                    }
                     Color fxColor = new Color(r, g, b, 1.0);
                     gc.setFill(fxColor);
 
                     double length = vehicle.getLength();
-                    double width  = vehicle.getWidth();
-                    double angle  = vehicle.getAngle();
-                    
+                    double width = vehicle.getWidth();
+                    double angle = vehicle.getAngle();
+
                     // Apply vehicle-type-specific sizes with very visible differences
                     String typeId = vehicle.getTypeID();
                     if (typeId != null) {
@@ -917,15 +954,15 @@ public class SimulationPanel {
                             length = 8.0;
                             width = 2.5;
                         } else if (typeLower.contains("emergency")) {
-                            // Emergency: 
+                            // Emergency:
                             length = 5.5;
                             width = 2.3;
                         } else if (typeLower.contains("taxi")) {
-                            // Taxi: 
+                            // Taxi:
                             length = 4.3;
                             width = 1.8;
                         } else {
-                            // Normal car (passenger, car, default): 
+                            // Normal car (passenger, car, default):
                             length = 4.0;
                             width = 1.7;
                         }
@@ -935,9 +972,9 @@ public class SimulationPanel {
                         width = 1.7;
                     }
 
-                    Point2D p0 = mapToCanvas(vehicle.getX(),     vehicle.getY());
+                    Point2D p0 = mapToCanvas(vehicle.getX(), vehicle.getY());
                     double drawLength = length * vehicleScale;
-                    double drawWidth  = width  * vehicleScale;
+                    double drawWidth = width * vehicleScale;
                     double minVehiclePixels = 12.0;
                     double minVehicleWidthPixels = 6.0;
                     if (drawLength < minVehiclePixels) {
@@ -952,18 +989,18 @@ public class SimulationPanel {
                     gc.save();
                     gc.translate(p0.getX(), p0.getY());
                     gc.rotate(+(angle - 90 + cameraRotation));
-                    
+
                     // Draw detailed vehicle shape based on type
                     drawDetailedVehicle(gc, typeId, drawLength, drawWidth, fxColor);
-                    
+
                     gc.restore();
 
-            drawVehicleRefs.add(vehicle);
-            drawVehicleBounds.add(new Rectangle2D(
-                p0.getX() - drawLength / 2,
-                p0.getY() - drawWidth / 2,
-                drawLength,
-                drawWidth));
+                    drawVehicleRefs.add(vehicle);
+                    drawVehicleBounds.add(new Rectangle2D(
+                            p0.getX() - drawLength / 2,
+                            p0.getY() - drawWidth / 2,
+                            drawLength,
+                            drawWidth));
                 } catch (Exception ex) {
                     log.error("Failed to draw vehicle", ex);
                 }
@@ -1013,9 +1050,10 @@ public class SimulationPanel {
         double padding = 40.0;
         double usableW = Math.max(1, w - 2 * padding);
         double usableH = Math.max(1, h - 2 * padding);
-        double worldWidth  = netMaxX - netMinX;
+        double worldWidth = netMaxX - netMinX;
         double worldHeight = netMaxY - netMinY;
-        if (worldWidth <= 0 || worldHeight <= 0) return 1.0;
+        if (worldWidth <= 0 || worldHeight <= 0)
+            return 1.0;
         double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
         return baseScale * zoomFactor;
     }
@@ -1026,14 +1064,15 @@ public class SimulationPanel {
      */
     private double computeVehicleScale(double baseScale) {
         double z = zoomFactor;
-        if (z <= 0) return baseScale;
+        if (z <= 0)
+            return baseScale;
         double boost = (z < 1.0) ? Math.min(6.0, 1.4 / Math.pow(z, 0.75)) : 1.0;
         return baseScale * boost;
     }
 
     /**
      * Draws the static network once onto the background canvas.
-     * Only lane geometries are rendered, respecting the current zoom and pan. 
+     * Only lane geometries are rendered, respecting the current zoom and pan.
      */
     private void drawNetworkOnce() {
         try {
@@ -1084,7 +1123,8 @@ public class SimulationPanel {
     }
 
     /**
-     * Computes the current world-space viewport rectangle corresponding to the full canvas.
+     * Computes the current world-space viewport rectangle corresponding to the full
+     * canvas.
      */
     private Rectangle2D computeWorldViewportRect() {
         double w = canvas.getWidth();
@@ -1104,21 +1144,23 @@ public class SimulationPanel {
      * Rectangle intersection test in world space.
      */
     private boolean intersects(Rectangle2D a, Rectangle2D b) {
-        if (a == null || b == null) return false;
+        if (a == null || b == null)
+            return false;
         return !(a.getMaxX() < b.getMinX()
-              || a.getMinX() > b.getMaxX()
-              || a.getMaxY() < b.getMinY()
-              || a.getMinY() > b.getMaxY());
+                || a.getMinX() > b.getMaxX()
+                || a.getMaxY() < b.getMinY()
+                || a.getMinY() > b.getMaxY());
     }
 
     /**
      * Draws polygon layers for the current world viewport.
      *
-     * @param gc graphics context
+     * @param gc        graphics context
      * @param worldView world-space viewport rectangle
      */
     private void drawPolygons(GraphicsContext gc, Rectangle2D worldView) {
-        if (polyShapes.isEmpty() || worldView == null) return;
+        if (polyShapes.isEmpty() || worldView == null)
+            return;
 
         double scale = computeScale();
         double minPixelSize = 2.0; // skip tiny polygons when zoomed out
@@ -1128,21 +1170,26 @@ public class SimulationPanel {
         int maxTy = worldToTile(worldView.getMaxY());
 
         int token = polyDrawToken++;
-        if (polyDrawToken == Integer.MAX_VALUE) polyDrawToken = 1;
+        if (polyDrawToken == Integer.MAX_VALUE)
+            polyDrawToken = 1;
 
         for (int tx = minTx; tx <= maxTx; tx++) {
             for (int ty = minTy; ty <= maxTy; ty++) {
                 List<PolyShape> bucket = polyTileIndex.get(tileKey(tx, ty));
-                if (bucket == null) continue;
+                if (bucket == null)
+                    continue;
                 for (PolyShape poly : bucket) {
-                    if (poly.drawToken == token) continue;
+                    if (poly.drawToken == token)
+                        continue;
                     poly.drawToken = token;
 
-                    if (!intersects(poly.bounds, worldView)) continue;
+                    if (!intersects(poly.bounds, worldView))
+                        continue;
 
                     double screenW = poly.bounds.getWidth() * scale;
                     double screenH = poly.bounds.getHeight() * scale;
-                    if (screenW < minPixelSize && screenH < minPixelSize) continue;
+                    if (screenW < minPixelSize && screenH < minPixelSize)
+                        continue;
 
                     double[] xs = new double[poly.n];
                     double[] ys = new double[poly.n];
@@ -1173,7 +1220,8 @@ public class SimulationPanel {
      * @return adjusted color
      */
     private Color withAlpha(Color color, double alpha) {
-        if (color == null) return Color.gray(0.7, alpha);
+        if (color == null)
+            return Color.gray(0.7, alpha);
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
@@ -1184,13 +1232,13 @@ public class SimulationPanel {
         laneEndPosCanvas.clear();
         for (LaneShape laneShape : laneShapes) {
             List<Point2D> poly = laneShape.poly;
-            if (poly.isEmpty()) continue;
+            if (poly.isEmpty())
+                continue;
             Point2D end = poly.get(poly.size() - 1);
             Point2D mapped = mapToCanvas(end.getX(), end.getY());
             laneEndPosCanvas.put(laneShape.laneId, mapped);
         }
     }
-
 
     /**
      * Maps world coordinates from the SUMO network into canvas coordinates.
@@ -1201,58 +1249,61 @@ public class SimulationPanel {
      * @return Point in canvas space.
      */
     private Point2D mapToCanvas(double x, double y) {
-    double w = canvas.getWidth();
-    double h = canvas.getHeight();
+        double w = canvas.getWidth();
+        double h = canvas.getHeight();
 
-    double minCanvas = Math.min(w, h);
-    double padding = Math.max(20.0, minCanvas * 0.10);
+        double minCanvas = Math.min(w, h);
+        double padding = Math.max(20.0, minCanvas * 0.10);
 
-    double usableW = Math.max(1, w - 2 * padding);
-    double usableH = Math.max(1, h - 2 * padding);
+        double usableW = Math.max(1, w - 2 * padding);
+        double usableH = Math.max(1, h - 2 * padding);
 
-    double worldWidth  = netMaxX - netMinX;
-    double worldHeight = netMaxY - netMinY;
+        double worldWidth = netMaxX - netMinX;
+        double worldHeight = netMaxY - netMinY;
 
-    if (worldWidth <= 0) worldWidth = 1.0;
-    if (worldHeight <= 0) worldHeight = 1.0;
+        if (worldWidth <= 0)
+            worldWidth = 1.0;
+        if (worldHeight <= 0)
+            worldHeight = 1.0;
 
-    double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
-    double scale = baseScale * zoomFactor;
+        double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
+        double scale = baseScale * zoomFactor;
 
-    double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
-    double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
+        double offsetX = padding + (usableW - worldWidth * baseScale) / 2.0;
+        double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
-    double cx = offsetX + (x - netMinX) * scale;
-    double cy = h - (offsetY + (y - netMinY) * scale);
+        double cx = offsetX + (x - netMinX) * scale;
+        double cy = h - (offsetY + (y - netMinY) * scale);
 
-    // Rotation around canvas center
-    if (cameraRotation != 0.0) {
-        double centerX = w / 2.0;
-        double centerY = h / 2.0;
-        double angleRad = Math.toRadians(cameraRotation);
-        double dx = cx - centerX;
-        double dy = cy - centerY;
-        double rotatedX = dx * Math.cos(angleRad) - dy * Math.sin(angleRad);
-        double rotatedY = dx * Math.sin(angleRad) + dy * Math.cos(angleRad);
-        cx = rotatedX + centerX;
-        cy = rotatedY + centerY;
-    }
+        // Rotation around canvas center
+        if (cameraRotation != 0.0) {
+            double centerX = w / 2.0;
+            double centerY = h / 2.0;
+            double angleRad = Math.toRadians(cameraRotation);
+            double dx = cx - centerX;
+            double dy = cy - centerY;
+            double rotatedX = dx * Math.cos(angleRad) - dy * Math.sin(angleRad);
+            double rotatedY = dx * Math.sin(angleRad) + dy * Math.cos(angleRad);
+            cx = rotatedX + centerX;
+            cy = rotatedY + centerY;
+        }
 
-    // Panning (screen-aligned)
-    cx += panX;
-    cy += panY;
+        // Panning (screen-aligned)
+        cx += panX;
+        cy += panY;
 
-    return new Point2D(cx, cy);
+        return new Point2D(cx, cy);
     }
 
     /**
      * Inverse of {@link #mapToCanvas(double, double)} for a given zoom factor.
-     * Maps canvas coordinates back to world coordinates using the provided zoomFactor.
+     * Maps canvas coordinates back to world coordinates using the provided
+     * zoomFactor.
      * This is used to keep the visual center stable when changing zoom.
      *
-     * @param cx         canvas x coordinate
-     * @param cy         canvas y coordinate
-     * @param zoom       zoom factor to use for inversion
+     * @param cx   canvas x coordinate
+     * @param cy   canvas y coordinate
+     * @param zoom zoom factor to use for inversion
      * @return point in world space corresponding to the given canvas coordinate
      */
     private Point2D canvasToWorld(double cx, double cy, double zoom) {
@@ -1265,15 +1316,17 @@ public class SimulationPanel {
         double usableW = Math.max(1, w - 2 * padding);
         double usableH = Math.max(1, h - 2 * padding);
 
-        double worldWidth  = netMaxX - netMinX;
+        double worldWidth = netMaxX - netMinX;
         double worldHeight = netMaxY - netMinY;
-        if (worldWidth <= 0) worldWidth = 1.0;
-        if (worldHeight <= 0) worldHeight = 1.0;
+        if (worldWidth <= 0)
+            worldWidth = 1.0;
+        if (worldHeight <= 0)
+            worldHeight = 1.0;
 
         double baseScale = Math.min(usableW / worldWidth, usableH / worldHeight);
         double scale = baseScale * zoom;
 
-        double offsetX = padding + (usableW - worldWidth  * baseScale) / 2.0;
+        double offsetX = padding + (usableW - worldWidth * baseScale) / 2.0;
         double offsetY = padding + (usableH - worldHeight * baseScale) / 2.0;
 
         // Remove panning (screen-aligned)
@@ -1302,7 +1355,8 @@ public class SimulationPanel {
 
     /**
      * Handles mouse clicks on the canvas.
-     * It checks if a vehicle or traffic light signal was clicked and logs actions or changes phases. 
+     * It checks if a vehicle or traffic light signal was clicked and logs actions
+     * or changes phases.
      *
      * @param mx Mouse x position on the canvas.
      * @param my Mouse y position on the canvas.
@@ -1328,7 +1382,7 @@ public class SimulationPanel {
 
                 try {
                     var controller = SimulationGUI.getController();
-                    var tlManager  = controller.getTrafficLightManager();
+                    var tlManager = controller.getTrafficLightManager();
 
                     long currentTick = controller.getCurrentTick();
 
@@ -1365,7 +1419,8 @@ public class SimulationPanel {
 
     /**
      * Sets a new zoom factor and redraws the network and vehicles.
-     * The zoom level is clamped to a broader range to allow deeper zoom on large maps.
+     * The zoom level is clamped to a broader range to allow deeper zoom on large
+     * maps.
      *
      * @param zoomFactor New zoom factor to apply.
      */
@@ -1429,7 +1484,8 @@ public class SimulationPanel {
         Point2D worldCenter = canvasToWorld(centerX, centerY, zoomFactor);
 
         cameraRotation = (cameraRotation - 90) % 360;
-        if (cameraRotation < 0) cameraRotation += 360;
+        if (cameraRotation < 0)
+            cameraRotation += 360;
 
         Point2D mappedNew = mapToCanvas(worldCenter.getX(), worldCenter.getY());
         double dx = centerX - mappedNew.getX();
@@ -1454,7 +1510,8 @@ public class SimulationPanel {
      * Updates zoom button enabled states based on current zoom factor.
      */
     private void updateZoomButtonState() {
-        if (zoomInButton == null || zoomOutButton == null) return;
+        if (zoomInButton == null || zoomOutButton == null)
+            return;
         double z = getZoomFactor();
         zoomInButton.setDisable(z >= MAX_ZOOM);
         zoomOutButton.setDisable(z <= MIN_ZOOM);
@@ -1484,14 +1541,15 @@ public class SimulationPanel {
         return null;
     }
 
-        /**
-     * Returns the ID of the last vehicle that was clicked on in the simulation panel.
+    /**
+     * Returns the ID of the last vehicle that was clicked on in the simulation
+     * panel.
      *
      * @return ID of the selected vehicle, or null if none is selected.
      */
     static public String getSelectedVehicleID() {
-        return selectedVehicleID;}
-
+        return selectedVehicleID;
+    }
 
     /**
      * Sets the selected vehicle ID to null, clearing any selection.
@@ -1501,10 +1559,10 @@ public class SimulationPanel {
         selectedVehicleID = null;
     }
 
-
     /**
      * Draws a detailed vehicle shape based on its type.
-     * Coordinates are relative to vehicle center, rotated to match vehicle direction.
+     * Coordinates are relative to vehicle center, rotated to match vehicle
+     * direction.
      */
     private void drawDetailedVehicle(GraphicsContext gc, String typeId, double length, double width, Color color) {
         if (typeId == null) {
@@ -1515,7 +1573,7 @@ public class SimulationPanel {
         }
 
         String typeLower = typeId.toLowerCase();
-        
+
         if (typeLower.contains("bus")) {
             drawBus(gc, length, width, color);
         } else if (typeLower.contains("truck")) {
@@ -1536,43 +1594,43 @@ public class SimulationPanel {
         // Main body
         gc.setFill(color);
         gc.fillRect(-length / 2, -width / 2, length, width);
-        
+
         // Hood (front section, slightly darker)
         gc.setFill(color.darker());
         gc.fillRect(length * 0.25, -width / 2, length * 0.25, width);
-        
+
         // Windshield (front window)
         gc.setFill(Color.LIGHTBLUE);
         gc.fillRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
-        
+
         // Side windows
         gc.setFill(Color.LIGHTBLUE.darker());
         gc.fillRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
-        
+
         // Rear window
         gc.setFill(Color.LIGHTBLUE);
         gc.fillRect(-length * 0.35, -width * 0.3, length * 0.15, width * 0.6);
-        
+
         // Headlights (white/yellow)
         gc.setFill(Color.LIGHTYELLOW);
         gc.fillRect(length * 0.42, -width * 0.35, length * 0.08, width * 0.25);
         gc.fillRect(length * 0.42, width * 0.1, length * 0.08, width * 0.25);
-        
+
         // Taillights (red)
         gc.setFill(Color.RED);
         gc.fillRect(-length * 0.48, -width * 0.35, length * 0.05, width * 0.2);
         gc.fillRect(-length * 0.48, width * 0.15, length * 0.05, width * 0.2);
-        
+
         // Side mirrors
         gc.setFill(color.darker());
         gc.fillRect(length * 0.1, -width * 0.55, length * 0.08, width * 0.15);
         gc.fillRect(length * 0.1, width * 0.4, length * 0.08, width * 0.15);
-        
+
         // Main outline
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.35);
         gc.strokeRect(-length / 2, -width / 2, length, width);
-        
+
         // Window frames
         gc.setLineWidth(0.2);
         gc.strokeRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
@@ -1586,11 +1644,11 @@ public class SimulationPanel {
         // Main body
         gc.setFill(color);
         gc.fillRect(-length / 2, -width / 2, length, width);
-        
+
         // Roof section (darker)
         gc.setFill(color.darker());
         gc.fillRect(-length / 2, -width / 2, length, width * 0.2);
-        
+
         // Multiple passenger windows
         gc.setFill(Color.LIGHTBLUE);
         double windowWidth = width * 0.4;
@@ -1599,30 +1657,30 @@ public class SimulationPanel {
             double windowX = -length / 2 + windowSpacing * (i + 0.7);
             gc.fillRect(windowX, -windowWidth / 2, windowSpacing * 0.65, windowWidth);
         }
-        
+
         // Front windshield
         gc.setFill(Color.LIGHTBLUE.darker());
         gc.fillRect(length * 0.35, -width * 0.35, length * 0.13, width * 0.7);
-        
+
         // Door (dark)
         gc.setFill(color.darker().darker());
         gc.fillRect(-length * 0.4, -width * 0.45, length * 0.12, width * 0.9);
-        
+
         // Headlights
         gc.setFill(Color.LIGHTYELLOW);
         gc.fillRect(length * 0.45, -width * 0.35, length * 0.05, width * 0.2);
         gc.fillRect(length * 0.45, width * 0.15, length * 0.05, width * 0.2);
-        
+
         // Taillights
         gc.setFill(Color.RED);
         gc.fillRect(-length * 0.48, -width * 0.35, length * 0.04, width * 0.15);
         gc.fillRect(-length * 0.48, width * 0.2, length * 0.04, width * 0.15);
-        
+
         // Main outline
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.4);
         gc.strokeRect(-length / 2, -width / 2, length, width);
-        
+
         // Window frames
         gc.setLineWidth(0.2);
         for (int i = 0; i < 6; i++) {
@@ -1637,11 +1695,11 @@ public class SimulationPanel {
     private void drawTruck(GraphicsContext gc, double length, double width, Color color) {
         double cargoLength = length * 0.55;
         double cabinLength = length * 0.45;
-        
+
         // Cargo area (back)
         gc.setFill(color.darker());
         gc.fillRect(-length / 2, -width / 2, cargoLength, width);
-        
+
         // Cargo stripes
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.2);
@@ -1649,37 +1707,37 @@ public class SimulationPanel {
             double x = -length / 2 + (cargoLength / 4) * i;
             gc.strokeLine(x, -width / 2, x, width / 2);
         }
-        
+
         // Cabin (front)
         gc.setFill(color);
         gc.fillRect(-length / 2 + cargoLength, -width / 2, cabinLength, width);
-        
+
         // Cabin roof (darker)
         gc.setFill(color.darker());
         gc.fillRect(-length / 2 + cargoLength, -width / 2, cabinLength, width * 0.25);
-        
+
         // Windshield
         gc.setFill(Color.LIGHTBLUE);
         gc.fillRect(-length / 2 + cargoLength + cabinLength * 0.15, -width * 0.35, cabinLength * 0.4, width * 0.7);
-        
+
         // Side windows
         gc.setFill(Color.LIGHTBLUE.darker());
         gc.fillRect(-length / 2 + cargoLength + cabinLength * 0.6, -width * 0.35, cabinLength * 0.2, width * 0.7);
-        
+
         // Headlights
         gc.setFill(Color.LIGHTYELLOW);
         gc.fillRect(length * 0.45, -width * 0.35, length * 0.05, width * 0.25);
         gc.fillRect(length * 0.45, width * 0.1, length * 0.05, width * 0.25);
-        
+
         // Grille
         gc.setFill(Color.DARKGRAY);
         gc.fillRect(length * 0.42, -width * 0.2, length * 0.03, width * 0.4);
-        
+
         // Taillights
         gc.setFill(Color.RED);
         gc.fillRect(-length * 0.48, -width * 0.4, length * 0.03, width * 0.15);
         gc.fillRect(-length * 0.48, width * 0.25, length * 0.03, width * 0.15);
-        
+
         // Outlines
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.4);
@@ -1694,53 +1752,53 @@ public class SimulationPanel {
         // Main body
         gc.setFill(color);
         gc.fillRect(-length / 2, -width / 2, length, width);
-        
+
         // White stripe with reflective border
         gc.setFill(Color.YELLOW);
         gc.fillRect(-length / 2, -width * 0.18, length, width * 0.36);
         gc.setFill(Color.WHITE);
         gc.fillRect(-length / 2, -width * 0.15, length, width * 0.3);
-        
+
         // Medical cross
         gc.setFill(Color.RED.darker());
         double crossSize = width * 0.15;
         gc.fillRect(-crossSize / 2, -width * 0.15, crossSize, width * 0.3);
         gc.fillRect(-length * 0.1, -crossSize / 2, length * 0.2, crossSize);
-        
+
         // Windshield
         gc.setFill(Color.LIGHTBLUE);
         gc.fillRect(length * 0.1, -width * 0.35, length * 0.2, width * 0.7);
-        
+
         // Side windows
         gc.setFill(Color.LIGHTBLUE.darker());
         gc.fillRect(-length * 0.1, -width * 0.35, length * 0.15, width * 0.7);
-        
+
         // Emergency lights on top (flashing)
         gc.setFill(Color.BLUE.brighter());
         gc.fillRect(-length * 0.25, -width * 0.65, length * 0.15, width * 0.2);
         gc.setFill(Color.RED.brighter());
         gc.fillRect(length * 0.1, -width * 0.65, length * 0.15, width * 0.2);
-        
+
         // Headlights (bright)
         gc.setFill(Color.WHITE);
         gc.fillRect(length * 0.42, -width * 0.35, length * 0.08, width * 0.25);
         gc.fillRect(length * 0.42, width * 0.1, length * 0.08, width * 0.25);
-        
+
         // Taillights
         gc.setFill(Color.RED);
         gc.fillRect(-length * 0.48, -width * 0.35, length * 0.05, width * 0.2);
         gc.fillRect(-length * 0.48, width * 0.15, length * 0.05, width * 0.2);
-        
+
         // Side mirrors
         gc.setFill(color.darker());
         gc.fillRect(length * 0.15, -width * 0.55, length * 0.08, width * 0.15);
         gc.fillRect(length * 0.15, width * 0.4, length * 0.08, width * 0.15);
-        
+
         // Main outline
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.35);
         gc.strokeRect(-length / 2, -width / 2, length, width);
-        
+
         // Light bar outline
         gc.setLineWidth(0.2);
         gc.strokeRect(-length * 0.25, -width * 0.65, length * 0.5, width * 0.2);
@@ -1753,23 +1811,23 @@ public class SimulationPanel {
         // Main body
         gc.setFill(color);
         gc.fillRect(-length / 2, -width / 2, length, width);
-        
+
         // Hood (darker)
         gc.setFill(color.darker());
         gc.fillRect(length * 0.25, -width / 2, length * 0.25, width);
-        
+
         // Windshield
         gc.setFill(Color.LIGHTBLUE);
         gc.fillRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
-        
+
         // Side windows
         gc.setFill(Color.LIGHTBLUE.darker());
         gc.fillRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
-        
+
         // Rear window
         gc.setFill(Color.LIGHTBLUE);
         gc.fillRect(-length * 0.35, -width * 0.3, length * 0.15, width * 0.6);
-        
+
         // Taxi sign on roof (illuminated)
         gc.setFill(Color.YELLOW.brighter());
         gc.fillRect(-length * 0.1, -width * 0.75, length * 0.25, width * 0.3);
@@ -1778,38 +1836,37 @@ public class SimulationPanel {
         gc.setLineWidth(0.15);
         // TAXI text (simplified as stripes)
         gc.strokeLine(-length * 0.05, -width * 0.6, length * 0.1, -width * 0.6);
-        
+
         // Headlights
         gc.setFill(Color.LIGHTYELLOW);
         gc.fillRect(length * 0.42, -width * 0.35, length * 0.08, width * 0.25);
         gc.fillRect(length * 0.42, width * 0.1, length * 0.08, width * 0.25);
-        
+
         // Taillights
         gc.setFill(Color.RED);
         gc.fillRect(-length * 0.48, -width * 0.35, length * 0.05, width * 0.2);
         gc.fillRect(-length * 0.48, width * 0.15, length * 0.05, width * 0.2);
-        
+
         // Side mirrors
         gc.setFill(color.darker());
         gc.fillRect(length * 0.1, -width * 0.55, length * 0.08, width * 0.15);
         gc.fillRect(length * 0.1, width * 0.4, length * 0.08, width * 0.15);
-        
+
         // Checkered pattern on side (taxi marking)
         gc.setFill(Color.BLACK);
         for (int i = 0; i < 3; i++) {
             double x = -length * 0.3 + i * length * 0.12;
             gc.fillRect(x, width * 0.35, length * 0.05, width * 0.1);
         }
-        
+
         // Main outline
         gc.setStroke(Color.BLACK);
         gc.setLineWidth(0.35);
         gc.strokeRect(-length / 2, -width / 2, length, width);
-        
+
         // Window frames
         gc.setLineWidth(0.2);
         gc.strokeRect(length * 0.05, -width * 0.35, length * 0.25, width * 0.7);
         gc.strokeRect(-length * 0.15, -width * 0.35, length * 0.15, width * 0.7);
     }
 }
-

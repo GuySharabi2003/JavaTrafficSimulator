@@ -16,7 +16,8 @@ public interface InterfaceTrafficLightController {
 
     /**
      * Called on every simulation step.
-     * The controller decides here if traffic light phases should change or stay as they are.
+     * The controller decides here if traffic light phases should change or stay as
+     * they are.
      */
     void update();
 

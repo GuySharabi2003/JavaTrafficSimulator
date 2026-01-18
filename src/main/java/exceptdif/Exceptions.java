@@ -1,4 +1,5 @@
 package exceptdif;
+
 /**
  * Collection of domain-specific exceptions for the project.
  *
@@ -23,14 +24,19 @@ public final class Exceptions {
          *
          * @param message error description
          */
-        public ProjectException(String message) { super(message); }
+        public ProjectException(String message) {
+            super(message);
+        }
+
         /**
          * Creates a project exception with a message and root cause.
          *
          * @param message error description
-         * @param cause root cause
+         * @param cause   root cause
          */
-        public ProjectException(String message, Throwable cause) { super(message, cause); }
+        public ProjectException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     /** Error during setup/initialization of components (parser, renderer, etc.). */
@@ -39,32 +45,45 @@ public final class Exceptions {
          * Creates an initialization exception with a message and root cause.
          *
          * @param message error description
-         * @param cause root cause
+         * @param cause   root cause
          */
-        public InitializationException(String message, Throwable cause) { super(message, cause); }
+        public InitializationException(String message, Throwable cause) {
+            super(message, cause);
+        }
+
         /**
          * Creates an initialization exception with a message.
          *
          * @param message error description
          */
-        public InitializationException(String message) { super(message); }
+        public InitializationException(String message) {
+            super(message);
+        }
     }
 
-    /** Error related to SUMO configuration (missing file, invalid structure, missing tags). */
+    /**
+     * Error related to SUMO configuration (missing file, invalid structure, missing
+     * tags).
+     */
     public static class SumoConfigException extends ProjectException {
         /**
          * Creates a SUMO config exception with a message.
          *
          * @param message error description
          */
-        public SumoConfigException(String message) { super(message); }
+        public SumoConfigException(String message) {
+            super(message);
+        }
+
         /**
          * Creates a SUMO config exception with a message and root cause.
          *
          * @param message error description
-         * @param cause root cause
+         * @param cause   root cause
          */
-        public SumoConfigException(String message, Throwable cause) { super(message, cause); }
+        public SumoConfigException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     /** Concrete case: SUMO config file is missing or was not set. */
@@ -75,6 +94,7 @@ public final class Exceptions {
         public MissingSumoConfigFileException() {
             super("SimConfig without sumo config file");
         }
+
         /**
          * Creates a missing-config exception with a custom message.
          *
@@ -85,48 +105,67 @@ public final class Exceptions {
         }
     }
 
-    /** Concrete case: sumocfg is syntactically/structurally invalid (missing tags/values). */
+    /**
+     * Concrete case: sumocfg is syntactically/structurally invalid (missing
+     * tags/values).
+     */
     public static class InvalidSumoConfigException extends SumoConfigException {
         /**
          * Creates an invalid-config exception with a message.
          *
          * @param message error description
          */
-        public InvalidSumoConfigException(String message) { super(message); }
+        public InvalidSumoConfigException(String message) {
+            super(message);
+        }
+
         /**
          * Creates an invalid-config exception with a message and root cause.
          *
          * @param message error description
-         * @param cause root cause
+         * @param cause   root cause
          */
-        public InvalidSumoConfigException(String message, Throwable cause) { super(message, cause); }
+        public InvalidSumoConfigException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
-    /** Error during route generation (e.g., network unsuitable or routing fails). */
+    /**
+     * Error during route generation (e.g., network unsuitable or routing fails).
+     */
     public static class RouteGenerationException extends ProjectException {
         /**
          * Creates a route generation exception with a message.
          *
          * @param message error description
          */
-        public RouteGenerationException(String message) { super(message); }
+        public RouteGenerationException(String message) {
+            super(message);
+        }
+
         /**
          * Creates a route generation exception with a message and root cause.
          *
          * @param message error description
-         * @param cause root cause
+         * @param cause   root cause
          */
-        public RouteGenerationException(String message, Throwable cause) { super(message, cause); }
+        public RouteGenerationException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
-    /** Concrete case: No suitable start edges could be determined from the network. */
+    /**
+     * Concrete case: No suitable start edges could be determined from the network.
+     */
     public static class NoStartEdgesException extends RouteGenerationException {
         /**
          * Creates a no-start-edges exception with a message.
          *
          * @param message error description
          */
-        public NoStartEdgesException(String message) { super(message); }
+        public NoStartEdgesException(String message) {
+            super(message);
+        }
 
         /**
          * Factory for the "no connected edges" case.

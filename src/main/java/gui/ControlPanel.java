@@ -10,7 +10,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import sim.config.SimConfig;
 
-
 /**
  * This class represents the bottom control bar of the simulation GUI.
  * It provides buttons to start, pause, step, or stop the simulation,
@@ -36,7 +35,8 @@ public class ControlPanel {
 
     /**
      * Creates a new control panel that manages the given view model.
-     * It builds all UI elements such as buttons and labels for controlling the simulation.
+     * It builds all UI elements such as buttons and labels for controlling the
+     * simulation.
      *
      * @param viewModel The view model that handles simulation logic.
      */
@@ -107,15 +107,22 @@ public class ControlPanel {
 
         stepButton.getStyleClass().add("step_button");
         stepButton.setMinWidth(140);
-        stepButton.setOnAction(e -> {viewModel.stepSimulation(); pauseButton.setText("Resume");});
+        stepButton.setOnAction(e -> {
+            viewModel.stepSimulation();
+            pauseButton.setText("Resume");
+        });
 
         pauseButton.getStyleClass().add("pause_button");
         pauseButton.setMinWidth(140);
-        pauseButton.setOnAction(e -> {viewModel.pauseSimulation();});
+        pauseButton.setOnAction(e -> {
+            viewModel.pauseSimulation();
+        });
 
         stopButton.getStyleClass().add("stop_button");
         stopButton.setMinWidth(140);
-        stopButton.setOnAction(e -> { viewModel.stopSimulation(); });
+        stopButton.setOnAction(e -> {
+            viewModel.stopSimulation();
+        });
 
         HBox controlBtns = new HBox(10, startButton, stepButton, pauseButton, stopButton);
         controlBtns.setAlignment(Pos.CENTER);
@@ -159,7 +166,6 @@ public class ControlPanel {
             viewModel.setSimulationSpeed(true, 50);
             updateSpeedButtonStates();
         });
-
 
         // Text field for custom speed input
         speedField.setPromptText("Tickspeed (ms)");
@@ -236,12 +242,13 @@ public class ControlPanel {
             boolean stepping = viewModel.isSteppingMode();
 
             // Update speed button states
-            if (!stopped){
+            if (!stopped) {
                 updateSpeedButtonStates();
             }
 
             // Remove all status style classes
-            statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped", "status_stepping");
+            statusValueLabel.getStyleClass().removeAll("status_running", "status_paused", "status_stopped",
+                    "status_stepping");
 
             if (notStarted) {
                 startButton.setDisable(startLocked);

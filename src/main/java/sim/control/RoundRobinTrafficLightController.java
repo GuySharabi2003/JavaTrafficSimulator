@@ -14,7 +14,8 @@ import sim.manager.VehicleManager;
 
 /**
  * Traffic light controller that switches phases in a fixed round-robin order.
- * It respects minimum and maximum green times and supports user locks and forced phases.
+ * It respects minimum and maximum green times and supports user locks and
+ * forced phases.
  */
 public class RoundRobinTrafficLightController implements InterfaceTrafficLightController {
 
@@ -34,13 +35,16 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
      * Creates a new round-robin traffic light controller.
      * The controller cycles through all phases of each traffic light in order.
      *
-     * @param trafficLightManager Manager that provides access to traffic lights and their phases.
-     * @param vehicleManager      Manager for vehicles (kept for possible future extensions).
-     * @param config              Global simulation configuration with timing parameters.
+     * @param trafficLightManager Manager that provides access to traffic lights and
+     *                            their phases.
+     * @param vehicleManager      Manager for vehicles (kept for possible future
+     *                            extensions).
+     * @param config              Global simulation configuration with timing
+     *                            parameters.
      */
     public RoundRobinTrafficLightController(TrafficLightManager trafficLightManager,
-                                            VehicleManager vehicleManager,
-                                            SimConfig config) {
+            VehicleManager vehicleManager,
+            SimConfig config) {
         this.trafficLightManager = trafficLightManager;
         this.vehicleManager = vehicleManager;
         this.config = config;
@@ -48,7 +52,8 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
 
     /**
      * Updates all traffic lights for the current simulation tick.
-     * After the minimum green time, phases are advanced in round-robin order once max green is reached.
+     * After the minimum green time, phases are advanced in round-robin order once
+     * max green is reached.
      */
     @Override
     public void update() {
@@ -60,7 +65,8 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
 
             for (String tlsId : tlsIds) {
                 int phaseCount = trafficLightManager.getPhaseCount(tlsId);
-                if (phaseCount <= 0) continue;
+                if (phaseCount <= 0)
+                    continue;
 
                 // Prevent SUMO's internal program from switching early
                 double stepSeconds = Math.max(0.01, config.getStepLengthSeconds());
@@ -71,7 +77,8 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
                 if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
                     int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                     phaseDurationTicks.put(tlsId, duration);
-                    int current = currentPhaseIndex.getOrDefault(tlsId, trafficLightManager.getCurrentPhaseIndex(tlsId));
+                    int current = currentPhaseIndex.getOrDefault(tlsId,
+                            trafficLightManager.getCurrentPhaseIndex(tlsId));
                     currentPhaseIndex.put(tlsId, current);
                     updateRedTicks(tlsId, phaseCount, current);
                     continue;
@@ -102,7 +109,8 @@ public class RoundRobinTrafficLightController implements InterfaceTrafficLightCo
                 if (yellowTicks >= yellowMaxTicks && phaseCount > 1) {
                     int next = (current + 1) % phaseCount;
                     if (config.isLogTrafficLightDecisions()) {
-                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next, yellowTicks);
+                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next,
+                                yellowTicks);
                     }
                     trafficLightManager.setPhase(tlsId, next);
                     currentPhaseIndex.put(tlsId, next);

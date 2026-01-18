@@ -49,7 +49,8 @@ public class MapSelectionDialog extends Application {
         choiceBox.getItems().addAll(configNames);
         choiceBox.getSelectionModel().selectFirst();
         Label vehicleLabel = new Label("initialvehicles:");
-        javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField(String.valueOf(initialVehicleCount));
+        javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField(
+                String.valueOf(initialVehicleCount));
         Button okButton = new Button("OK");
         okButton.setOnAction(e -> {
             selectedConfig = "SumoConfig/" + choiceBox.getValue();

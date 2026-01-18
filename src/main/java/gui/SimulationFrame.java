@@ -47,7 +47,8 @@ public class SimulationFrame {
      * Creates a new simulation frame for the given controller.
      * It builds the main layout, loads the network, and starts a redraw loop.
      *
-     * @param controller Core simulation controller used by the view model and panels.
+     * @param controller Core simulation controller used by the view model and
+     *                   panels.
      * @param viewModel  View model that handles simulation and data for the views.
      */
     public SimulationFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
@@ -57,8 +58,8 @@ public class SimulationFrame {
         // Initialize filter panel
         this.filterPanel = new VehicleFilterPanel(viewModel, simulationPanel);
 
-    selectedVehicleIDLabel = new Label("ID: ----");
-    selectedVehicleTypeLabel = new Label("Type: ----");
+        selectedVehicleIDLabel = new Label("ID: ----");
+        selectedVehicleTypeLabel = new Label("Type: ----");
 
         // Root grid
         this.root = new GridPane();
@@ -88,19 +89,18 @@ public class SimulationFrame {
 
         root.getRowConstraints().setAll(contentRow, controlRow);
 
-    // Sidebar
-    SimulationSidebar sidebar = new SimulationSidebar(
-        viewModel,
-        simulationPanel,
-        filterPanel,
-        SimulationGUI.getController().getEdgeManager(),
-        SimulationGUI.getController().getVehicleManager(),
-        startEdgeCombo,
-        destinationEdgeCombo,
-        rerouteToEdgeCombo,
-        selectedVehicleIDLabel,
-        selectedVehicleTypeLabel
-    );
+        // Sidebar
+        SimulationSidebar sidebar = new SimulationSidebar(
+                viewModel,
+                simulationPanel,
+                filterPanel,
+                SimulationGUI.getController().getEdgeManager(),
+                SimulationGUI.getController().getVehicleManager(),
+                startEdgeCombo,
+                destinationEdgeCombo,
+                rerouteToEdgeCombo,
+                selectedVehicleIDLabel,
+                selectedVehicleTypeLabel);
 
         // Canvas container
         StackPane canvasContainer = simulationPanel.getCanvasContainer();
@@ -110,7 +110,7 @@ public class SimulationFrame {
         GridPane.setVgrow(canvasContainer, Priority.ALWAYS);
 
         // Sidebar inside a ScrollPane
-    ScrollPane sidebarScroll = new ScrollPane(sidebar.getRoot());
+        ScrollPane sidebarScroll = new ScrollPane(sidebar.getRoot());
         sidebarScroll.setFitToWidth(true);
         sidebarScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         sidebarScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
@@ -120,7 +120,7 @@ public class SimulationFrame {
         GridPane.setVgrow(sidebarScroll, Priority.ALWAYS);
 
         // Bottom control panel in a ScrollPane
-    Region controlRoot = this.controlPanel.getRoot();
+        Region controlRoot = this.controlPanel.getRoot();
         ScrollPane controlScroll = new ScrollPane(controlRoot);
         controlScroll.setFitToHeight(true);
         controlScroll.setFitToWidth(true);
@@ -131,7 +131,8 @@ public class SimulationFrame {
         root.add(controlScroll, 0, 1, 2, 1);
         GridPane.setHgrow(controlScroll, Priority.ALWAYS);
 
-        // Load network and initial drawing based on selected map (async to avoid UI freeze)
+        // Load network and initial drawing based on selected map (async to avoid UI
+        // freeze)
         startEdgeCombo.setDisable(true);
         destinationEdgeCombo.setDisable(true);
         rerouteToEdgeCombo.setDisable(true);
@@ -147,14 +148,18 @@ public class SimulationFrame {
                     ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
                     : "SumoConfig";
             netPath = baseDir + "/net.net.xml";
-            try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception e) {
+            try {
+                viewModel.log("Net-file not found in selected config; falling back to: " + netPath);
+            } catch (Exception e) {
                 log.debug("Failed to write log entry for net fallback", e);
             }
         }
         List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
 
         final String resolvedNetPath = netPath;
-        try { viewModel.log("Loading map data …"); } catch (Exception e) {
+        try {
+            viewModel.log("Loading map data …");
+        } catch (Exception e) {
             log.debug("Failed to write log entry for map load start", e);
         }
         simulationPanel.showLoadingOverlay("Loading map …");
@@ -170,21 +175,29 @@ public class SimulationFrame {
             rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
-            try { viewModel.log("Map loaded successfully."); } catch (Exception e) {
+            try {
+                viewModel.log("Map loaded successfully.");
+            } catch (Exception e) {
                 log.debug("Failed to write log entry for map load success", e);
             }
-            try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception e) {
+            try {
+                viewModel.log("Loaded net file: " + resolvedNetPath);
+            } catch (Exception e) {
                 log.debug("Failed to write log entry for net file", e);
             }
             if (polyPaths != null) {
                 for (String polyPath : polyPaths) {
-                    try { viewModel.log("Loaded poly file: " + polyPath); } catch (Exception e) {
+                    try {
+                        viewModel.log("Loaded poly file: " + polyPath);
+                    } catch (Exception e) {
                         log.debug("Failed to write log entry for poly file {}", polyPath, e);
                     }
                 }
             }
         }, ex -> {
-            try { viewModel.log("Map load failed; using fallback net file."); } catch (Exception e) {
+            try {
+                viewModel.log("Map load failed; using fallback net file.");
+            } catch (Exception e) {
                 log.debug("Failed to write log entry for map load failure", e);
             }
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
@@ -199,7 +212,9 @@ public class SimulationFrame {
             rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
-            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception e) {
+            try {
+                viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml");
+            } catch (Exception e) {
                 log.debug("Failed to write log entry for net resolve failure", e);
             }
         });
@@ -207,6 +222,7 @@ public class SimulationFrame {
         // Animation timer: update only on simulation tick change for performance
         new AnimationTimer() {
             private long lastTick = -1;
+
             /**
              * Periodic UI update loop triggered by JavaFX animation timer.
              *
@@ -215,7 +231,8 @@ public class SimulationFrame {
             @Override
             public void handle(long now) {
                 var controller = SimulationGUI.getController();
-                if (controller == null) return;
+                if (controller == null)
+                    return;
                 long tick = controller.getCurrentTick();
                 if (tick != lastTick) {
                     lastTick = tick;
@@ -243,9 +260,11 @@ public class SimulationFrame {
      */
     private String resolveNetPathFromConfig(SimConfig config) {
         try {
-            if (config == null) return null;
+            if (config == null)
+                return null;
             String cfgPath = config.getSumoConfigFile();
-            if (cfgPath == null || cfgPath.isEmpty()) return null;
+            if (cfgPath == null || cfgPath.isEmpty())
+                return null;
             int idx = cfgPath.lastIndexOf('/');
             String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
 
@@ -253,12 +272,15 @@ public class SimulationFrame {
             javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
             org.w3c.dom.Document doc = db.parse(new java.io.File(cfgPath));
             org.w3c.dom.NodeList inputs = doc.getElementsByTagName("input");
-            if (inputs.getLength() == 0) return null;
+            if (inputs.getLength() == 0)
+                return null;
             org.w3c.dom.Element input = (org.w3c.dom.Element) inputs.item(0);
             org.w3c.dom.NodeList nets = input.getElementsByTagName("net-file");
-            if (nets.getLength() == 0) return null;
+            if (nets.getLength() == 0)
+                return null;
             String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
-            if (netName == null || netName.isEmpty()) return null;
+            if (netName == null || netName.isEmpty())
+                return null;
             return baseDir + "/" + netName;
         } catch (Exception e) {
             return null;
@@ -273,9 +295,11 @@ public class SimulationFrame {
      */
     private List<String> resolvePolyPathsFromConfig(SimConfig config) {
         try {
-            if (config == null) return null;
+            if (config == null)
+                return null;
             String cfgPath = config.getSumoConfigFile();
-            if (cfgPath == null || cfgPath.isEmpty()) return null;
+            if (cfgPath == null || cfgPath.isEmpty())
+                return null;
             int idx = cfgPath.lastIndexOf('/');
             String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
 
@@ -283,18 +307,22 @@ public class SimulationFrame {
             javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
             org.w3c.dom.Document doc = db.parse(new java.io.File(cfgPath));
             org.w3c.dom.NodeList inputs = doc.getElementsByTagName("input");
-            if (inputs.getLength() == 0) return null;
+            if (inputs.getLength() == 0)
+                return null;
             org.w3c.dom.Element input = (org.w3c.dom.Element) inputs.item(0);
             org.w3c.dom.NodeList adds = input.getElementsByTagName("additional-files");
-            if (adds.getLength() == 0) return null;
+            if (adds.getLength() == 0)
+                return null;
             String addValue = ((org.w3c.dom.Element) adds.item(0)).getAttribute("value");
-            if (addValue == null || addValue.isEmpty()) return null;
+            if (addValue == null || addValue.isEmpty())
+                return null;
 
             String[] files = addValue.split(",");
             List<String> polyPaths = new ArrayList<>();
             for (String file : files) {
                 String trimmed = file.trim();
-                if (trimmed.isEmpty()) continue;
+                if (trimmed.isEmpty())
+                    continue;
                 String lower = trimmed.toLowerCase();
                 if (lower.endsWith(".poly.xml") || lower.endsWith(".poly.xml.gz")) {
                     polyPaths.add(baseDir + "/" + trimmed);
@@ -321,7 +349,6 @@ public class SimulationFrame {
         }
     }
 
-
     /**
      * Returns the root GridPane of this frame.
      * This can be used to set the scene root in the main application.
@@ -340,7 +367,5 @@ public class SimulationFrame {
     public SimulationPanel getSimulationPanel() {
         return simulationPanel;
     }
-
-
 
 }

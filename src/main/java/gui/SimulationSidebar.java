@@ -30,15 +30,15 @@ public class SimulationSidebar {
     private final VBox root;
 
     public SimulationSidebar(SimulationViewModel viewModel,
-                             SimulationPanel simulationPanel,
-                             VehicleFilterPanel filterPanel,
-                             EdgeManager edgeManager,
-                             VehicleManager vehicleManager,
-                             ComboBox<String> startEdgeCombo,
-                             ComboBox<String> destinationEdgeCombo,
-                             ComboBox<String> rerouteToEdgeCombo,
-                             Label selectedVehicleIdLabel,
-                             Label selectedVehicleTypeLabel) {
+            SimulationPanel simulationPanel,
+            VehicleFilterPanel filterPanel,
+            EdgeManager edgeManager,
+            VehicleManager vehicleManager,
+            ComboBox<String> startEdgeCombo,
+            ComboBox<String> destinationEdgeCombo,
+            ComboBox<String> rerouteToEdgeCombo,
+            Label selectedVehicleIdLabel,
+            Label selectedVehicleTypeLabel) {
         this.root = new VBox(30);
         root.getStyleClass().add("sidebar");
         root.setPadding(new Insets(12));
@@ -195,11 +195,13 @@ public class SimulationSidebar {
                 }
             }
 
-            // Enqueue live spawn requests to be processed on the simulation thread (avoids TraCI calls on UI threads)
+            // Enqueue live spawn requests to be processed on the simulation thread (avoids
+            // TraCI calls on UI threads)
             for (int i = 0; i < amount; i++) {
                 String typeId = RandomVehicles.pickRandomType(config);
 
-                // Parse selected color from colorBox (matching vehicleTypes.add.xml definitions)
+                // Parse selected color from colorBox (matching vehicleTypes.add.xml
+                // definitions)
                 org.eclipse.sumo.libtraci.TraCIColor color = null;
                 String selectedColor = colorBox.getValue();
                 if (selectedColor != null && !selectedColor.isEmpty()) {
@@ -223,12 +225,13 @@ public class SimulationSidebar {
 
                 controller.enqueueLiveSpawn(fromEdge, toEdge, typeId, color);
             }
-            viewModel.log("🚗 Requested spawn of " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge + ".");
+            viewModel.log("🚗 Requested spawn of " + amount + " vehicle(s) from edge " + fromEdge + " to edge " + toEdge
+                    + ".");
         });
 
         VBox vehicleParameters = new VBox(4, addVehicleRow, colorBox, startEdgeCombo, destinationEdgeCombo);
 
-        //------Selected vehicle controls--------
+        // ------Selected vehicle controls--------
 
         // Selected vehicle labels
         Label selectedVehicleLabel = new Label("🚗👆 Selected Vehicle");
@@ -243,7 +246,6 @@ public class SimulationSidebar {
         selectedVehicleTypeLabel.getStyleClass().add("standard-label");
         selectedVehicleTypeLabel.setMaxWidth(Double.MAX_VALUE);
 
-
         // selected vehicle speed controls
         TextField setSpeedField = new TextField();
         setSpeedField.setPromptText("Speed (km/h)");
@@ -254,29 +256,29 @@ public class SimulationSidebar {
         setSpeedButton.getStyleClass().add("standard_button");
         setSpeedButton.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(setSpeedButton, Priority.ALWAYS);
-        setSpeedButton.setOnAction(e -> { 
+        setSpeedButton.setOnAction(e -> {
 
             if (setSpeedField.getText().trim().isEmpty()) {
                 viewModel.log("❌ Speed Change failed. No speed value entered.");
                 return;
             }
 
-            double vehicleNewSpeed =  Double.parseDouble(setSpeedField.getText().trim());
+            double vehicleNewSpeed = Double.parseDouble(setSpeedField.getText().trim());
 
             if ((vehicleNewSpeed < 0.0) || (vehicleNewSpeed > 120.0)) {
-                viewModel.log("❌ Invalid speed: " + vehicleNewSpeed + " km/h. Please enter a value between 0 and 120 km/h.");
-            }
-            else if (SimulationPanel.getSelectedVehicleID() == null) {
+                viewModel.log(
+                        "❌ Invalid speed: " + vehicleNewSpeed + " km/h. Please enter a value between 0 and 120 km/h.");
+            } else if (SimulationPanel.getSelectedVehicleID() == null) {
                 viewModel.log("❌ Speed Change failed. No vehicle selected or vehicle not found.");
-            }
-            else {
-            vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed / 3.6 ); // km/h to m/s
-            viewModel.log("💨 Set target speed of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewSpeed + " km/h");
+            } else {
+                vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed / 3.6); // km/h
+                                                                                                               // to m/s
+                viewModel.log("💨 Set target speed of " + SimulationPanel.getSelectedVehicleID() + " to "
+                        + vehicleNewSpeed + " km/h");
             }
 
         });
 
-            
         // selected vehicle color controls
         ComboBox<String> setColorCombo = new ComboBox<>();
         setColorCombo.setPromptText("🎨 Color");
@@ -288,7 +290,7 @@ public class SimulationSidebar {
         setColorButton.getStyleClass().add("standard_button");
         setColorButton.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(setColorButton, Priority.ALWAYS);
-        setColorButton.setOnAction(e -> { 
+        setColorButton.setOnAction(e -> {
 
             if (setColorCombo.getValue() == null) {
                 viewModel.log("❌ Color Change failed. No Color entered");
@@ -307,30 +309,40 @@ public class SimulationSidebar {
 
                 if (vehicleNewColor.contains("Red")) {
                     // Red (1,0,0)
-                    r = 1.0; g = 0.0; b = 0.0; a = 1.0;
-                } 
-                else if (vehicleNewColor.contains("Yellow")) {
+                    r = 1.0;
+                    g = 0.0;
+                    b = 0.0;
+                    a = 1.0;
+                } else if (vehicleNewColor.contains("Yellow")) {
                     // Yellow (1,1,0)
-                    r = 1.0; g = 1.0; b = 0.0; a = 1.0;
-                } 
-                else if (vehicleNewColor.contains("Green")) {
+                    r = 1.0;
+                    g = 1.0;
+                    b = 0.0;
+                    a = 1.0;
+                } else if (vehicleNewColor.contains("Green")) {
                     // Green (0,1,0)
-                    r = 0.0; g = 1.0; b = 0.0; a = 1.0;
-                } 
-                else if (vehicleNewColor.contains("Blue")) {
+                    r = 0.0;
+                    g = 1.0;
+                    b = 0.0;
+                    a = 1.0;
+                } else if (vehicleNewColor.contains("Blue")) {
                     // Blue (0,0,1)
-                    r = 0.0; g = 0.0; b = 1.0; a = 1.0;
-                } 
-                else if (vehicleNewColor.contains("Orange")) {
+                    r = 0.0;
+                    g = 0.0;
+                    b = 1.0;
+                    a = 1.0;
+                } else if (vehicleNewColor.contains("Orange")) {
                     // Orange (1,0.6,0)
-                    r = 1.0; g = 0.6; b = 0.0; a = 1.0;
+                    r = 1.0;
+                    g = 0.6;
+                    b = 0.0;
+                    a = 1.0;
                 }
 
                 vehicleManager.setVehicleColor(SimulationPanel.getSelectedVehicleID(), r, g, b, a);
                 viewModel.log("🎨 Set color of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewColor);
-                }
+            }
         });
-
 
         // Delete selected vehicle button
         Button deleteVehicleButton = new Button("🗑 Delete Vehicle");
@@ -340,17 +352,16 @@ public class SimulationSidebar {
         HBox.setHgrow(deleteVehicleButton, Priority.ALWAYS);
         deleteVehicleButton.setOnAction(e -> {
             if (SimulationPanel.getSelectedVehicleID() == null) {
-                viewModel.log("❌ Delete failed. No vehicle selected or vehicle not found.");     
+                viewModel.log("❌ Delete failed. No vehicle selected or vehicle not found.");
             }
 
             else {
-            vehicleManager.removeVehicle(SimulationPanel.getSelectedVehicleID());
-            viewModel.log("🗑 Deleted vehicle: " + SimulationPanel.getSelectedVehicleID());
-            SimulationFrame.updateSelectedVehicleInfo("_---", "----");
-            SimulationPanel.clearSelectedVehicleID();
+                vehicleManager.removeVehicle(SimulationPanel.getSelectedVehicleID());
+                viewModel.log("🗑 Deleted vehicle: " + SimulationPanel.getSelectedVehicleID());
+                SimulationFrame.updateSelectedVehicleInfo("_---", "----");
+                SimulationPanel.clearSelectedVehicleID();
             }
         });
-
 
         // Reroute selected vehicle controls
         rerouteToEdgeCombo.setPromptText("🏁 to Street:");
@@ -376,7 +387,8 @@ public class SimulationSidebar {
                 String rerouteToStreetName = rerouteToEdgeCombo.getValue();
                 String rerouteToEdge = null;
 
-                if (rerouteToStreetName != null && !rerouteToStreetName.isEmpty() && !rerouteToStreetName.equals("🎲 Random")) {
+                if (rerouteToStreetName != null && !rerouteToStreetName.isEmpty()
+                        && !rerouteToStreetName.equals("🎲 Random")) {
                     rerouteToEdge = simulationPanel.getFirstEdgeIdForStreet(rerouteToStreetName);
                 }
                 if (rerouteToEdge == null || rerouteToEdge.isEmpty() || rerouteToStreetName.equals("🎲 Random")) {
@@ -391,8 +403,7 @@ public class SimulationSidebar {
 
                 if (vehicle == null) {
                     viewModel.log("❌ Reroute failed. No vehicle selected or vehicle not found.");
-                }
-                else if (rerouteToEdgeCombo.getValue() == null) {
+                } else if (rerouteToEdgeCombo.getValue() == null) {
                     viewModel.log("❌ Reroute failed. Please enter a valid Street name");
                 }
 
@@ -417,8 +428,7 @@ public class SimulationSidebar {
                             vehicle.getId(),
                             vehicle.getRoadId(),
                             rerouteToEdge,
-                            vehicle.getTypeID()
-                    );
+                            vehicle.getTypeID());
                     viewModel.log("Vehicle rerouted: " + vehicle.getId() + " to " + rerouteToEdgeCombo.getValue());
                 }
             } catch (Exception ex) {
@@ -462,8 +472,7 @@ public class SimulationSidebar {
                 new Separator(),
                 filterTitledPane,
                 logsLabel,
-                logScroll
-        );
+                logScroll);
     }
 
     public VBox getRoot() {

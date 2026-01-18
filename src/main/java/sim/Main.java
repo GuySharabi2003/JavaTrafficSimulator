@@ -1,4 +1,5 @@
 package sim;
+
 import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
@@ -106,8 +107,6 @@ public class Main {
         }
     }
 
-
-
     // ---------------------------------------------------------
     // Logging
     // ---------------------------------------------------------
@@ -121,9 +120,10 @@ public class Main {
      * @param simTime   current simulation time in seconds
      */
     private static void logTrafficLights(TrafficLightManager tlManager, SimConfig config,
-                                         long t, double simTime) {
+            long t, double simTime) {
 
-        if (!config.isLogTlsStatesPerTick()) return;
+        if (!config.isLogTlsStatesPerTick())
+            return;
 
         List<String> tlsIds = tlManager.getAllTrafficLights();
         log.debug("Tick {} (t={}s) | TLS: {}", t, simTime, tlsIds);
@@ -148,7 +148,8 @@ public class Main {
      */
     private static void logVehicles(VehicleManager vehicleManager, SimConfig config, long t) {
 
-        if (!config.isLogVehicleDetails() && !config.isLogVehicleCountPerTick()) return;
+        if (!config.isLogVehicleDetails() && !config.isLogVehicleCountPerTick())
+            return;
 
         List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
 
@@ -195,29 +196,32 @@ public class Main {
      * type are chosen. The actual creation and routing of the vehicle is
      * delegated to {@link RandomVehicles#spawnLiveVehicleWithRouting}.
      *
-     * @param controller simulation controller that provides access to managers
+     * @param controller  simulation controller that provides access to managers
      * @param edgeManager manager for SUMO edges
-     * @param config     simulation configuration (spawn rate and timing)
-     * @param t          current simulation tick counter
-     * @param simTime    current simulation time in seconds
+     * @param config      simulation configuration (spawn rate and timing)
+     * @param t           current simulation tick counter
+     * @param simTime     current simulation time in seconds
      */
     private static void handleLiveSpawning(SimulationController controller,
-                                           EdgeManager edgeManager,
-                                           SimConfig config,
-                                           long t,
-                                           double simTime) {
+            EdgeManager edgeManager,
+            SimConfig config,
+            long t,
+            double simTime) {
 
-        if (t % config.getLiveSpawnEveryTicks() != 0) return;
-        if (simTime < config.getLiveSpawnStartTime()) return;
-        if (simTime > config.getLiveSpawnEndTime()) return;
+        if (t % config.getLiveSpawnEveryTicks() != 0)
+            return;
+        if (simTime < config.getLiveSpawnStartTime())
+            return;
+        if (simTime > config.getLiveSpawnEndTime())
+            return;
 
-    // Warm up normal edges on simulation thread to avoid UI-thread TraCI calls
-    edgeManager.prefetchAllNormalEdgesOnce();
+        // Warm up normal edges on simulation thread to avoid UI-thread TraCI calls
+        edgeManager.prefetchAllNormalEdgesOnce();
 
         for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
             String fromEdge = edgeManager.getRandomNormalEdge();
-            String toEdge   = edgeManager.getRandomNormalEdge();
-            String typeId   = RandomVehicles.pickRandomType(config);
+            String toEdge = edgeManager.getRandomNormalEdge();
+            String typeId = RandomVehicles.pickRandomType(config);
 
             RandomVehicles.spawnLiveVehicleWithRouting(
                     controller,
@@ -225,8 +229,7 @@ public class Main {
                     toEdge,
                     i,
                     typeId,
-                    null
-            );
+                    null);
             if (config.isLogLiveSpawning()) {
                 log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
             }
@@ -280,8 +283,10 @@ public class Main {
             return envBinary;
         }
 
-        if (os.contains("win")) return config.getDefaultWindowsSumo();
-        if (os.contains("mac")) return config.getDefaultMacSumo();
+        if (os.contains("win"))
+            return config.getDefaultWindowsSumo();
+        if (os.contains("mac"))
+            return config.getDefaultMacSumo();
 
         return config.getDefaultLinuxSumo();
     }

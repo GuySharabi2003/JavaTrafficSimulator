@@ -8,16 +8,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import csv.CsvExport;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.application.Platform;
-import javafx.scene.control.Button;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -95,7 +95,8 @@ public class DashboardSidebar {
         taxisOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.TAXIS_ONLY));
         emergencyOnly.setOnAction(e -> statisticsManager.setVehicleTypeFilter(VehicleTypeFilter.EMERGENCY_ONLY));
 
-        VBox vehicleTypeBox = new VBox(4, vehicleTypeFilterLabel, allTypes, carsOnly, busesOnly, trucksOnly, taxisOnly, emergencyOnly);
+        VBox vehicleTypeBox = new VBox(4, vehicleTypeFilterLabel, allTypes, carsOnly, busesOnly, trucksOnly, taxisOnly,
+                emergencyOnly);
 
         Label colorFilterLabel = new Label("🎨 Filter by Color");
         colorFilterLabel.getStyleClass().add("standard-label");
@@ -168,7 +169,7 @@ public class DashboardSidebar {
 
         minSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
             int min = newVal.intValue();
-            int max = (int)maxSlider.getValue();
+            int max = (int) maxSlider.getValue();
             if (min > max) {
                 minSlider.setValue(max);
                 return;
@@ -177,7 +178,7 @@ public class DashboardSidebar {
             statisticsManager.setSpeedRangeFilter(min, max);
         });
         maxSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
-            int min = (int)minSlider.getValue();
+            int min = (int) minSlider.getValue();
             int max = newVal.intValue();
             if (max < min) {
                 maxSlider.setValue(min);
@@ -210,7 +211,8 @@ public class DashboardSidebar {
                     filterSettings.put("Vehicle Type", statisticsManager.getVehicleTypeFilter());
                     filterSettings.put("Color", statisticsManager.getColorFilter());
                     filterSettings.put("Speed Range",
-                        String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(), statisticsManager.getMaxSpeedFilter()));
+                            String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(),
+                                    statisticsManager.getMaxSpeedFilter()));
                     bundle.prependSection("Filter Settings", filterSettings);
 
                     List<String[]> rows = StatisticsExportFormatter.toCsvRows(bundle, "Dashboard Report");
@@ -234,7 +236,8 @@ public class DashboardSidebar {
                     filterSettings.put("Vehicle Type", statisticsManager.getVehicleTypeFilter());
                     filterSettings.put("Color", statisticsManager.getColorFilter());
                     filterSettings.put("Speed Range",
-                        String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(), statisticsManager.getMaxSpeedFilter()));
+                            String.format("%.0f - %.0f km/h", statisticsManager.getMinSpeedFilter(),
+                                    statisticsManager.getMaxSpeedFilter()));
                     bundle.prependSection("Filter Settings", filterSettings);
 
                     String markdown = StatisticsExportFormatter.toMarkdown(bundle, "Dashboard Report");
@@ -243,9 +246,10 @@ public class DashboardSidebar {
             }
         });
 
-    VBox exportBox = new VBox(10, exportPDFButton, exportCSVButton);
+        VBox exportBox = new VBox(10, exportPDFButton, exportCSVButton);
 
-        root.getChildren().addAll(closeBox, switchButton, exportTextLabel, vehicleTypeBox, colorBox, speedRangeBox, exportBox);
+        root.getChildren().addAll(closeBox, switchButton, exportTextLabel, vehicleTypeBox, colorBox, speedRangeBox,
+                exportBox);
     }
 
     public VBox getRoot() {
@@ -273,9 +277,9 @@ public class DashboardSidebar {
     }
 
     private void runExportAsync(String label,
-                                Button primaryButton,
-                                Button secondaryButton,
-                                ThrowingRunnable work) {
+            Button primaryButton,
+            Button secondaryButton,
+            ThrowingRunnable work) {
         String primaryText = primaryButton.getText();
         String secondaryText = secondaryButton.getText();
         Platform.runLater(() -> {

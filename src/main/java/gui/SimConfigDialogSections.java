@@ -20,68 +20,76 @@ public final class SimConfigDialogSections {
     }
 
     record TimeSection(TextField stepLengthField,
-                       TextField tickSleepField,
-                       TextField maxSimTimeField,
-                       TextField initialRandomVehiclesField,
-                       int nextRow) {}
+            TextField tickSleepField,
+            TextField maxSimTimeField,
+            TextField initialRandomVehiclesField,
+            int nextRow) {
+    }
 
     record LiveSpawnSection(TextField liveSpawnPerTickField,
-                            TextField liveSpawnStartField,
-                            TextField liveSpawnEndField,
-                            TextField liveSpawnEveryTicksField,
-                            TextField maxLiveVehiclesField,
-                            int nextRow) {}
+            TextField liveSpawnStartField,
+            TextField liveSpawnEndField,
+            TextField liveSpawnEveryTicksField,
+            TextField maxLiveVehiclesField,
+            int nextRow) {
+    }
 
     record VehicleTypeSection(Slider probCarSlider,
-                              Slider probBusSlider,
-                              Slider probTruckSlider,
-                              Slider probTaxiSlider,
-                              Slider probEmergencySlider,
-                              Label probCarValueLabel,
-                              Label probBusValueLabel,
-                              Label probTruckValueLabel,
-                              Label probTaxiValueLabel,
-                              Label probEmergencyValueLabel,
-                              int nextRow) {}
+            Slider probBusSlider,
+            Slider probTruckSlider,
+            Slider probTaxiSlider,
+            Slider probEmergencySlider,
+            Label probCarValueLabel,
+            Label probBusValueLabel,
+            Label probTruckValueLabel,
+            Label probTaxiValueLabel,
+            Label probEmergencyValueLabel,
+            int nextRow) {
+    }
 
     record TrafficLightSection(TextField userLockTicksField,
-                               ComboBox<String> tlStrategyCombo,
-                               TextField minGreenField,
-                               TextField maxGreenField,
-                               TextField randomTlProbField,
-                               TextField maxRedTicksField,
-                               TextField yellowMaxTicksField,
-                               TextField hysteresisField,
-                               TextField queueSpeedThresholdField,
-                               TextField maxQueueDistanceField,
-                               CheckBox emergencyPriorityEnabledCheck,
-                               TextField emergencyBoostFactorField,
-                               TextField minQueueForSwitchField,
-                               CheckBox logPhaseLaneMappingCheck,
-                               int nextRow) {}
+            ComboBox<String> tlStrategyCombo,
+            TextField minGreenField,
+            TextField maxGreenField,
+            TextField randomTlProbField,
+            TextField maxRedTicksField,
+            TextField yellowMaxTicksField,
+            TextField hysteresisField,
+            TextField queueSpeedThresholdField,
+            TextField maxQueueDistanceField,
+            CheckBox emergencyPriorityEnabledCheck,
+            TextField emergencyBoostFactorField,
+            TextField minQueueForSwitchField,
+            CheckBox logPhaseLaneMappingCheck,
+            int nextRow) {
+    }
 
     record LoggingSection(CheckBox logTrafficLightDecisionsCheck,
-                          CheckBox logTlsStatesPerTickCheck,
-                          CheckBox logVehicleCountPerTickCheck,
-                          CheckBox logVehicleDetailsCheck,
-                          CheckBox logLiveSpawningCheck,
-                          CheckBox logConfigChangesCheck,
-                          int nextRow) {}
+            CheckBox logTlsStatesPerTickCheck,
+            CheckBox logVehicleCountPerTickCheck,
+            CheckBox logVehicleDetailsCheck,
+            CheckBox logLiveSpawningCheck,
+            CheckBox logConfigChangesCheck,
+            int nextRow) {
+    }
 
     record PerformanceSection(CheckBox cacheVehicleStaticPropsCheck,
-                              TextField nextTlsInfoUpdatePeriodField,
-                              TextField vehicleColorUpdatePeriodField,
-                              int nextRow) {}
+            TextField nextTlsInfoUpdatePeriodField,
+            TextField vehicleColorUpdatePeriodField,
+            int nextRow) {
+    }
 
     record EmissionsSection(TextField emissionUpdatePeriodField,
-                            CheckBox aggregateEmissionsByVehiclesCheck,
-                            int nextRow) {}
+            CheckBox aggregateEmissionsByVehiclesCheck,
+            int nextRow) {
+    }
 
     record DashboardRefreshSection(TextField dashboardRefreshPeriodField,
-                                   TextField dashboardTopRefreshPeriodField,
-                                   TextField dashboardMidRefreshPeriodField,
-                                   TextField dashboardBottomRefreshPeriodField,
-                                   int nextRow) {}
+            TextField dashboardTopRefreshPeriodField,
+            TextField dashboardMidRefreshPeriodField,
+            TextField dashboardBottomRefreshPeriodField,
+            int nextRow) {
+    }
 
     static TimeSection buildTimeSection(GridPane grid, int row, SimConfig config) {
         grid.add(sectionLabel("Simulation / Time"), 0, row++, 2, 1);
@@ -211,9 +219,9 @@ public final class SimConfigDialogSections {
         TextField maxRedTicksField = new TextField(String.valueOf(config.getMaxRedTicks()));
         grid.add(maxRedTicksField, 1, row++);
 
-    grid.add(new Label("Yellow max (ticks):"), 0, row);
-    TextField yellowMaxTicksField = new TextField(String.valueOf(config.getYellowMaxTicks()));
-    grid.add(yellowMaxTicksField, 1, row++);
+        grid.add(new Label("Yellow max (ticks):"), 0, row);
+        TextField yellowMaxTicksField = new TextField(String.valueOf(config.getYellowMaxTicks()));
+        grid.add(yellowMaxTicksField, 1, row++);
 
         grid.add(new Label("Hysteresis:"), 0, row);
         TextField hysteresisField = new TextField(String.valueOf(config.getHysteresis()));
@@ -249,7 +257,7 @@ public final class SimConfigDialogSections {
                 maxGreenField,
                 randomTlProbField,
                 maxRedTicksField,
-        yellowMaxTicksField,
+                yellowMaxTicksField,
                 hysteresisField,
                 queueSpeedThresholdField,
                 maxQueueDistanceField,
@@ -339,15 +347,18 @@ public final class SimConfigDialogSections {
         grid.add(dashboardRefreshPeriodField, 1, row++);
 
         grid.add(new Label("Top panel refresh (ticks):"), 0, row);
-        TextField dashboardTopRefreshPeriodField = new TextField(String.valueOf(config.getDashboardTopRefreshPeriodTicks()));
+        TextField dashboardTopRefreshPeriodField = new TextField(
+                String.valueOf(config.getDashboardTopRefreshPeriodTicks()));
         grid.add(dashboardTopRefreshPeriodField, 1, row++);
 
         grid.add(new Label("Mid panel refresh (ticks):"), 0, row);
-        TextField dashboardMidRefreshPeriodField = new TextField(String.valueOf(config.getDashboardMidRefreshPeriodTicks()));
+        TextField dashboardMidRefreshPeriodField = new TextField(
+                String.valueOf(config.getDashboardMidRefreshPeriodTicks()));
         grid.add(dashboardMidRefreshPeriodField, 1, row++);
 
         grid.add(new Label("Bottom panel refresh (ticks):"), 0, row);
-        TextField dashboardBottomRefreshPeriodField = new TextField(String.valueOf(config.getDashboardBottomRefreshPeriodTicks()));
+        TextField dashboardBottomRefreshPeriodField = new TextField(
+                String.valueOf(config.getDashboardBottomRefreshPeriodTicks()));
         grid.add(dashboardBottomRefreshPeriodField, 1, row++);
 
         return new DashboardRefreshSection(dashboardRefreshPeriodField,
@@ -388,7 +399,7 @@ public final class SimConfigDialogSections {
     /**
      * Creates a row for a probability slider and its numeric label.
      *
-     * @param slider probability slider
+     * @param slider     probability slider
      * @param valueLabel label showing the numeric value
      * @return composed row
      */
