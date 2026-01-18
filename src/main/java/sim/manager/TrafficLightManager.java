@@ -44,6 +44,9 @@ public class TrafficLightManager {
     // For each TLS, until which tick user lock is active
     private final Map<String, Long> userLockUntilTick = new HashMap<>();
 
+    // Tracks how many consecutive ticks the current TLS phase is yellow
+    private final Map<String, Integer> yellowPhaseTicks = new HashMap<>();
+
     // Current global tick (set from SimulationController)
     private long currentTick = 0;
 
@@ -160,9 +163,33 @@ public class TrafficLightManager {
         TrafficLight.setPhase(tlsId, phaseIndex);
         currentPhaseIndex.put(tlsId, phaseIndex);
         lastObservedPhaseIndex.put(tlsId, phaseIndex);
+        yellowPhaseTicks.put(tlsId, 0);
         if (prevPhase == null || prevPhase != phaseIndex) {
             phaseStartTick.put(tlsId, currentTick);
         }
+    }
+
+    /**
+     * Updates and returns consecutive yellow ticks for the current TLS state.
+     *
+     * @param tlsId traffic light ID
+     * @return number of consecutive ticks where current phase contains yellow
+     */
+    public int updateYellowPhaseTicks(String tlsId) {
+        if (tlsId == null) return 0;
+        String state = getCurrentPhase(tlsId);
+        if (state == null) {
+            yellowPhaseTicks.put(tlsId, 0);
+            return 0;
+        }
+        boolean hasYellow = state.indexOf('y') >= 0 || state.indexOf('Y') >= 0;
+        if (!hasYellow) {
+            yellowPhaseTicks.put(tlsId, 0);
+            return 0;
+        }
+        int next = yellowPhaseTicks.getOrDefault(tlsId, 0) + 1;
+        yellowPhaseTicks.put(tlsId, next);
+        return next;
     }
 
     /**

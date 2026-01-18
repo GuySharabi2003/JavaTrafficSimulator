@@ -64,6 +64,7 @@ public class SimConfig {
     // Probability for random phase switch per tick between minGreen and maxGreen
     private double randomTlSwitchProbability = 0.05;
     private int maxRedTicks   = 200;
+    private int yellowMaxTicks = 3;
     private int hysteresis    = 2;
     private double queueSpeedThreshold = 1.0; // [m/s]
     private double maxQueueDistance    = 80.0;   // [m]
@@ -295,6 +296,14 @@ public class SimConfig {
 
     public void setMaxRedTicks(int maxRedTicks) {
         this.maxRedTicks = maxRedTicks;
+    }
+
+    public int getYellowMaxTicks() {
+        return yellowMaxTicks;
+    }
+
+    public void setYellowMaxTicks(int yellowMaxTicks) {
+        this.yellowMaxTicks = yellowMaxTicks;
     }
 
     public int getHysteresis() {

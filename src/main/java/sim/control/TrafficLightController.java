@@ -33,6 +33,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
     // Stores how long the current phase has been active per TLS
     private final Map<String, Integer> phaseDurationTicks = new HashMap<>();
     private final Map<String, Integer> currentPhaseIndex = new HashMap<>();
+    private final Map<String, Map<Integer, Integer>> phaseRedTicks = new HashMap<>();
 
     /**
      * Creates a new adaptive traffic light controller.
@@ -75,6 +76,9 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 if (trafficLightManager.isUserLocked(tlsId, currentTick)) {
                     int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                     phaseDurationTicks.put(tlsId, duration);
+                    int current = currentPhaseIndex.getOrDefault(tlsId, trafficLightManager.getCurrentPhaseIndex(tlsId));
+                    currentPhaseIndex.put(tlsId, current);
+                    updateRedTicks(tlsId, phaseCount, current);
                     continue;
                 }
 
@@ -83,6 +87,7 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 if (forced != null) {
                     currentPhaseIndex.put(tlsId, forced);
                     phaseDurationTicks.put(tlsId, 0);
+                    updateRedTicks(tlsId, phaseCount, forced);
                     // Do not switch again in this tick
                     continue;
                 }
@@ -91,6 +96,21 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 currentPhaseIndex.put(tlsId, current);
                 int duration = phaseDurationTicks.getOrDefault(tlsId, 0) + 1;
                 phaseDurationTicks.put(tlsId, duration);
+                updateRedTicks(tlsId, phaseCount, current);
+
+                int yellowTicks = trafficLightManager.updateYellowPhaseTicks(tlsId);
+                int yellowMaxTicks = Math.max(1, config.getYellowMaxTicks());
+                if (yellowTicks >= yellowMaxTicks && phaseCount > 1) {
+                    int next = (current + 1) % phaseCount;
+                    trafficLightManager.setPhase(tlsId, next);
+                    currentPhaseIndex.put(tlsId, next);
+                    phaseDurationTicks.put(tlsId, 0);
+                    updateRedTicks(tlsId, phaseCount, next);
+                    if (config.isLogTrafficLightDecisions()) {
+                        log.debug("TLS {} YELLOW switch from {} to {} after {} ticks", tlsId, current, next, yellowTicks);
+                    }
+                    continue;
+                }
 
                 // Compute queue length for each phase
                 Map<Integer, Integer> phaseQueues = new HashMap<>();
@@ -144,16 +164,18 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                     continue;
                 }
 
-                // 2. Max red protection: force switch to best phase after long red
-                if (duration >= config.getMaxRedTicks()) {
-                    int forcedPhase = bestPhase;
+                // 2. Max red protection: force switch to the most starved phase
+                int maxRed = Math.max(0, config.getMaxRedTicks());
+                int forcedPhase = getMostStarvedPhase(tlsId, phaseCount, maxRed);
+                if (forcedPhase >= 0 && forcedPhase != current) {
                     trafficLightManager.setPhase(tlsId, forcedPhase);
                     currentPhaseIndex.put(tlsId, forcedPhase);
                     phaseDurationTicks.put(tlsId, 0);
-            if (config.isLogTrafficLightDecisions()) {
-                log.debug("TLS {} MAX-RED switch from phase {} to {} | queues={}",
-                        tlsId, current, forcedPhase, phaseQueues);
-            }
+                    updateRedTicks(tlsId, phaseCount, forcedPhase);
+                    if (config.isLogTrafficLightDecisions()) {
+                        log.debug("TLS {} MAX-RED switch from phase {} to {} | queues={}",
+                                tlsId, current, forcedPhase, phaseQueues);
+                    }
                     continue;
                 }
 
@@ -182,9 +204,45 @@ public class TrafficLightController implements InterfaceTrafficLightController {
                 }
             }
         } catch (Exception e) {
-            System.err.println("TrafficLightController.update() failed: " + e.getMessage());
-            e.printStackTrace();
+            log.error("TrafficLightController.update() failed", e);
         }
+    }
+
+    private void updateRedTicks(String tlsId, int phaseCount, int currentPhase) {
+        Map<Integer, Integer> redTicks = phaseRedTicks.computeIfAbsent(tlsId, key -> new HashMap<>());
+        if (redTicks.size() != phaseCount) {
+            redTicks.clear();
+            for (int p = 0; p < phaseCount; p++) {
+                redTicks.put(p, 0);
+            }
+        }
+        for (int p = 0; p < phaseCount; p++) {
+            if (p == currentPhase) {
+                redTicks.put(p, 0);
+            } else {
+                redTicks.put(p, redTicks.getOrDefault(p, 0) + 1);
+            }
+        }
+    }
+
+    private int getMostStarvedPhase(String tlsId, int phaseCount, int maxRedTicks) {
+        if (maxRedTicks <= 0) {
+            return -1;
+        }
+        Map<Integer, Integer> redTicks = phaseRedTicks.get(tlsId);
+        if (redTicks == null || redTicks.size() != phaseCount) {
+            return -1;
+        }
+        int bestPhase = -1;
+        int bestTicks = maxRedTicks - 1;
+        for (int p = 0; p < phaseCount; p++) {
+            int ticks = redTicks.getOrDefault(p, 0);
+            if (ticks >= maxRedTicks && ticks > bestTicks) {
+                bestTicks = ticks;
+                bestPhase = p;
+            }
+        }
+        return bestPhase;
     }
 
     /**

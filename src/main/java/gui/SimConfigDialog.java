@@ -63,6 +63,7 @@ public class SimConfigDialog extends Stage {
     private TextField maxGreenField;
     private TextField randomTlProbField;
     private TextField maxRedTicksField;
+    private TextField yellowMaxTicksField;
     private TextField hysteresisField;
     private TextField queueSpeedThresholdField;
     private TextField maxQueueDistanceField;
@@ -157,6 +158,7 @@ public class SimConfigDialog extends Stage {
         maxGreenField = trafficLightSection.maxGreenField();
         randomTlProbField = trafficLightSection.randomTlProbField();
         maxRedTicksField = trafficLightSection.maxRedTicksField();
+    yellowMaxTicksField = trafficLightSection.yellowMaxTicksField();
         hysteresisField = trafficLightSection.hysteresisField();
         queueSpeedThresholdField = trafficLightSection.queueSpeedThresholdField();
         maxQueueDistanceField = trafficLightSection.maxQueueDistanceField();
@@ -346,6 +348,7 @@ public class SimConfigDialog extends Stage {
         int oldMaxGreen = config.getMaxGreenTicks();
         double oldRandomTlProb = config.getRandomTlSwitchProbability();
         int oldMaxRed = config.getMaxRedTicks();
+    int oldYellowMax = config.getYellowMaxTicks();
         int oldHysteresis = config.getHysteresis();
         double oldQueueSpeedThreshold = config.getQueueSpeedThreshold();
         double oldMaxQueueDistance = config.getMaxQueueDistance();
@@ -401,6 +404,7 @@ public class SimConfigDialog extends Stage {
         Integer maxGreen = parseIntField(maxGreenField, "Max green (ticks)", config.getMaxGreenTicks(), errors);
         Double randomTlProb = parseDoubleField(randomTlProbField, "Random switch p", config.getRandomTlSwitchProbability(), errors);
         Integer maxRed = parseIntField(maxRedTicksField, "Max red (ticks)", config.getMaxRedTicks(), errors);
+    Integer yellowMax = parseIntField(yellowMaxTicksField, "Yellow max (ticks)", config.getYellowMaxTicks(), errors);
         Integer hysteresis = parseIntField(hysteresisField, "Hysteresis", config.getHysteresis(), errors);
         Double queueSpeedThreshold = parseDoubleField(queueSpeedThresholdField, "Queue speed threshold (m/s)", config.getQueueSpeedThreshold(), errors);
         Double maxQueueDistance = parseDoubleField(maxQueueDistanceField, "Max queue distance (m)", config.getMaxQueueDistance(), errors);
@@ -443,6 +447,7 @@ public class SimConfigDialog extends Stage {
         config.setMaxGreenTicks(maxGreen);
         config.setRandomTlSwitchProbability(randomTlProb);
         config.setMaxRedTicks(maxRed);
+    config.setYellowMaxTicks(yellowMax);
         config.setHysteresis(hysteresis);
         config.setQueueSpeedThreshold(queueSpeedThreshold);
         config.setMaxQueueDistance(maxQueueDistance);
@@ -496,6 +501,7 @@ public class SimConfigDialog extends Stage {
             addChange(changes, "Max green (ticks)", oldMaxGreen, config.getMaxGreenTicks());
             addChange(changes, "Random switch p", oldRandomTlProb, config.getRandomTlSwitchProbability());
             addChange(changes, "Max red (ticks)", oldMaxRed, config.getMaxRedTicks());
+            addChange(changes, "Yellow max (ticks)", oldYellowMax, config.getYellowMaxTicks());
             addChange(changes, "Hysteresis", oldHysteresis, config.getHysteresis());
             addChange(changes, "Queue speed threshold", oldQueueSpeedThreshold, config.getQueueSpeedThreshold());
             addChange(changes, "Max queue distance", oldMaxQueueDistance, config.getMaxQueueDistance());

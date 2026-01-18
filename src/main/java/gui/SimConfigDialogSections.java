@@ -50,6 +50,7 @@ public final class SimConfigDialogSections {
                                TextField maxGreenField,
                                TextField randomTlProbField,
                                TextField maxRedTicksField,
+                               TextField yellowMaxTicksField,
                                TextField hysteresisField,
                                TextField queueSpeedThresholdField,
                                TextField maxQueueDistanceField,
@@ -210,6 +211,10 @@ public final class SimConfigDialogSections {
         TextField maxRedTicksField = new TextField(String.valueOf(config.getMaxRedTicks()));
         grid.add(maxRedTicksField, 1, row++);
 
+    grid.add(new Label("Yellow max (ticks):"), 0, row);
+    TextField yellowMaxTicksField = new TextField(String.valueOf(config.getYellowMaxTicks()));
+    grid.add(yellowMaxTicksField, 1, row++);
+
         grid.add(new Label("Hysteresis:"), 0, row);
         TextField hysteresisField = new TextField(String.valueOf(config.getHysteresis()));
         grid.add(hysteresisField, 1, row++);
@@ -244,6 +249,7 @@ public final class SimConfigDialogSections {
                 maxGreenField,
                 randomTlProbField,
                 maxRedTicksField,
+        yellowMaxTicksField,
                 hysteresisField,
                 queueSpeedThresholdField,
                 maxQueueDistanceField,
