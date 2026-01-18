@@ -257,6 +257,29 @@
         </executions>
       </plugin>
 
+      <!-- Generate Javadoc HTML during build -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.6.3</version>
+        <executions>
+          <execution>
+            <id>generate-javadoc</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>javadoc</goal>
+            </goals>
+            <configuration>
+              <source>17</source>
+              <failOnError>false</failOnError>
+              <additionalJOptions>
+                <additionalJOption>-Xdoclint:none</additionalJOption>
+              </additionalJOptions>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
       <!-- EIN exec-maven-plugin mit zwei Verwendungen:
            - exec:java (Hauptprogramm starten)
            - exec (python3 script beim package) -->
@@ -289,6 +312,21 @@
               <workingDirectory>${project.basedir}</workingDirectory>
               <arguments>
                 <argument>scripts/java_to_mermaid.py</argument>
+              </arguments>
+            </configuration>
+          </execution>
+          <execution>
+            <id>generate-javadoc-pdf</id>
+            <phase>package</phase>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <configuration>
+              <mainClass>pdf.JavadocToPdf</mainClass>
+              <classpathScope>runtime</classpathScope>
+              <arguments>
+                <argument>${project.build.directory}/site/apidocs</argument>
+                <argument>${project.basedir}/documentation/javadoc-full.pdf</argument>
               </arguments>
             </configuration>
           </execution>

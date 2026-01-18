@@ -132,12 +132,13 @@ classDiagram
         ~maxLabel$: Label
         ~maxSlider$: Slider
         ~rangeLabel$: Label
+        ~exportCSVButton$: Button
         ~exportPDFButton$: Button
         ~chooser$: FileChooser
-        ~exportCSVButton$: Button
         ~chooser$: FileChooser
-        ~filteredStats$: var
         ~exportBox$: VBox
+        ~primaryText$: String
+        ~secondaryText$: String
         +getRoot() VBox
     }
 
@@ -159,10 +160,9 @@ classDiagram
         ~csvItem$: MenuItem
         ~pdfItem$: MenuItem
         ~chooser$: FileChooser
-        ~cols$: int
-        ~header$: String[]
-        ~arr$: String[][]
+        ~outputPath$: String
         ~chooser$: FileChooser
+        ~outputPath$: Path
         ~sb$: StringBuilder
         ~fastestSb$: StringBuilder
         +getRoot() HBox
@@ -222,6 +222,18 @@ classDiagram
     }
 
     class MarkdownToPdfFop {
+        -log$: Logger
+        ~outputDir$: Path
+        ~document$: Node
+        ~foXml$: String
+        ~tempPdf$: Path
+        ~foIn$: InputStream
+        ~size$: long
+        ~header$: byte[]
+        ~headerStr$: String
+        ~tailLen$: int
+        ~tail$: byte[]
+        ~tailStr$: String
         ~level$: int
         ~size$: String
         ~spaceBefore$: String
@@ -571,6 +583,8 @@ classDiagram
         ~netPath$: String
         ~polyPaths$: List<String>
         ~resolvedNetPath$: String
+        ~controller$: var
+        ~tick$: long
         ~cfgPath$: String
         ~idx$: int
         ~baseDir$: String
@@ -722,6 +736,7 @@ classDiagram
         +clearSelectedEdge() void
         +getSelectedEdgeId() String
         +getStreetByEdgeID(edgeId: String) String
+        +handle(now: long) void
         +getCanvasContainer() StackPane
         +getCanvas() Canvas
         +showLoadingOverlay(message: String) void
@@ -750,9 +765,6 @@ classDiagram
         ~edgeId$: String
         ~vehicles$: var
         ~findStreetBox$: VBox
-        ~findVehicleField$: TextField
-        ~findVehicleBtn$: Button
-        ~findVehicleBox$: VBox
         ~addVehicleBtn$: Button
         ~amountField$: TextField
         ~addVehicleRow$: HBox
@@ -769,6 +781,11 @@ classDiagram
         ~selectedColor$: String
         ~vehicleParameters$: VBox
         ~selectedVehicleLabel$: Label
+        ~setSpeedField$: TextField
+        ~setSpeedButton$: Button
+        ~setColorCombo$: ComboBox<String>
+        ~setColorButton$: Button
+        ~vehicleNewColor$: String
         ~deleteVehicleButton$: Button
         ~rerouteVehicleButton$: Button
         ~vehicle$: SimVehicle
@@ -777,15 +794,15 @@ classDiagram
         ~input$: String
         ~toEdge$: String
         ~rerouteBox$: VBox
+        ~setSpeedBox$: HBox
+        ~setColorBox$: HBox
         ~vehicleSelectBox$: VBox
-        ~filterVehiclesLabel$: Label
-        ~filterLocationField$: TextField
-        ~filterLocationBtn$: Button
-        ~filterFields$: VBox
         ~logsLabel$: Label
         ~logInfo$: VBox
         ~logScroll$: ScrollPane
         ~filterTitledPane$: TitledPane
+        ~if(null: getSelectedVehicleID() ==) else
+        ~if() else
         ~if(null: getValue() ==) else
         +getRoot() VBox
     }
@@ -819,9 +836,48 @@ classDiagram
         ~sum$: return
         ~totalWaitingTime$: double
         ~vehicleCount$: int
+        ~safeTopN$: int
+        ~bundle$: StatsExportBundle
+        ~vehicles$: List<SimVehicle>
+        ~vehicleCount$: int
+        ~totalSpeed$: double
+        ~maxSpeed$: double
+        ~minSpeed$: double
+        ~stoppedVehicles$: int
+        ~totalDistance$: double
+        ~minSpeedFilterMs$: double
+        ~maxSpeedFilterMs$: double
+        ~vehiclesBetweenSpeed$: int
+        ~vehiclesBelowSpeed$: int
+        ~vehiclesExceedingSpeed$: int
+        ~averageSpeed$: double
+        ~averageDistance$: double
+        ~averageSpeedOverTime$: double
+        ~speedValuesKmh$: List<Double>
+        ~sortedBySpeed$: List<SimVehicle>
+        ~sortedByDistance$: List<SimVehicle>
+        ~totalCO2$: double
+        ~totalNoise$: double
+        ~averageVehiclesPerEdge$: double
+        ~averageCarsPerEdge$: double
+        ~averageVehiclesPerEdgeCached$: double
+        ~totalWaitingTime$: double
+        ~totalTravelTimeAllLanes$: double
+        ~laneIds$: StringVector
+        ~averageWaitingTime$: double
+        ~avgTravelTime$: double
+        ~maxTravelTime$: double
+        ~minTravelTime$: double
+        ~lastTravelTime$: double
+        ~totalCO2ByVehicles$: double
+        ~totalNoiseByVehicles$: double
+        ~totalCO2Aggregated$: double
+        ~totalNoiseAggregated$: double
+        ~bundle$: return
+        ~edgeId$: String
+        ~edgeName$: String
         ~filteredVehicles$: List<SimVehicle>
         ~count$: int
-        ~filteredVehicleIds$: List<String>
         ~speedSum$: double
         ~avgSpeed$: double
         ~maxSpeed$: double
@@ -877,10 +933,15 @@ classDiagram
         +getStatistic(statisticName: String) double
         ~switch() return
         +printAllStatistics() double
+        +buildExportBundle(topN: int) StatsExportBundle
     }
 
     class TrafficLightManager {
         -log$: Logger
+        ~result$: List<SimTrafficLight>
+        ~result$: return
+        ~result$: List<String>
+        ~result$: return
         ~tlsIds$: List<String>
         ~phaseCount$: int
         ~current$: int
