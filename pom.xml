@@ -35,7 +35,7 @@
     <dependency>
       <groupId>ch.qos.logback</groupId>
       <artifactId>logback-classic</artifactId>
-      <version>1.2.11</version>
+      <version>1.4.14</version>
     </dependency>
 
      <!-- Markdown Parser -->
@@ -139,6 +139,19 @@
 
 
   <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/SumoConfig</directory>
+        <targetPath>SumoConfig</targetPath>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/lib</directory>
+        <targetPath>lib</targetPath>
+      </resource>
+    </resources>
     <plugins>
       <!-- Compiler -->
       <plugin>

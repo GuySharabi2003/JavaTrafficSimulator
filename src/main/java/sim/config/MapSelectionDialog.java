@@ -1,15 +1,16 @@
 package sim.config;
 
-import javafx.application.Application;
-import javafx.scene.Scene;
-import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.Button;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 
 public class MapSelectionDialog extends Application {
     private static String selectedConfig = null;
@@ -26,7 +27,19 @@ public class MapSelectionDialog extends Application {
      */
     @Override
     public void start(Stage primaryStage) {
-        File configDir = new File("SumoConfig");
+        File configDir;
+        try {
+            configDir = SumoConfigLocator.ensureConfigDir();
+        } catch (Exception e) {
+            Label errorLabel = new Label("No .sumocfg-file found!");
+            VBox errorBox = new VBox(errorLabel);
+            Scene errorScene = new Scene(errorBox, 300, 100);
+            primaryStage.setScene(errorScene);
+            primaryStage.setTitle("Error");
+            primaryStage.show();
+            primaryStage.setOnCloseRequest(ev -> System.exit(1));
+            return;
+        }
         File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
         List<String> configNames = new ArrayList<>();
         if (configs != null) {
@@ -52,7 +65,7 @@ public class MapSelectionDialog extends Application {
         javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField(String.valueOf(initialVehicleCount));
         Button okButton = new Button("OK");
         okButton.setOnAction(e -> {
-            selectedConfig = "SumoConfig/" + choiceBox.getValue();
+            selectedConfig = new File(configDir, choiceBox.getValue()).getAbsolutePath();
             try {
                 initialVehicleCount = Integer.parseInt(vehicleField.getText().trim());
             } catch (Exception ex) {

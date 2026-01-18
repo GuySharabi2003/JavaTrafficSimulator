@@ -209,12 +209,18 @@ classDiagram
         ~baseDir$: String
         ~os$: String
         ~libPath$: String
+        ~resourceName$: String
+        ~os$: String
+        ~envBinary$: String
+        ~sumoHome$: String
         ~cmd$: StringVector
+        ~sumoExec$: String
         ~cfgPath$: String
-        ~idx$: int
         ~baseDir$: String
         ~routesGen$: String
         ~cmd$: return
+        ~os$: String
+        ~path$: return
         +main$(args: String[]) void
         +runSimulationLoop$(controller: SimulationController) void
         +loadNativeLib$() void
@@ -222,6 +228,7 @@ classDiagram
     }
 
     class MarkdownToPdfFop {
+        -log$: Logger
         ~level$: int
         ~size$: String
         ~spaceBefore$: String
@@ -308,7 +315,6 @@ classDiagram
         ~startIdx$: int
         ~startIdx$: int
         ~cfgPath$: String
-        ~idx$: int
         ~baseDir$: String
         ~dbf$: var
         ~db$: var
@@ -572,7 +578,6 @@ classDiagram
         ~polyPaths$: List<String>
         ~resolvedNetPath$: String
         ~cfgPath$: String
-        ~idx$: int
         ~baseDir$: String
         ~addValue$: String
         ~files$: String[]

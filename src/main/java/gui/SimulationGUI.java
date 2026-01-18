@@ -68,7 +68,20 @@ public class SimulationGUI extends Application {
             final String[] result = new String[1];
             final int[] initialVehicles = new int[1];
             Stage dialogStage = new Stage();
-            File configDir = new File("SumoConfig");
+            File configDir;
+            try {
+                configDir = sim.config.SumoConfigLocator.ensureConfigDir();
+            } catch (Exception e) {
+                Label errorLabel = new Label("No .sumocfg-file found!");
+                VBox errorBox = new VBox(errorLabel);
+                Scene errorScene = new Scene(errorBox, 300, 100);
+                dialogStage.setScene(errorScene);
+                dialogStage.setTitle("Error");
+                dialogStage.showAndWait();
+                Platform.exit();
+                System.exit(0);
+                return;
+            }
             File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
             List<String> configNames = new ArrayList<>();
             if (configs != null) {
@@ -95,7 +108,7 @@ public class SimulationGUI extends Application {
             javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
             javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
             okButton.setOnAction(e -> {
-                result[0] = "SumoConfig/" + choiceBox.getValue();
+                result[0] = new File(configDir, choiceBox.getValue()).getAbsolutePath();
                 try {
                     initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
                 } catch (Exception ex) {

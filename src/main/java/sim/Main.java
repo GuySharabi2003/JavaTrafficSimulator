@@ -258,8 +258,43 @@ public class Main {
             libPath = baseDir + "/lib/libtracijni.so";
         }
 
+        java.io.File libFile = new java.io.File(libPath);
+        if (!libFile.exists()) {
+            libPath = extractBundledNativeLib(os);
+            libFile = new java.io.File(libPath);
+        }
+
         log.debug("Loading native library from {}", libPath);
         System.load(libPath);
+    }
+
+    private static String extractBundledNativeLib(String os) {
+        String resourceName;
+        if (os.contains("win")) {
+            resourceName = "lib/libtracijni.dll";
+        } else if (os.contains("mac")) {
+            resourceName = "lib/libtracijni.jnilib";
+        } else {
+            resourceName = "lib/libtracijni.so";
+        }
+
+        try (java.io.InputStream in = Main.class.getClassLoader().getResourceAsStream(resourceName)) {
+            if (in == null) {
+                throw new java.io.IOException("Bundled native library not found: " + resourceName);
+            }
+            java.nio.file.Path targetDir = java.nio.file.Path.of(
+                System.getProperty("user.home"),
+                ".sumo-traci-demo",
+                "native"
+            );
+            java.nio.file.Files.createDirectories(targetDir);
+            java.nio.file.Path targetFile = targetDir.resolve(new java.io.File(resourceName).getName());
+            java.nio.file.Files.copy(in, targetFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return targetFile.toString();
+        } catch (Exception e) {
+            log.error("Failed to extract bundled native library", e);
+            throw new UnsatisfiedLinkError("Could not load bundled native library: " + e.getMessage());
+        }
     }
 
     /**
@@ -275,9 +310,24 @@ public class Main {
     public static String resolveSumoBinary(SimConfig config) {
         String os = System.getProperty("os.name").toLowerCase();
         String envBinary = System.getenv("SUMO_BINARY");
+        String sumoHome = System.getenv("SUMO_HOME");
 
         if (envBinary != null && !envBinary.isBlank()) {
+            if (config != null && !config.isUseGui() && envBinary.toLowerCase().contains("sumo-gui")) {
+                java.io.File envFile = new java.io.File(envBinary);
+                String dir = envFile.getParent();
+                String binName = os.contains("win") ? "sumo.exe" : "sumo";
+                return (dir != null) ? new java.io.File(dir, binName).getPath() : binName;
+            }
             return envBinary;
+        }
+
+        if (sumoHome != null && !sumoHome.isBlank()) {
+            String binName = (config != null && config.isUseGui()) ? "sumo-gui" : "sumo";
+            if (os.contains("win")) {
+                binName += ".exe";
+            }
+            return new java.io.File(new java.io.File(sumoHome, "bin"), binName).getPath();
         }
 
         if (os.contains("win")) return config.getDefaultWindowsSumo();
@@ -295,18 +345,20 @@ public class Main {
      */
     public static org.eclipse.sumo.libtraci.StringVector buildSumoCommand(SimConfig config, String sumoBinary) {
         StringVector cmd = new StringVector();
-        cmd.add("\"" + sumoBinary + "\"");
+        String sumoExec = normalizePathForCmd(sumoBinary);
+        cmd.add(quoteIfNeeded(sumoExec));
         cmd.add("-c");
-        cmd.add(config.getSumoConfigFile());
+        String cfgPath = normalizePathForCmd(config.getSumoConfigFile());
+        cmd.add(quoteIfNeeded(cfgPath));
 
         // Ensure the generated routes file for the selected sumocfg is loaded
         try {
-            String cfgPath = config.getSumoConfigFile();
-            int idx = (cfgPath != null) ? cfgPath.lastIndexOf('/') : -1;
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : "SumoConfig";
-            String routesGen = baseDir + "/routes.rou.gen.xml";
+            java.io.File cfgFile = (cfgPath != null) ? new java.io.File(cfgPath) : null;
+            String baseDir = (cfgFile != null && cfgFile.getParent() != null) ? cfgFile.getParent() : "SumoConfig";
+            String routesGen = new java.io.File(baseDir, "routes.rou.gen.xml").getPath();
+            routesGen = normalizePathForCmd(routesGen);
             cmd.add("--route-files");
-            cmd.add(routesGen);
+            cmd.add(quoteIfNeeded(routesGen));
             log.debug("Adding route file override: {}", routesGen);
         } catch (Exception e) {
             log.warn("Could not add route-files override: {}", e.getMessage());
@@ -319,6 +371,51 @@ public class Main {
         cmd.add(Double.toString(config.getStepLengthSeconds()));
         log.debug("Built SUMO command: {}", cmd);
         return cmd;
+    }
+
+    private static String quoteIfNeeded(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+            return trimmed;
+        }
+        if (trimmed.contains(" ") || trimmed.contains("\t")) {
+            return "\"" + trimmed + "\"";
+        }
+        return trimmed;
+    }
+
+    private static String normalizePathForCmd(String path) {
+        if (path == null) {
+            return null;
+        }
+        String os = System.getProperty("os.name").toLowerCase();
+        if (!os.contains("win")) {
+            return path;
+        }
+        if (!path.contains(" ")) {
+            return path;
+        }
+        try {
+            java.lang.Process process = new ProcessBuilder(
+                "cmd",
+                "/c",
+                "for %I in (\"" + path + "\") do @echo %~sI"
+            ).redirectErrorStream(true).start();
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(process.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                String line = reader.readLine();
+                if (line != null && !line.trim().isEmpty()) {
+                    return line.trim();
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Failed to resolve short path for {}", path, e);
+        }
+        log.warn("Windows path contains spaces and no short path is available: {}", path);
+        return path;
     }
 
     /**

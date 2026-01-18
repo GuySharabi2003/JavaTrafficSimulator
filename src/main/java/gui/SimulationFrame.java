@@ -187,7 +187,14 @@ public class SimulationFrame {
             try { viewModel.log("Map load failed; using fallback net file."); } catch (Exception e) {
                 log.debug("Failed to write log entry for map load failure", e);
             }
-            simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+            String fallbackNet = "SumoConfig/net.net.xml";
+            try {
+                java.io.File cfgDir = sim.config.SumoConfigLocator.ensureConfigDir();
+                fallbackNet = new java.io.File(cfgDir, "net.net.xml").getAbsolutePath();
+            } catch (Exception e) {
+                log.debug("Failed to resolve bundled net fallback", e);
+            }
+            simulationPanel.loadNetFile(fallbackNet);
             startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().setAll("🎲 Random");
@@ -199,7 +206,7 @@ public class SimulationFrame {
             rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
-            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception e) {
+            try { viewModel.log("Error resolving net from selected config; using fallback: " + fallbackNet); } catch (Exception e) {
                 log.debug("Failed to write log entry for net resolve failure", e);
             }
         });
@@ -238,8 +245,8 @@ public class SimulationFrame {
             if (config == null) return null;
             String cfgPath = config.getSumoConfigFile();
             if (cfgPath == null || cfgPath.isEmpty()) return null;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+            java.io.File cfgFile = new java.io.File(cfgPath);
+            String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
             javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
             javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
@@ -251,7 +258,7 @@ public class SimulationFrame {
             if (nets.getLength() == 0) return null;
             String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
             if (netName == null || netName.isEmpty()) return null;
-            return baseDir + "/" + netName;
+            return new java.io.File(baseDir, netName).getPath();
         } catch (Exception e) {
             return null;
         }
@@ -268,8 +275,8 @@ public class SimulationFrame {
             if (config == null) return null;
             String cfgPath = config.getSumoConfigFile();
             if (cfgPath == null || cfgPath.isEmpty()) return null;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+            java.io.File cfgFile = new java.io.File(cfgPath);
+            String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
             javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
             javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
@@ -289,7 +296,7 @@ public class SimulationFrame {
                 if (trimmed.isEmpty()) continue;
                 String lower = trimmed.toLowerCase();
                 if (lower.endsWith(".poly.xml") || lower.endsWith(".poly.xml.gz")) {
-                    polyPaths.add(baseDir + "/" + trimmed);
+                    polyPaths.add(new java.io.File(baseDir, trimmed).getPath());
                 }
             }
             return polyPaths;

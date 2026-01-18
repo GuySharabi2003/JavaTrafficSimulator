@@ -19,19 +19,19 @@ public class SimConfig {
      * CConstructor that takes the path to the .sumocfg file.
      */
     public SimConfig(String sumoConfigFile) {
-        this.sumoConfigFile = sumoConfigFile;
+        this.sumoConfigFile = SumoConfigLocator.resolveSumoConfigPath(sumoConfigFile);
     }
 
     /**
      * Standard constructor (uses default path).
      */
     public SimConfig() {
-        // Default bleibt erhalten
+        this.sumoConfigFile = SumoConfigLocator.resolveSumoConfigPath(this.sumoConfigFile);
     }
     private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
     private String defaultMacSumo     = "/opt/homebrew/bin/sumo";
     private String defaultLinuxSumo   = "sumo";
-    private boolean useGui = true; // sumo-gui vs. sumo
+    private boolean useGui = false; // sumo-gui vs. sumo
 
     // --- Optimization flags (backend performance) ---
     // Cache mostly static vehicle properties (length/width/color) per vehicle to avoid repeated TraCI calls
@@ -331,7 +331,7 @@ public class SimConfig {
     }
 
     public String getSumoConfigFile() { return sumoConfigFile; }
-    public void setSumoConfigFile(String sumoConfigFile) { this.sumoConfigFile = sumoConfigFile; }
+    public void setSumoConfigFile(String sumoConfigFile) { this.sumoConfigFile = SumoConfigLocator.resolveSumoConfigPath(sumoConfigFile); }
 
     public String getDefaultWindowsSumo() { return defaultWindowsSumo; }
     public void setDefaultWindowsSumo(String v) { this.defaultWindowsSumo = v; }

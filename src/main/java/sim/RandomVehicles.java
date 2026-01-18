@@ -75,7 +75,7 @@ public class RandomVehicles {
             // Basedirectory from the active .sumocfg
             String baseDir = getBaseDirFromConfig(cfg);
             log.info("[RV] Base dir for routes: {} (cfg={})", baseDir, cfg != null ? cfg.getSumoConfigFile() : "null");
-            String routesPath = baseDir + "/routes.rou.xml";
+            String routesPath = new java.io.File(baseDir, "routes.rou.xml").getPath();
             try (InputStream in = new BufferedInputStream(new FileInputStream(routesPath), XML_BUFFER_SIZE)) {
                 var doc = builder.parse(in);
 
@@ -131,7 +131,7 @@ public class RandomVehicles {
             var factory = DocumentBuilderFactory.newInstance();
             var builder = factory.newDocumentBuilder();
             String baseDir = getBaseDirFromConfig(cfg);
-            String typesPath = baseDir + "/vehicleTypes.add.xml";
+            String typesPath = new java.io.File(baseDir, "vehicleTypes.add.xml").getPath();
             try (InputStream in = new BufferedInputStream(new FileInputStream(typesPath), XML_BUFFER_SIZE)) {
                 var doc = builder.parse(in);
                 NodeList vTypes = doc.getElementsByTagName("vType");
@@ -237,7 +237,7 @@ public class RandomVehicles {
             String content;
             if (baseRoutesCompatible) {
                 // read base routes (with <route id="rX"...>) from routes.rou.xml and append vehicles
-                var basePath = java.nio.file.Paths.get(baseDir + "/routes.rou.xml");
+                var basePath = java.nio.file.Paths.get(baseDir, "routes.rou.xml");
                 String base = java.nio.file.Files.readString(basePath);
                 // If we have generated routes, merge them into the base before appending vehicles
                 String extraRoutes = (rRoutes != null && !rRoutes.isEmpty()) ? (rRoutes + "\n") : "";
@@ -276,8 +276,8 @@ public class RandomVehicles {
         if (sumoConfigPath == null || sumoConfigPath.isEmpty()) {
             return "SumoConfig";
         }
-        int idx = sumoConfigPath.lastIndexOf('/');
-        return (idx > 0) ? sumoConfigPath.substring(0, idx) : "SumoConfig";
+        java.io.File cfgFile = new java.io.File(sumoConfigPath);
+        return (cfgFile.getParent() != null) ? cfgFile.getParent() : "SumoConfig";
     }
 
     /**
@@ -677,8 +677,8 @@ public class RandomVehicles {
         if (cfgPath == null || cfgPath.isEmpty()) {
             throw new exceptdif.Exceptions.MissingSumoConfigFileException();
         }
-        int idx = cfgPath.lastIndexOf('/');
-        String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
+        java.io.File cfgFile = new java.io.File(cfgPath);
+        String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
         var dbf = DocumentBuilderFactory.newInstance();
         var db = dbf.newDocumentBuilder();
@@ -690,7 +690,7 @@ public class RandomVehicles {
         if (netFileNodes.getLength() == 0) throw new exceptdif.Exceptions.InvalidSumoConfigException("sumocfg has no <net-file>");
         String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
         if (netFileName == null || netFileName.isEmpty()) throw new exceptdif.Exceptions.InvalidSumoConfigException("<net-file> without value");
-        String netPath = baseDir + "/" + netFileName;
+        String netPath = new java.io.File(baseDir, netFileName).getPath();
 
         // Parse net.xml and build adjacency from explicit <connection from= to=> entries
         var netDoc = db.parse(new java.io.File(netPath));

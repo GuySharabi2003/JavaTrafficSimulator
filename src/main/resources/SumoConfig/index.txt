@@ -1,0 +1,11 @@
+# Bundled SUMO configuration files
+edges.edg.xml
+frankfurt-sumo.sumocfg
+Frankfurt.net.xml
+Frankfurt.poly.xml
+net.net.xml
+nodes.nod.xml
+routes.rou.gen.xml
+routes.rou.xml
+sumo.sumocfg
+vehicleTypes.add.xml
