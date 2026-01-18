@@ -545,13 +545,13 @@
 
 .dashboard_top_label {
     -fx-text-fill: -text-white;
-    -fx-font-size: 14px;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
 .dashboard_top_content {
     -fx-text-fill: #b0bac9;
-    -fx-font-size: 14px;
+    -fx-font-size: 12px;
 }
 
 
