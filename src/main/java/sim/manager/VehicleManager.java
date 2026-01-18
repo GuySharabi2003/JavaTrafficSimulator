@@ -776,10 +776,11 @@ public class VehicleManager {
         try {
             return TraCIDouble.cast(result).getValue();
         } catch (Exception e) {
+            log.debug("Failed to cast double result for varId {}", varId, e);
             try {
                 return Double.parseDouble(result.getString());
-            } catch (Exception ignore) {
-                log.debug("Failed to parse double result for varId {}", varId, e);
+            } catch (Exception e2) {
+                log.debug("Failed to parse double result for varId {}", varId, e2);
                 return fallback;
             }
         }
@@ -804,10 +805,11 @@ public class VehicleManager {
         try {
             return TraCIInt.cast(result).getValue();
         } catch (Exception e) {
+            log.debug("Failed to cast int result for varId {}", varId, e);
             try {
                 return Integer.parseInt(result.getString());
-            } catch (Exception ignore) {
-                log.debug("Failed to parse int result for varId {}", varId, e);
+            } catch (Exception e2) {
+                log.debug("Failed to parse int result for varId {}", varId, e2);
                 return fallback;
             }
         }

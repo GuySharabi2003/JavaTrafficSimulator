@@ -1,8 +1,5 @@
 package sim.config;
 
-import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamConstants;
-import javax.xml.stream.XMLStreamReader;
 import java.io.BufferedInputStream;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -12,10 +9,18 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Shared cache for parsed SUMO net.xml documents to avoid repeated parsing.
  */
 public final class NetXmlCache {
+    private static final Logger log = LoggerFactory.getLogger(NetXmlCache.class);
     private static final int XML_BUFFER_SIZE = 1024 * 1024;
     private static final Map<String, NetSummary> NET_SUMMARY_CACHE = new HashMap<>();
 
@@ -30,12 +35,14 @@ public final class NetXmlCache {
         try {
             return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
                 .getDeclaredConstructor().newInstance();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            log.debug("Woodstox not available, falling back to default XMLInputFactory", t);
             try {
                 System.setProperty("javax.xml.stream.XMLInputFactory",
                     "com.ctc.wstx.stax.WstxInputFactory");
                 return XMLInputFactory.newInstance();
             } catch (Throwable fallback) {
+                log.error("Failed to create XMLInputFactory", fallback);
                 throw new RuntimeException("No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
             }
         }
@@ -81,7 +88,9 @@ public final class NetXmlCache {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception ignored) {}
+                try { reader.close(); } catch (Exception e) {
+                    log.debug("Failed to close XMLStreamReader", e);
+                }
             }
         }
         return null;
@@ -262,7 +271,9 @@ public final class NetXmlCache {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception ignored) {}
+                try { reader.close(); } catch (Exception e) {
+                    log.debug("Failed to close XMLStreamReader", e);
+                }
             }
         }
 

@@ -1,9 +1,12 @@
 package gui;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -14,10 +17,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
-import java.io.File;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import sim.Main;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
@@ -156,7 +155,9 @@ public class SimulationGUI extends Application {
 
         try {
             currentScene.getStylesheets().add(getClass().getResource("/gui-design.css").toExternalForm());
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.debug("Failed to load gui-design.css", e);
+        }
 
         stage.setTitle("SUMO Traffic Simulation");
         stage.setScene(currentScene);
@@ -176,9 +177,13 @@ public class SimulationGUI extends Application {
                     controller.stop();
                 }
                 if (simulationThread != null && simulationThread.isAlive()) {
-                    try { simulationThread.join(500); } catch (InterruptedException ignored) {}
+                    try { simulationThread.join(500); } catch (InterruptedException e) {
+                        log.debug("Interrupted while waiting for simulation thread", e);
+                    }
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                log.warn("Error during shutdown", t);
+            }
             Platform.exit();
             System.exit(0);
         });
@@ -215,7 +220,9 @@ public class SimulationGUI extends Application {
                 // Initialize vehicle cache once to avoid GUI timers accessing an empty cache before the first step
                 try {
                     controller.getVehicleManager().updateCache(0L, config);
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    log.debug("Failed to initialize vehicle cache", e);
+                }
 
                 Platform.runLater(() -> {
                     maybeInitTrafficLightVisualization();
@@ -354,7 +361,8 @@ public class SimulationGUI extends Application {
         if (controller == null) return new ArrayList<>();
         try {
             return controller.getVehicleManager().getVehiclesCached();
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.debug("Failed to read cached vehicles", e);
             return new ArrayList<>();
         }
     }
@@ -411,7 +419,9 @@ public class SimulationGUI extends Application {
             if (simulationFrame != null) {
                 try {
                     simulationFrame.getSimulationPanel().redraw(null);
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    log.debug("Failed to redraw simulation panel", e);
+                }
             }
         };
 

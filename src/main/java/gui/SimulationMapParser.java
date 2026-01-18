@@ -158,7 +158,9 @@ public class SimulationMapParser {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception ignored) {}
+                try { reader.close(); } catch (Exception e) {
+                    log.debug("Failed to close XMLStreamReader for net.xml", e);
+                }
             }
         }
 
@@ -247,7 +249,9 @@ public class SimulationMapParser {
                             if (layerAttr != null && !layerAttr.isEmpty()) {
                                 layer = Double.parseDouble(layerAttr);
                             }
-                        } catch (Exception ignored) {}
+                        } catch (Exception e) {
+                            log.debug("Failed to parse polygon layer attribute", e);
+                        }
 
                         Rectangle2D bounds = new Rectangle2D(parsed.minX, parsed.minY,
                                 Math.max(0, parsed.maxX - parsed.minX), Math.max(0, parsed.maxY - parsed.minY));
@@ -257,7 +261,9 @@ public class SimulationMapParser {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception ignored) {}
+                try { reader.close(); } catch (Exception e) {
+                    log.debug("Failed to close XMLStreamReader for polygon file", e);
+                }
             }
         }
 
@@ -288,12 +294,14 @@ public class SimulationMapParser {
         try {
             return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
                 .getDeclaredConstructor().newInstance();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            log.debug("Woodstox not available, falling back to default XMLInputFactory", t);
             try {
                 System.setProperty("javax.xml.stream.XMLInputFactory",
                     "com.ctc.wstx.stax.WstxInputFactory");
                 return XMLInputFactory.newInstance();
             } catch (Throwable fallback) {
+                log.error("Failed to create XMLInputFactory", fallback);
                 throw new RuntimeException("No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
             }
         }
@@ -408,11 +416,15 @@ public class SimulationMapParser {
                 int g = Integer.parseInt(parts[1].trim());
                 int b = Integer.parseInt(parts[2].trim());
                 return Color.rgb(r, g, b);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.debug("Failed to parse polygon RGB color: {}", colorAttr, e);
+            }
         }
         try {
             return Color.web(c);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.debug("Failed to parse polygon color: {}", colorAttr, e);
+        }
         return Color.web("#d7d7d7");
     }
 

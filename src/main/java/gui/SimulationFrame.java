@@ -3,6 +3,9 @@ package gui;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javafx.animation.AnimationTimer;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -21,6 +24,8 @@ import sim.core.SimulationController;
  * It arranges the canvas, sidebar, and bottom control bar inside a GridPane.
  */
 public class SimulationFrame {
+
+    private static final Logger log = LoggerFactory.getLogger(SimulationFrame.class);
 
     private final SimulationPanel simulationPanel;
     private final ControlPanel controlPanel;
@@ -142,12 +147,16 @@ public class SimulationFrame {
                     ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
                     : "SumoConfig";
             netPath = baseDir + "/net.net.xml";
-            try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception ignored) {}
+            try { viewModel.log("Net-file not found in selected config; falling back to: " + netPath); } catch (Exception e) {
+                log.debug("Failed to write log entry for net fallback", e);
+            }
         }
         List<String> polyPaths = resolvePolyPathsFromConfig(simCfg);
 
         final String resolvedNetPath = netPath;
-        try { viewModel.log("Loading map data …"); } catch (Exception ignored) {}
+        try { viewModel.log("Loading map data …"); } catch (Exception e) {
+            log.debug("Failed to write log entry for map load start", e);
+        }
         simulationPanel.showLoadingOverlay("Loading map …");
         simulationPanel.loadNetAndPolysAsync(resolvedNetPath, polyPaths, simCfg, () -> {
             startEdgeCombo.getItems().setAll("🎲 Random");
@@ -161,15 +170,23 @@ public class SimulationFrame {
             rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
-            try { viewModel.log("Map loaded successfully."); } catch (Exception ignored) {}
-            try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception ignored) {}
+            try { viewModel.log("Map loaded successfully."); } catch (Exception e) {
+                log.debug("Failed to write log entry for map load success", e);
+            }
+            try { viewModel.log("Loaded net file: " + resolvedNetPath); } catch (Exception e) {
+                log.debug("Failed to write log entry for net file", e);
+            }
             if (polyPaths != null) {
                 for (String polyPath : polyPaths) {
-                    try { viewModel.log("Loaded poly file: " + polyPath); } catch (Exception ignored) {}
+                    try { viewModel.log("Loaded poly file: " + polyPath); } catch (Exception e) {
+                        log.debug("Failed to write log entry for poly file {}", polyPath, e);
+                    }
                 }
             }
         }, ex -> {
-            try { viewModel.log("Map load failed; using fallback net file."); } catch (Exception ignored) {}
+            try { viewModel.log("Map load failed; using fallback net file."); } catch (Exception e) {
+                log.debug("Failed to write log entry for map load failure", e);
+            }
             simulationPanel.loadNetFile("SumoConfig/net.net.xml");
             startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
@@ -182,7 +199,9 @@ public class SimulationFrame {
             rerouteToEdgeCombo.setDisable(false);
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
-            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception ignored2) {}
+            try { viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml"); } catch (Exception e) {
+                log.debug("Failed to write log entry for net resolve failure", e);
+            }
         });
 
         // Animation timer: update only on simulation tick change for performance

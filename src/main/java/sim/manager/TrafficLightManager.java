@@ -283,8 +283,8 @@ public class TrafficLightManager {
             int current = TrafficLight.getPhase(tlsId);
             currentPhaseIndex.put(tlsId, current);
             return current;
-        } catch (Exception ignored) {
-            log.debug("Failed to read current phase for TLS {}. Using cached value.", tlsId);
+        } catch (Exception e) {
+            log.debug("Failed to read current phase for TLS {}. Using cached value.", tlsId, e);
             return currentPhaseIndex.getOrDefault(tlsId, 0);
         }
     }

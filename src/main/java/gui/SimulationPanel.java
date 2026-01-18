@@ -477,16 +477,28 @@ public class SimulationPanel {
             @Override
             protected SimulationMapParser.ParsedMapData call() throws Exception {
                 updateMessage("Parsing net.xml …");
-                try { viewModel.log("Starting net.xml parsing …"); } catch (Exception ignored) {}
+                try { viewModel.log("Starting net.xml parsing …"); } catch (Exception e) {
+                    log.debug("Failed to write log entry for net.xml start", e);
+                }
                 updateMessage("Parsing polygons …");
-                try { viewModel.log("Starting polygon parsing …"); } catch (Exception ignored) {}
+                try { viewModel.log("Starting polygon parsing …"); } catch (Exception e) {
+                    log.debug("Failed to write log entry for polygon start", e);
+                }
                 updateMessage("Parsing routes …");
-                try { viewModel.log("Starting routes parsing …"); } catch (Exception ignored) {}
+                try { viewModel.log("Starting routes parsing …"); } catch (Exception e) {
+                    log.debug("Failed to write log entry for routes start", e);
+                }
 
                 SimulationMapParser.ParsedMapData data = mapParser.parseNetAndPolys(netFilePath, polyPaths, config);
-                try { viewModel.log("Net.xml parsing finished."); } catch (Exception ignored) {}
-                try { viewModel.log("Polygon parsing finished."); } catch (Exception ignored) {}
-                try { viewModel.log("Routes parsing finished."); } catch (Exception ignored) {}
+                try { viewModel.log("Net.xml parsing finished."); } catch (Exception e) {
+                    log.debug("Failed to write log entry for net.xml finish", e);
+                }
+                try { viewModel.log("Polygon parsing finished."); } catch (Exception e) {
+                    log.debug("Failed to write log entry for polygon finish", e);
+                }
+                try { viewModel.log("Routes parsing finished."); } catch (Exception e) {
+                    log.debug("Failed to write log entry for routes finish", e);
+                }
                 return data;
             }
         };
@@ -744,7 +756,7 @@ public class SimulationPanel {
                 snapshot = controller.getLatestStatsSnapshot();
             }
         } catch (Exception e) {
-            // Ignore if controller is not available
+            log.debug("Failed to obtain stats snapshot", e);
         }
         
         String hudText = "🚗 " + vehicleCount + " Vehicles on Map";
@@ -768,7 +780,9 @@ public class SimulationPanel {
             if (controller != null) {
                 tlManager = controller.getTrafficLightManager();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            log.debug("Failed to access traffic light manager", e);
+        }
 
         // Collect signal drawing info (will be drawn after vehicles for proper Z-order)
         java.util.List<SignalDrawInfo> signalDrawInfos = new java.util.ArrayList<>();
@@ -812,7 +826,9 @@ public class SimulationPanel {
                                 tlsLabelCounts.put(tlsId, count + 1);
                             }
                         }
-                    } catch (Exception ignored) {}
+                    } catch (Exception e) {
+                        log.debug("Failed to resolve TLS label position for lane {}", laneShape.laneId, e);
+                    }
                 }
             }
         }
