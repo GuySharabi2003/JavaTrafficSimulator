@@ -179,10 +179,10 @@ public class VehicleFilter {
             return true;
         }
 
-    String typeId = vehicle.getTypeID();
-    if (typeId == null || typeId.isBlank()) {
-        return false;
-    }
+        String typeId = vehicle.getTypeID();
+        if (typeId == null || typeId.isBlank()) {
+            return false;
+        }
         String typeLower = typeId.toLowerCase();
 
         return switch (vehicleTypeFilter) {

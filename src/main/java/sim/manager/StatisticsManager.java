@@ -340,8 +340,9 @@ public class StatisticsManager {
         List<SimVehicle> currentVehicles = vehicleManager.getVehiclesCached();
         // Speed up membership checks by using a set of current vehicle IDs
         java.util.Set<String> currentIds = new java.util.HashSet<>(Math.max(16, currentVehicles.size() * 2));
-        for (SimVehicle v : currentVehicles) currentIds.add(v.getId());
-        
+        for (SimVehicle v : currentVehicles)
+            currentIds.add(v.getId());
+
         // Track new vehicles by recording their start time
         for (SimVehicle vehicle : currentVehicles) {
             String vid = vehicle.getId();
@@ -350,7 +351,6 @@ public class StatisticsManager {
             }
         }
 
-        
         // Check for vehicles no longer in simulation and remove in one pass
         java.util.Iterator<Map.Entry<String, Double>> it = vehicleDepartureTimes.entrySet().iterator();
         while (it.hasNext()) {
@@ -1210,8 +1210,8 @@ public class StatisticsManager {
         int safeTopN = Math.max(1, topN);
         StatsExportBundle bundle = new StatsExportBundle();
 
-    List<SimVehicle> vehicles = getFilteredVehicles();
-    int vehicleCount = vehicles.size();
+        List<SimVehicle> vehicles = getFilteredVehicles();
+        int vehicleCount = vehicles.size();
 
         double totalSpeed = 0.0;
         double maxSpeed = 0.0;
@@ -1267,8 +1267,8 @@ public class StatisticsManager {
         double averageSpeedOverTime = filtersActive
                 ? averageSpeed
                 : (averageSpeedHistory.isEmpty()
-                    ? 0.0
-                    : getAverageSpeedOverTime(Math.min(10, averageSpeedHistory.size())));
+                        ? 0.0
+                        : getAverageSpeedOverTime(Math.min(10, averageSpeedHistory.size())));
 
         if (vehicleCount == 0) {
             minSpeed = 0.0;
@@ -1296,9 +1296,9 @@ public class StatisticsManager {
         }
 
         // Edge-based stats derived from filtered vehicles
-    Map<String, Integer> vehicleCountsPerEdge = new HashMap<>();
-    Map<String, Double> edgeSpeedSum = new HashMap<>();
-    Map<String, Integer> edgeSpeedCount = new HashMap<>();
+        Map<String, Integer> vehicleCountsPerEdge = new HashMap<>();
+        Map<String, Double> edgeSpeedSum = new HashMap<>();
+        Map<String, Integer> edgeSpeedCount = new HashMap<>();
         Map<String, Double> travelTimePerEdge = new HashMap<>();
         Map<String, Double> co2EmissionPerEdge = new HashMap<>();
         Map<String, Double> noiseEmissionPerEdge = new HashMap<>();
@@ -1318,16 +1318,16 @@ public class StatisticsManager {
             congestionHotspots.put(displayName, congestionHotspots.getOrDefault(displayName, 0) + 1);
         }
 
-    Map<String, Integer> averageSpeedByEdge = new HashMap<>();
-    for (Map.Entry<String, Integer> entry : edgeSpeedCount.entrySet()) {
-        String edgeId = entry.getKey();
-        int count = entry.getValue();
-        if (count == 0) {
-        continue;
+        Map<String, Integer> averageSpeedByEdge = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : edgeSpeedCount.entrySet()) {
+            String edgeId = entry.getKey();
+            int count = entry.getValue();
+            if (count == 0) {
+                continue;
+            }
+            double avgSpeed = edgeSpeedSum.getOrDefault(edgeId, 0.0) / count;
+            averageSpeedByEdge.put(edgeId, (int) avgSpeed);
         }
-        double avgSpeed = edgeSpeedSum.getOrDefault(edgeId, 0.0) / count;
-        averageSpeedByEdge.put(edgeId, (int) avgSpeed);
-    }
 
         for (String edgeId : vehicleCountsPerEdge.keySet()) {
             try {
@@ -1409,10 +1409,10 @@ public class StatisticsManager {
         double minTravelTime = getMinTravelTime();
         double lastTravelTime = getLastCompletedRouteTravelTime();
 
-    double totalCO2ByVehicles = totalCO2;
-    double totalNoiseByVehicles = totalNoise;
-    double totalCO2Aggregated = filtersActive ? totalCO2 : getTotalCO2Aggregated(config, vehicleManager);
-    double totalNoiseAggregated = filtersActive ? totalNoise : getTotalNoiseAggregated(config, vehicleManager);
+        double totalCO2ByVehicles = totalCO2;
+        double totalNoiseByVehicles = totalNoise;
+        double totalCO2Aggregated = filtersActive ? totalCO2 : getTotalCO2Aggregated(config, vehicleManager);
+        double totalNoiseAggregated = filtersActive ? totalNoise : getTotalNoiseAggregated(config, vehicleManager);
 
         Map<String, Object> coreStats = new LinkedHashMap<>();
         coreStats.put("simTime_s", getCurrentTime());

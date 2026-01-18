@@ -14,7 +14,7 @@ public class SimConfig {
     private int initialRandomVehicles = 100;
 
     // --- 2. SUMO / Paths & startup ---
-        private String sumoConfigFile = sim.util.ResourceExtractor.getBaseDir()
+    private String sumoConfigFile = sim.util.ResourceExtractor.getBaseDir()
             .resolve("SumoConfig")
             .resolve("sumo.sumocfg")
             .toString();
