@@ -1,8 +1,5 @@
 package sim.config;
 
-import javax.xml.stream.XMLInputFactory;
-import javax.xml.stream.XMLStreamConstants;
-import javax.xml.stream.XMLStreamReader;
 import java.io.BufferedInputStream;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -12,14 +9,23 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Shared cache for parsed SUMO net.xml documents to avoid repeated parsing.
  */
 public final class NetXmlCache {
+    private static final Logger log = LoggerFactory.getLogger(NetXmlCache.class);
     private static final int XML_BUFFER_SIZE = 1024 * 1024;
     private static final Map<String, NetSummary> NET_SUMMARY_CACHE = new HashMap<>();
 
-    private NetXmlCache() {}
+    private NetXmlCache() {
+    }
 
     /**
      * Creates an XMLInputFactory, preferring Woodstox when available.
@@ -29,14 +35,17 @@ public final class NetXmlCache {
     private static XMLInputFactory newXmlInputFactory() {
         try {
             return (XMLInputFactory) Class.forName("com.ctc.wstx.stax.WstxInputFactory")
-                .getDeclaredConstructor().newInstance();
-        } catch (Throwable ignored) {
+                    .getDeclaredConstructor().newInstance();
+        } catch (Throwable t) {
+            log.debug("Woodstox not available, falling back to default XMLInputFactory", t);
             try {
                 System.setProperty("javax.xml.stream.XMLInputFactory",
-                    "com.ctc.wstx.stax.WstxInputFactory");
+                        "com.ctc.wstx.stax.WstxInputFactory");
                 return XMLInputFactory.newInstance();
             } catch (Throwable fallback) {
-                throw new RuntimeException("No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
+                log.error("Failed to create XMLInputFactory", fallback);
+                throw new RuntimeException(
+                        "No StAX XMLInputFactory available. Ensure woodstox-core is on the classpath.", fallback);
             }
         }
     }
@@ -61,13 +70,15 @@ public final class NetXmlCache {
      * @throws Exception if parsing fails
      */
     public static String resolveNetPathFromConfig(SimConfig cfg) throws Exception {
-        if (cfg == null) return null;
+        if (cfg == null)
+            return null;
         String cfgPath = cfg.getSumoConfigFile();
-        if (cfgPath == null || cfgPath.isEmpty()) return null;
-        int idx = cfgPath.lastIndexOf('/');
-        String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+        if (cfgPath == null || cfgPath.isEmpty())
+            return null;
+        java.io.File cfgFile = new java.io.File(cfgPath);
+        String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
-    XMLInputFactory factory = newXmlInputFactory();
+        XMLInputFactory factory = newXmlInputFactory();
         try (InputStream in = new BufferedInputStream(new FileInputStream(cfgPath), XML_BUFFER_SIZE)) {
             XMLStreamReader reader = factory.createXMLStreamReader(in);
             try {
@@ -76,12 +87,16 @@ public final class NetXmlCache {
                     if (event == XMLStreamConstants.START_ELEMENT && "net-file".equals(reader.getLocalName())) {
                         String netFileName = reader.getAttributeValue(null, "value");
                         if (netFileName != null && !netFileName.isEmpty()) {
-                            return baseDir + "/" + netFileName;
+                            return baseDir + java.io.File.separator + netFileName;
                         }
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception ignored) {}
+                try {
+                    reader.close();
+                } catch (Exception e) {
+                    log.debug("Failed to close XMLStreamReader", e);
+                }
             }
         }
         return null;
@@ -114,12 +129,13 @@ public final class NetXmlCache {
     /**
      * Returns edge-to-allowed-classes mapping for a given net.xml.
      *
-     * @param netPath net.xml path
+     * @param netPath          net.xml path
      * @param permittedClasses set of allowed classes to consider
      * @return map of edge ID to permitted classes
      * @throws Exception if parsing fails
      */
-    public static synchronized Map<String, Set<String>> getEdgePermissions(String netPath, Set<String> permittedClasses) throws Exception {
+    public static synchronized Map<String, Set<String>> getEdgePermissions(String netPath, Set<String> permittedClasses)
+            throws Exception {
         NetSummary summary = getOrParseSummary(netPath, permittedClasses);
         return summary != null ? summary.edgePermissions : Collections.emptyMap();
     }
@@ -151,12 +167,13 @@ public final class NetXmlCache {
     /**
      * Convenience helper to load edge permissions for a given configuration.
      *
-     * @param cfg simulation configuration
+     * @param cfg              simulation configuration
      * @param permittedClasses set of allowed classes to consider
      * @return map of edge ID to permitted classes
      * @throws Exception if parsing fails
      */
-    public static Map<String, Set<String>> getEdgePermissionsForConfig(SimConfig cfg, Set<String> permittedClasses) throws Exception {
+    public static Map<String, Set<String>> getEdgePermissionsForConfig(SimConfig cfg, Set<String> permittedClasses)
+            throws Exception {
         String netPath = resolveNetPathFromConfig(cfg);
         return netPath != null ? getEdgePermissions(netPath, permittedClasses) : Collections.emptyMap();
     }
@@ -164,15 +181,17 @@ public final class NetXmlCache {
     /**
      * Returns a cached net summary or parses it if missing.
      *
-     * @param netPath net.xml path
+     * @param netPath          net.xml path
      * @param permittedClasses set of allowed classes to consider
      * @return cached or parsed summary
      * @throws Exception if parsing fails
      */
     private static NetSummary getOrParseSummary(String netPath, Set<String> permittedClasses) throws Exception {
-        if (netPath == null || netPath.isEmpty()) return null;
+        if (netPath == null || netPath.isEmpty())
+            return null;
         NetSummary cached = NET_SUMMARY_CACHE.get(netPath);
-        if (cached != null) return cached;
+        if (cached != null)
+            return cached;
         NetSummary parsed = parseNetSummary(netPath, permittedClasses);
         if (parsed != null) {
             NET_SUMMARY_CACHE.put(netPath, parsed);
@@ -183,7 +202,7 @@ public final class NetXmlCache {
     /**
      * Parses net.xml into a summary of edge names, IDs, and permissions.
      *
-     * @param netPath net.xml path
+     * @param netPath          net.xml path
      * @param permittedClasses set of allowed classes to consider
      * @return parsed summary
      * @throws Exception if parsing fails
@@ -193,7 +212,7 @@ public final class NetXmlCache {
         Set<String> edgeIds = new HashSet<>();
         Map<String, Set<String>> edgePermissions = new HashMap<>();
 
-    XMLInputFactory factory = newXmlInputFactory();
+        XMLInputFactory factory = newXmlInputFactory();
         try (InputStream in = new BufferedInputStream(new FileInputStream(netPath), XML_BUFFER_SIZE)) {
             XMLStreamReader reader = factory.createXMLStreamReader(in);
             String currentEdgeId = null;
@@ -212,7 +231,8 @@ public final class NetXmlCache {
                             currentHasExplicit = false;
                             if (currentEdgeId != null && !currentEdgeId.isEmpty()) {
                                 edgeIds.add(currentEdgeId);
-                                if (!currentEdgeId.startsWith(":") && (currentFunc == null || !"internal".equals(currentFunc))) {
+                                if (!currentEdgeId.startsWith(":")
+                                        && (currentFunc == null || !"internal".equals(currentFunc))) {
                                     String edgeName = reader.getAttributeValue(null, "name");
                                     if (edgeName != null && !edgeName.isEmpty()) {
                                         edgeNames.put(currentEdgeId, edgeName);
@@ -220,7 +240,8 @@ public final class NetXmlCache {
                                 }
                             }
                         } else if ("lane".equals(name) && currentEdgeId != null) {
-                            if (currentEdgeId.startsWith(":") || (currentFunc != null && "internal".equals(currentFunc))) {
+                            if (currentEdgeId.startsWith(":")
+                                    || (currentFunc != null && "internal".equals(currentFunc))) {
                                 continue;
                             }
                             String allow = reader.getAttributeValue(null, "allow");
@@ -262,7 +283,11 @@ public final class NetXmlCache {
                     }
                 }
             } finally {
-                try { reader.close(); } catch (Exception ignored) {}
+                try {
+                    reader.close();
+                } catch (Exception e) {
+                    log.debug("Failed to close XMLStreamReader", e);
+                }
             }
         }
 

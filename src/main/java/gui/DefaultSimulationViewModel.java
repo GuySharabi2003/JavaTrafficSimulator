@@ -14,7 +14,7 @@ import sim.model.SimVehicle;
 /**
  * Default implementation of the SimulationViewModel interface.
  * This class connects the GUI to the core simulation by using the
- * SimulationController and the VehicleManager. 
+ * SimulationController and the VehicleManager.
  */
 public class DefaultSimulationViewModel implements SimulationViewModel {
 
@@ -31,7 +31,7 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     /**
      * Creates a new DefaultSimulationViewModel.
-     * It stores the given controller and uses it to access the VehicleManager. 
+     * It stores the given controller and uses it to access the VehicleManager.
      *
      * @param controller Simulation controller that manages the simulation flow.
      */
@@ -64,7 +64,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     /**
      * Starts the continuous simulation loop if it is not already running.
-     * It also makes sure the controller is not paused and updates the status in the GUI. 
+     * It also makes sure the controller is not paused and updates the status in the
+     * GUI.
      */
     @Override
     public void startSimulationLoop() {
@@ -85,7 +86,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     /**
      * Performs a single simulation step.
-     * The controller is unpaused for one step and then paused again, and the GUI gets an updated vehicle snapshot.
+     * The controller is unpaused for one step and then paused again, and the GUI
+     * gets an updated vehicle snapshot.
      */
     @Override
     public void stepSimulation() {
@@ -107,7 +109,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     /**
      * Completely stops the simulation.
-     * It resets the running flag, unpauses the controller and calls stop on the controller. 
+     * It resets the running flag, unpauses the controller and calls stop on the
+     * controller.
      */
     @Override
     public void stopSimulation() {
@@ -123,7 +126,8 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
 
     /**
      * Toggles the paused state of the simulation.
-     * If the simulation is paused, it will resume; otherwise it will pause and update the status accordingly.
+     * If the simulation is paused, it will resume; otherwise it will pause and
+     * update the status accordingly.
      */
     @Override
     public void pauseSimulation() {
@@ -206,8 +210,10 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
     }
 
     /**
-     * Changes the simulation tick speed by increasing or decreasing the delay in milliseconds.
-     * It uses the current SimConfig and writes a log message if the value is invalid or applied. 
+     * Changes the simulation tick speed by increasing or decreasing the delay in
+     * milliseconds.
+     * It uses the current SimConfig and writes a log message if the value is
+     * invalid or applied.
      *
      * @param increase true to increase the tick delay, false to decrease it.
      * @param ms       Number of milliseconds to add or subtract.
@@ -317,6 +323,5 @@ public class DefaultSimulationViewModel implements SimulationViewModel {
             listener.run();
         }
     }
-
 
 }

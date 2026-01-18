@@ -2,18 +2,22 @@ package sim.config;
 
 /**
  * Central configuration class for all simulation parameters.
- * These values control timing, vehicle spawning, traffic lights and logging behavior.
+ * These values control timing, vehicle spawning, traffic lights and logging
+ * behavior.
  */
 public class SimConfig {
 
     // --- 1. Simulation / Time control ---
-    private double stepLengthSeconds = 1.0;   // --step-length
+    private double stepLengthSeconds = 1.0; // --step-length
     private long tickSleepMillis = 1000;
-    private double maxSimulationTime = 0.0;   // [s], 0 = unlimited
+    private double maxSimulationTime = 0.0; // [s], 0 = unlimited
     private int initialRandomVehicles = 100;
 
     // --- 2. SUMO / Paths & startup ---
-    private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
+    private String sumoConfigFile = sim.util.ResourceExtractor.getBaseDir()
+            .resolve("SumoConfig")
+            .resolve("sumo.sumocfg")
+            .toString();
 
     /**
      * CConstructor that takes the path to the .sumocfg file.
@@ -28,31 +32,35 @@ public class SimConfig {
     public SimConfig() {
         // Default bleibt erhalten
     }
+
     private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
-    private String defaultMacSumo     = "/opt/homebrew/bin/sumo";
-    private String defaultLinuxSumo   = "sumo";
-    private boolean useGui = true; // sumo-gui vs. sumo
+    private String defaultMacSumo = "/opt/homebrew/bin/sumo";
+    private String defaultLinuxSumo = "sumo";
+    private boolean useGui = false; // sumo-gui vs. sumo (default: no external SUMO GUI)
 
     // --- Optimization flags (backend performance) ---
-    // Cache mostly static vehicle properties (length/width/color) per vehicle to avoid repeated TraCI calls
+    // Cache mostly static vehicle properties (length/width/color) per vehicle to
+    // avoid repeated TraCI calls
     private boolean cacheVehicleStaticProps = true;
-    // Update period for nextTLS info in ticks (>=1). Higher values reduce TraCI calls.
+    // Update period for nextTLS info in ticks (>=1). Higher values reduce TraCI
+    // calls.
     private int nextTlsInfoUpdatePeriod = 20;
-    // Update period for vehicle color (TraCIColor) in ticks (>=1). Allows occasional refresh when colors change.
+    // Update period for vehicle color (TraCIColor) in ticks (>=1). Allows
+    // occasional refresh when colors change.
     private int vehicleColorUpdatePeriod = 5;
 
     // --- 3. Live vehicle spawning ---
     private int liveSpawnPerTick = 0;
-    private double liveSpawnStartTime = 0.0;   // [s]
-    private double liveSpawnEndTime   = 1e9;   // [s]
-    private int liveSpawnEveryTicks   = 1;     // every n ticks
-    private int maxLiveVehicles       = 0;     // 0 = unlimited
+    private double liveSpawnStartTime = 0.0; // [s]
+    private double liveSpawnEndTime = 1e9; // [s]
+    private int liveSpawnEveryTicks = 1; // every n ticks
+    private int maxLiveVehicles = 0; // 0 = unlimited
 
     // --- 4. Vehicle type distribution ---
-    private double probCar       = 0.55;
-    private double probBus       = 0.15;
-    private double probTruck     = 0.15;
-    private double probTaxi      = 0.10;
+    private double probCar = 0.55;
+    private double probBus = 0.15;
+    private double probTruck = 0.15;
+    private double probTaxi = 0.10;
     private double probEmergency = 0.05;
 
     // --- 5. Traffic light control ---
@@ -63,10 +71,11 @@ public class SimConfig {
     private int maxGreenTicks = 40;
     // Probability for random phase switch per tick between minGreen and maxGreen
     private double randomTlSwitchProbability = 0.05;
-    private int maxRedTicks   = 200;
-    private int hysteresis    = 2;
+    private int maxRedTicks = 200;
+    private int yellowMaxTicks = 3;
+    private int hysteresis = 2;
     private double queueSpeedThreshold = 1.0; // [m/s]
-    private double maxQueueDistance    = 80.0;   // [m]
+    private double maxQueueDistance = 80.0; // [m]
     private boolean emergencyPriorityEnabled = true;
     private double emergencyBoostFactor = 2.0; // Emergency counts as 2 vehicles
     private int minQueueForSwitch = 1;
@@ -83,7 +92,8 @@ public class SimConfig {
     // --- 7. Dashboard emissions aggregation ---
     // How often to refresh aggregated emissions (in ticks); higher = less overhead
     private int emissionUpdatePeriodTicks = 30; // default ~ every 30 ticks
-    // Use vehicle-based aggregation (fewer TraCI calls) instead of summing all edges
+    // Use vehicle-based aggregation (fewer TraCI calls) instead of summing all
+    // edges
     private boolean aggregateEmissionsByVehicles = true;
 
     // --- 8. Dashboard refresh intervals ---
@@ -95,17 +105,26 @@ public class SimConfig {
     private int dashboardBottomRefreshPeriodTicks = 1;
 
     // getters + setters
-    public boolean isCacheVehicleStaticProps() { return cacheVehicleStaticProps; }
+    public boolean isCacheVehicleStaticProps() {
+        return cacheVehicleStaticProps;
+    }
+
     public void setCacheVehicleStaticProps(boolean cacheVehicleStaticProps) {
         this.cacheVehicleStaticProps = cacheVehicleStaticProps;
     }
 
-    public int getNextTlsInfoUpdatePeriod() { return nextTlsInfoUpdatePeriod; }
+    public int getNextTlsInfoUpdatePeriod() {
+        return nextTlsInfoUpdatePeriod;
+    }
+
     public void setNextTlsInfoUpdatePeriod(int nextTlsInfoUpdatePeriod) {
         this.nextTlsInfoUpdatePeriod = Math.max(1, nextTlsInfoUpdatePeriod);
     }
 
-    public int getVehicleColorUpdatePeriod() { return vehicleColorUpdatePeriod; }
+    public int getVehicleColorUpdatePeriod() {
+        return vehicleColorUpdatePeriod;
+    }
+
     public void setVehicleColorUpdatePeriod(int vehicleColorUpdatePeriod) {
         this.vehicleColorUpdatePeriod = Math.max(1, vehicleColorUpdatePeriod);
     }
@@ -113,7 +132,7 @@ public class SimConfig {
     /**
      * Returns the simulation step length in seconds.
      *
-     * @return Step length in seconds for each SUMO simulation step. 
+     * @return Step length in seconds for each SUMO simulation step.
      */
     public double getStepLengthSeconds() {
         return stepLengthSeconds;
@@ -122,7 +141,7 @@ public class SimConfig {
     /**
      * Sets the simulation step length in seconds.
      *
-     * @param stepLengthSeconds New step length in seconds. 
+     * @param stepLengthSeconds New step length in seconds.
      */
     public void setStepLengthSeconds(double stepLengthSeconds) {
         this.stepLengthSeconds = stepLengthSeconds;
@@ -131,7 +150,7 @@ public class SimConfig {
     /**
      * Returns the number of random vehicles spawned at simulation start.
      *
-     * @return Initial number of random vehicles. 
+     * @return Initial number of random vehicles.
      */
     public int getInitialRandomVehicles() {
         return initialRandomVehicles;
@@ -140,7 +159,7 @@ public class SimConfig {
     /**
      * Sets how many random vehicles should be created at the beginning.
      *
-     * @param initialRandomVehicles Number of initial random vehicles. 
+     * @param initialRandomVehicles Number of initial random vehicles.
      */
     public void setInitialRandomVehicles(int initialRandomVehicles) {
         this.initialRandomVehicles = initialRandomVehicles;
@@ -167,7 +186,7 @@ public class SimConfig {
     /**
      * Returns how many vehicles are spawned on each live spawn tick.
      *
-     * @return Number of vehicles spawned per tick. 
+     * @return Number of vehicles spawned per tick.
      */
     public int getLiveSpawnPerTick() {
         return liveSpawnPerTick;
@@ -182,19 +201,34 @@ public class SimConfig {
         this.liveSpawnPerTick = liveSpawnPerTick;
     }
 
-    public double getLiveSpawnStartTime() { return liveSpawnStartTime; }
-    public void setLiveSpawnStartTime(double liveSpawnStartTime) { this.liveSpawnStartTime = liveSpawnStartTime; }
+    public double getLiveSpawnStartTime() {
+        return liveSpawnStartTime;
+    }
 
-    public double getLiveSpawnEndTime() { return liveSpawnEndTime; }
-    public void setLiveSpawnEndTime(double liveSpawnEndTime) { this.liveSpawnEndTime = liveSpawnEndTime; }
+    public void setLiveSpawnStartTime(double liveSpawnStartTime) {
+        this.liveSpawnStartTime = liveSpawnStartTime;
+    }
 
-    public int getLiveSpawnEveryTicks() { return liveSpawnEveryTicks; }
-    public void setLiveSpawnEveryTicks(int liveSpawnEveryTicks) { this.liveSpawnEveryTicks = liveSpawnEveryTicks; }
+    public double getLiveSpawnEndTime() {
+        return liveSpawnEndTime;
+    }
+
+    public void setLiveSpawnEndTime(double liveSpawnEndTime) {
+        this.liveSpawnEndTime = liveSpawnEndTime;
+    }
+
+    public int getLiveSpawnEveryTicks() {
+        return liveSpawnEveryTicks;
+    }
+
+    public void setLiveSpawnEveryTicks(int liveSpawnEveryTicks) {
+        this.liveSpawnEveryTicks = liveSpawnEveryTicks;
+    }
 
     /**
      * Returns the maximum number of live spawned vehicles.
      *
-     * @return Maximum live vehicle count, or 0 for unlimited. 
+     * @return Maximum live vehicle count, or 0 for unlimited.
      */
     public int getMaxLiveVehicles() {
         return maxLiveVehicles;
@@ -297,6 +331,14 @@ public class SimConfig {
         this.maxRedTicks = maxRedTicks;
     }
 
+    public int getYellowMaxTicks() {
+        return yellowMaxTicks;
+    }
+
+    public void setYellowMaxTicks(int yellowMaxTicks) {
+        this.yellowMaxTicks = yellowMaxTicks;
+    }
+
     public int getHysteresis() {
         return hysteresis;
     }
@@ -321,17 +363,37 @@ public class SimConfig {
         this.maxQueueDistance = maxQueueDistance;
     }
 
-    public String getSumoConfigFile() { return sumoConfigFile; }
-    public void setSumoConfigFile(String sumoConfigFile) { this.sumoConfigFile = sumoConfigFile; }
+    public String getSumoConfigFile() {
+        return sumoConfigFile;
+    }
 
-    public String getDefaultWindowsSumo() { return defaultWindowsSumo; }
-    public void setDefaultWindowsSumo(String v) { this.defaultWindowsSumo = v; }
+    public void setSumoConfigFile(String sumoConfigFile) {
+        this.sumoConfigFile = sumoConfigFile;
+    }
 
-    public String getDefaultMacSumo() { return defaultMacSumo; }
-    public void setDefaultMacSumo(String v) { this.defaultMacSumo = v; }
+    public String getDefaultWindowsSumo() {
+        return defaultWindowsSumo;
+    }
 
-    public String getDefaultLinuxSumo() { return defaultLinuxSumo; }
-    public void setDefaultLinuxSumo(String v) { this.defaultLinuxSumo = v; }
+    public void setDefaultWindowsSumo(String v) {
+        this.defaultWindowsSumo = v;
+    }
+
+    public String getDefaultMacSumo() {
+        return defaultMacSumo;
+    }
+
+    public void setDefaultMacSumo(String v) {
+        this.defaultMacSumo = v;
+    }
+
+    public String getDefaultLinuxSumo() {
+        return defaultLinuxSumo;
+    }
+
+    public void setDefaultLinuxSumo(String v) {
+        this.defaultLinuxSumo = v;
+    }
 
     public boolean isEmergencyPriorityEnabled() {
         return emergencyPriorityEnabled;
@@ -389,46 +451,103 @@ public class SimConfig {
         this.logPhaseLaneMapping = logPhaseLaneMapping;
     }
 
-    public boolean isLogTlsStatesPerTick() { return logTlsStatesPerTick; }
-    public void setLogTlsStatesPerTick(boolean v) { this.logTlsStatesPerTick = v; }
+    public boolean isLogTlsStatesPerTick() {
+        return logTlsStatesPerTick;
+    }
 
-    public boolean isLogVehicleCountPerTick() { return logVehicleCountPerTick; }
-    public void setLogVehicleCountPerTick(boolean v) { this.logVehicleCountPerTick = v; }
+    public void setLogTlsStatesPerTick(boolean v) {
+        this.logTlsStatesPerTick = v;
+    }
 
-    public boolean isLogVehicleDetails() { return logVehicleDetails; }
-    public void setLogVehicleDetails(boolean v) { this.logVehicleDetails = v; }
+    public boolean isLogVehicleCountPerTick() {
+        return logVehicleCountPerTick;
+    }
 
-    public boolean isLogLiveSpawning() { return logLiveSpawning; }
-    public void setLogLiveSpawning(boolean v) { this.logLiveSpawning = v; }
+    public void setLogVehicleCountPerTick(boolean v) {
+        this.logVehicleCountPerTick = v;
+    }
 
-    public boolean isLogConfigChanges() { return logConfigChanges; }
-    public void setLogConfigChanges(boolean v) { this.logConfigChanges = v; }
+    public boolean isLogVehicleDetails() {
+        return logVehicleDetails;
+    }
 
-    public int getEmissionUpdatePeriodTicks() { return Math.max(1, emissionUpdatePeriodTicks); }
-    public void setEmissionUpdatePeriodTicks(int v) { this.emissionUpdatePeriodTicks = Math.max(1, v); }
+    public void setLogVehicleDetails(boolean v) {
+        this.logVehicleDetails = v;
+    }
 
-    public boolean isAggregateEmissionsByVehicles() { return aggregateEmissionsByVehicles; }
-    public void setAggregateEmissionsByVehicles(boolean v) { this.aggregateEmissionsByVehicles = v; }
+    public boolean isLogLiveSpawning() {
+        return logLiveSpawning;
+    }
 
-    public int getDashboardRefreshPeriodTicks() { return Math.max(1, dashboardRefreshPeriodTicks); }
-    public void setDashboardRefreshPeriodTicks(int v) { this.dashboardRefreshPeriodTicks = Math.max(1, v); }
+    public void setLogLiveSpawning(boolean v) {
+        this.logLiveSpawning = v;
+    }
 
-    public int getDashboardTopRefreshPeriodTicks() { return Math.max(1, dashboardTopRefreshPeriodTicks); }
-    public void setDashboardTopRefreshPeriodTicks(int v) { this.dashboardTopRefreshPeriodTicks = Math.max(1, v); }
+    public boolean isLogConfigChanges() {
+        return logConfigChanges;
+    }
 
-    public int getDashboardMidRefreshPeriodTicks() { return Math.max(1, dashboardMidRefreshPeriodTicks); }
-    public void setDashboardMidRefreshPeriodTicks(int v) { this.dashboardMidRefreshPeriodTicks = Math.max(1, v); }
+    public void setLogConfigChanges(boolean v) {
+        this.logConfigChanges = v;
+    }
 
-    public int getDashboardBottomRefreshPeriodTicks() { return Math.max(1, dashboardBottomRefreshPeriodTicks); }
-    public void setDashboardBottomRefreshPeriodTicks(int v) { this.dashboardBottomRefreshPeriodTicks = Math.max(1, v); }
+    public int getEmissionUpdatePeriodTicks() {
+        return Math.max(1, emissionUpdatePeriodTicks);
+    }
+
+    public void setEmissionUpdatePeriodTicks(int v) {
+        this.emissionUpdatePeriodTicks = Math.max(1, v);
+    }
+
+    public boolean isAggregateEmissionsByVehicles() {
+        return aggregateEmissionsByVehicles;
+    }
+
+    public void setAggregateEmissionsByVehicles(boolean v) {
+        this.aggregateEmissionsByVehicles = v;
+    }
+
+    public int getDashboardRefreshPeriodTicks() {
+        return Math.max(1, dashboardRefreshPeriodTicks);
+    }
+
+    public void setDashboardRefreshPeriodTicks(int v) {
+        this.dashboardRefreshPeriodTicks = Math.max(1, v);
+    }
+
+    public int getDashboardTopRefreshPeriodTicks() {
+        return Math.max(1, dashboardTopRefreshPeriodTicks);
+    }
+
+    public void setDashboardTopRefreshPeriodTicks(int v) {
+        this.dashboardTopRefreshPeriodTicks = Math.max(1, v);
+    }
+
+    public int getDashboardMidRefreshPeriodTicks() {
+        return Math.max(1, dashboardMidRefreshPeriodTicks);
+    }
+
+    public void setDashboardMidRefreshPeriodTicks(int v) {
+        this.dashboardMidRefreshPeriodTicks = Math.max(1, v);
+    }
+
+    public int getDashboardBottomRefreshPeriodTicks() {
+        return Math.max(1, dashboardBottomRefreshPeriodTicks);
+    }
+
+    public void setDashboardBottomRefreshPeriodTicks(int v) {
+        this.dashboardBottomRefreshPeriodTicks = Math.max(1, v);
+    }
 
     /**
      * Adjusts the tick sleep time by adding or subtracting a given amount.
-     * The value is clamped to a minimum of 100 ms; returns false if that limit was hit. 
+     * The value is clamped to a minimum of 100 ms; returns false if that limit was
+     * hit.
      *
      * @param increase true to increase the delay, false to decrease it.
      * @param amount   Milliseconds to add or subtract.
-     * @return true if the new value was applied without hitting the minimum, false otherwise.
+     * @return true if the new value was applied without hitting the minimum, false
+     *         otherwise.
      */
     public boolean adjustTickSleepMillis(boolean increase, int amount) {
         long current = getTickSleepMillis();
@@ -452,7 +571,8 @@ public class SimConfig {
      * Values below 300 ms are not allowed and will be corrected to the minimum.
      *
      * @param newMillis Desired tick sleep in milliseconds.
-     * @return true if the requested value was valid, false if it was corrected to the minimum.
+     * @return true if the requested value was valid, false if it was corrected to
+     *         the minimum.
      */
     public boolean adjustTickSleepMillisFixed(int newMillis) {
         int minTickSpeed = 300;

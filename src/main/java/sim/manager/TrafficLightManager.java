@@ -10,6 +10,8 @@ import org.eclipse.sumo.libtraci.TraCILogic;
 import org.eclipse.sumo.libtraci.TraCILogicVector;
 import org.eclipse.sumo.libtraci.TraCIPhaseVector;
 import org.eclipse.sumo.libtraci.TrafficLight;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sim.config.SimConfig;
 import sim.model.SimTrafficLight;
@@ -21,6 +23,8 @@ import sim.model.SimTrafficLight;
  * and change their active phase using TraCI.
  */
 public class TrafficLightManager {
+
+    private static final Logger log = LoggerFactory.getLogger(TrafficLightManager.class);
 
     // Config for parameters like USER_LOCK_TICKS
     private final SimConfig config;
@@ -39,6 +43,9 @@ public class TrafficLightManager {
 
     // For each TLS, until which tick user lock is active
     private final Map<String, Long> userLockUntilTick = new HashMap<>();
+
+    // Tracks how many consecutive ticks the current TLS phase is yellow
+    private final Map<String, Integer> yellowPhaseTicks = new HashMap<>();
 
     // Current global tick (set from SimulationController)
     private long currentTick = 0;
@@ -102,7 +109,8 @@ public class TrafficLightManager {
      * @return current red-yellow-green state string
      */
     public String getCurrentPhase(String tlsId) {
-        if (tlsId == null) return "";
+        if (tlsId == null)
+            return "";
         try {
             return TrafficLight.getRedYellowGreenState(tlsId);
         } catch (Throwable ignored) {
@@ -142,8 +150,7 @@ public class TrafficLightManager {
      * @throws Exception if the TraCI call fails
      */
     public int getPhaseCount(String tlsId) throws Exception {
-        TraCILogicVector logics =
-                TrafficLight.getCompleteRedYellowGreenDefinition(tlsId);
+        TraCILogicVector logics = TrafficLight.getCompleteRedYellowGreenDefinition(tlsId);
         if (logics == null || logics.isEmpty()) {
             return 0;
         }
@@ -160,7 +167,7 @@ public class TrafficLightManager {
      *
      * The index refers to the phase list in the active program logic.
      *
-     * @param tlsId traffic light ID in SUMO
+     * @param tlsId      traffic light ID in SUMO
      * @param phaseIndex index of the phase to activate
      * @throws Exception if the TraCI call fails
      */
@@ -169,9 +176,34 @@ public class TrafficLightManager {
         TrafficLight.setPhase(tlsId, phaseIndex);
         currentPhaseIndex.put(tlsId, phaseIndex);
         lastObservedPhaseIndex.put(tlsId, phaseIndex);
+        yellowPhaseTicks.put(tlsId, 0);
         if (prevPhase == null || prevPhase != phaseIndex) {
             phaseStartTick.put(tlsId, currentTick);
         }
+    }
+
+    /**
+     * Updates and returns consecutive yellow ticks for the current TLS state.
+     *
+     * @param tlsId traffic light ID
+     * @return number of consecutive ticks where current phase contains yellow
+     */
+    public int updateYellowPhaseTicks(String tlsId) {
+        if (tlsId == null)
+            return 0;
+        String state = getCurrentPhase(tlsId);
+        if (state == null) {
+            yellowPhaseTicks.put(tlsId, 0);
+            return 0;
+        }
+        boolean hasYellow = state.indexOf('y') >= 0 || state.indexOf('Y') >= 0;
+        if (!hasYellow) {
+            yellowPhaseTicks.put(tlsId, 0);
+            return 0;
+        }
+        int next = yellowPhaseTicks.getOrDefault(tlsId, 0) + 1;
+        yellowPhaseTicks.put(tlsId, next);
+        return next;
     }
 
     /**
@@ -181,7 +213,8 @@ public class TrafficLightManager {
      * @return duration in ticks since the last phase change
      */
     public long getPhaseDurationTicks(String tlsId) {
-        if (tlsId == null) return 0;
+        if (tlsId == null)
+            return 0;
         int currentIndex = getCurrentPhaseIndex(tlsId);
         Integer lastIndex = lastObservedPhaseIndex.get(tlsId);
         if (lastIndex == null || lastIndex != currentIndex) {
@@ -260,7 +293,7 @@ public class TrafficLightManager {
      * Also activates a user lock for several ticks and marks
      * the phase as user-forced so controllers can react.
      *
-     * @param tlsId traffic light ID in SUMO
+     * @param tlsId       traffic light ID in SUMO
      * @param currentTick current global tick (from SimulationController)
      * @throws Exception if the TraCI call fails
      */
@@ -275,8 +308,7 @@ public class TrafficLightManager {
 
         setPhase(tlsId, next);
         currentPhaseIndex.put(tlsId, next);
-        System.out.println("TLS " + tlsId + " clicked: switch from " + current + " to " + next 
-        + " at tick " + currentTick);
+        log.info("TLS {} clicked: switch from {} to {} at tick {}", tlsId, current, next, currentTick);
 
         // lock automatic switching for some ticks (configured in SimConfig)
         userLockUntilTick.put(tlsId, currentTick + config.getUserLockTicks());
@@ -286,18 +318,21 @@ public class TrafficLightManager {
     }
 
     /**
-     * Returns the current phase index as reported by SUMO, falling back to cached value.
+     * Returns the current phase index as reported by SUMO, falling back to cached
+     * value.
      *
      * @param tlsId traffic light ID
      * @return current phase index
      */
     public int getCurrentPhaseIndex(String tlsId) {
-        if (tlsId == null) return 0;
+        if (tlsId == null)
+            return 0;
         try {
             int current = TrafficLight.getPhase(tlsId);
             currentPhaseIndex.put(tlsId, current);
             return current;
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            log.debug("Failed to read current phase for TLS {}. Using cached value.", tlsId, e);
             return currentPhaseIndex.getOrDefault(tlsId, 0);
         }
     }
@@ -305,7 +340,7 @@ public class TrafficLightManager {
     /**
      * Returns true if this traffic light is still locked by a recent user click.
      *
-     * @param tlsId traffic light ID
+     * @param tlsId       traffic light ID
      * @param currentTick current global tick
      * @return true if automatic switching should be blocked
      */
@@ -318,7 +353,7 @@ public class TrafficLightManager {
      * Marks a phase as user-forced for this traffic light.
      * Controllers can read and then clear this value.
      *
-     * @param tlsId traffic light ID
+     * @param tlsId      traffic light ID
      * @param phaseIndex phase index chosen by the user
      */
     public void forcePhase(String tlsId, int phaseIndex) {
@@ -326,7 +361,8 @@ public class TrafficLightManager {
     }
 
     /**
-     * Returns and clears the user-forced phase for this TLS, or null if none is set.
+     * Returns and clears the user-forced phase for this TLS, or null if none is
+     * set.
      *
      * @param tlsId traffic light ID
      * @return forced phase index, or null if not present

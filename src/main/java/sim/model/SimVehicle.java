@@ -43,57 +43,56 @@ public class SimVehicle {
 
     // Standard/light-Konstruktor: nur Basisdaten
     public SimVehicle(String id,
-                      double x,
-                      double y,
-                      double speed,
-                      String roadId,
-                      String laneId,
-                      int laneIndex,
-                      String routeId,
-                      String typeId,
-                      TraCIColor color,
-                      double length,
-                      double width,
-                      double angle,
-                      String nextTlsInfo,
-                      double distance
-                    ) {
-       this(id, x, y, speed, roadId, laneId, laneIndex, routeId, typeId,
-           color, length, width, angle, nextTlsInfo,
-           null, null, null, null, distance, null, null,
-           null, null, null, null, null, null, null, null);
+            double x,
+            double y,
+            double speed,
+            String roadId,
+            String laneId,
+            int laneIndex,
+            String routeId,
+            String typeId,
+            TraCIColor color,
+            double length,
+            double width,
+            double angle,
+            String nextTlsInfo,
+            double distance) {
+        this(id, x, y, speed, roadId, laneId, laneIndex, routeId, typeId,
+                color, length, width, angle, nextTlsInfo,
+                null, null, null, null, distance, null, null,
+                null, null, null, null, null, null, null, null);
     }
 
     // Full-Konstruktor: inkl. Statistik-Felder
     public SimVehicle(String id,
-                      double x,
-                      double y,
-                      double speed,
-                      String roadId,
-                      String laneId,
-                      int laneIndex,
-                      String routeId,
-                      String typeId,
-                      TraCIColor color,
-                      double length,
-                      double width,
-                      double angle,
-                      String nextTlsInfo,
-                      Double lateralSpeed,
-                      Double acceleration,
-                      Double slope,
-                      Double waitingTime,
-                      double distance,
-                      Double accumulatedWaitingTime,
-                      Double timeLoss,
-                      Double emissionsCO2,
-                      Double emissionsHC,
-                      Double emissionsPMx,
-                      Double emissionsNOx,
-                      Double emissionCO,
-                      Double noiseEmission,
-                      Double fuelConsumption,
-                      Double electricityConsumption) {
+            double x,
+            double y,
+            double speed,
+            String roadId,
+            String laneId,
+            int laneIndex,
+            String routeId,
+            String typeId,
+            TraCIColor color,
+            double length,
+            double width,
+            double angle,
+            String nextTlsInfo,
+            Double lateralSpeed,
+            Double acceleration,
+            Double slope,
+            Double waitingTime,
+            double distance,
+            Double accumulatedWaitingTime,
+            Double timeLoss,
+            Double emissionsCO2,
+            Double emissionsHC,
+            Double emissionsPMx,
+            Double emissionsNOx,
+            Double emissionCO,
+            Double noiseEmission,
+            Double fuelConsumption,
+            Double electricityConsumption) {
         this.id = id;
         this.x = x;
         this.y = y;
@@ -127,34 +126,34 @@ public class SimVehicle {
     }
 
     public void update(double x,
-                       double y,
-                       double speed,
-                       String roadId,
-                       String laneId,
-                       int laneIndex,
-                       String routeId,
-                       String typeId,
-                       TraCIColor color,
-                       double length,
-                       double width,
-                       double angle,
-                       String nextTlsInfo,
-                       Double lateralSpeed,
-                       Double acceleration,
-                       Double slope,
-                       Double waitingTime,
-                       double distance,
-                       Double accumulatedWaitingTime,
-                       Double timeLoss,
-                       Double emissionsCO2,
-                       Double emissionsHC,
-                       Double emissionsPMx,
-                       Double emissionsNOx,
-                       Double emissionCO,
-                       Double noiseEmission,
-                       Double fuelConsumption,
-                       Double electricityConsumption,
-                       long seenTick) {
+            double y,
+            double speed,
+            String roadId,
+            String laneId,
+            int laneIndex,
+            String routeId,
+            String typeId,
+            TraCIColor color,
+            double length,
+            double width,
+            double angle,
+            String nextTlsInfo,
+            Double lateralSpeed,
+            Double acceleration,
+            Double slope,
+            Double waitingTime,
+            double distance,
+            Double accumulatedWaitingTime,
+            Double timeLoss,
+            Double emissionsCO2,
+            Double emissionsHC,
+            Double emissionsPMx,
+            Double emissionsNOx,
+            Double emissionCO,
+            Double noiseEmission,
+            Double fuelConsumption,
+            Double electricityConsumption,
+            long seenTick) {
         this.x = x;
         this.y = y;
         this.speed = speed;
@@ -186,36 +185,123 @@ public class SimVehicle {
         this.lastSeenTick = seenTick;
     }
 
-    public String getId()      { return id; }
-    public double getX()       { return x; }
-    public double getY()       { return y; }
-    public double getSpeed()   { return speed; }
-    public String getRoadId()  { return roadId; }
-    public String getLaneId()  { return laneId; }
-    public int getLaneIndex()  { return laneIndex; }
-    public String getRouteID() { return routeId; }
-    public String getTypeID()  { return typeId; }
-    public double getLength()  { return length; }
-    public double getWidth()   { return width; }
-    public double getAngle()   { return angle; }
-    public String getNextTlsInfo() { return nextTlsInfo; }
-    public TraCIColor getColor()   { return color; }
+    public String getId() {
+        return id;
+    }
 
-    public long getLastSeenTick() { return lastSeenTick; }
+    public double getX() {
+        return x;
+    }
 
-    public Double getLateralSpeed()          { return lateralSpeed; }
-    public Double getAcceleration()          { return acceleration; }
-    public Double getSlope()                 { return slope; }
-    public Double getWaitingTime()           { return waitingTime; }
-    public double getDistance()              { return distance; }
-    public Double getAccumulatedWaitingTime(){ return accumulatedWaitingTime; }
-    public Double getTimeLoss()              { return timeLoss; }
-    public Double getEmissionsCO2()          { return emissionsCO2; }
-    public Double getEmissionsHC()           { return emissionsHC; }
-    public Double getEmissionsPMx()          { return emissionsPMx; }
-    public Double getEmissionsNOx()          { return emissionsNOx; }
-    public Double getEmissionCO()            { return emissionCO; }
-    public Double getNoiseEmission()         { return noiseEmission; }
-    public Double getFuelConsumption()       { return fuelConsumption; }
-    public Double getElectricityConsumption(){ return electricityConsumption; }
+    public double getY() {
+        return y;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public String getRoadId() {
+        return roadId;
+    }
+
+    public String getLaneId() {
+        return laneId;
+    }
+
+    public int getLaneIndex() {
+        return laneIndex;
+    }
+
+    public String getRouteID() {
+        return routeId;
+    }
+
+    public String getTypeID() {
+        return typeId;
+    }
+
+    public double getLength() {
+        return length;
+    }
+
+    public double getWidth() {
+        return width;
+    }
+
+    public double getAngle() {
+        return angle;
+    }
+
+    public String getNextTlsInfo() {
+        return nextTlsInfo;
+    }
+
+    public TraCIColor getColor() {
+        return color;
+    }
+
+    public long getLastSeenTick() {
+        return lastSeenTick;
+    }
+
+    public Double getLateralSpeed() {
+        return lateralSpeed;
+    }
+
+    public Double getAcceleration() {
+        return acceleration;
+    }
+
+    public Double getSlope() {
+        return slope;
+    }
+
+    public Double getWaitingTime() {
+        return waitingTime;
+    }
+
+    public double getDistance() {
+        return distance;
+    }
+
+    public Double getAccumulatedWaitingTime() {
+        return accumulatedWaitingTime;
+    }
+
+    public Double getTimeLoss() {
+        return timeLoss;
+    }
+
+    public Double getEmissionsCO2() {
+        return emissionsCO2;
+    }
+
+    public Double getEmissionsHC() {
+        return emissionsHC;
+    }
+
+    public Double getEmissionsPMx() {
+        return emissionsPMx;
+    }
+
+    public Double getEmissionsNOx() {
+        return emissionsNOx;
+    }
+
+    public Double getEmissionCO() {
+        return emissionCO;
+    }
+
+    public Double getNoiseEmission() {
+        return noiseEmission;
+    }
+
+    public Double getFuelConsumption() {
+        return fuelConsumption;
+    }
+
+    public Double getElectricityConsumption() {
+        return electricityConsumption;
+    }
 }

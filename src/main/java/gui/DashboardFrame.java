@@ -17,11 +17,10 @@ public class DashboardFrame {
 
     private static final Logger log = LoggerFactory.getLogger(DashboardFrame.class);
 
-
     private final GridPane root;
     private final DashboardTopPanel topPanel;
     private final DashboardMidPanel midPanel;
-    private final DashboardBottomPanel bottomPanel; 
+    private final DashboardBottomPanel bottomPanel;
     private final StatisticsManager statisticsManager = SimulationGUI.getController().getStatisticsManager();
     private long lastTick = 0; // Tracks last observed tick for stall detection
     private long lastDashboardUiTick = -1;
@@ -31,15 +30,15 @@ public class DashboardFrame {
     private long lastTickChangeNs = System.nanoTime();
     private boolean reportedStall = false;
 
-
     /**
      * Dashboard frame constructor for the simulation GUI.
      *
-     * @param controller Core simulation controller used by the view model and panels.
+     * @param controller Core simulation controller used by the view model and
+     *                   panels.
      * @param viewModel  View model that handles simulation and data for the views.
      */
     public DashboardFrame(SimulationController controller, SimulationViewModel viewModel, ControlPanel controlPanel) {
-    this.topPanel = new DashboardTopPanel(viewModel, statisticsManager);
+        this.topPanel = new DashboardTopPanel(viewModel, statisticsManager);
         this.midPanel = new DashboardMidPanel(viewModel);
         this.bottomPanel = new DashboardBottomPanel(viewModel);
 
@@ -59,7 +58,6 @@ public class DashboardFrame {
         controlRow.setVgrow(Priority.NEVER);
         root.getRowConstraints().add(controlRow);
 
-
         // Define column constraints
         ColumnConstraints panelColumn = new ColumnConstraints();
         panelColumn.setHgrow(Priority.ALWAYS);
@@ -74,8 +72,7 @@ public class DashboardFrame {
         DashboardSidebar sidebar = new DashboardSidebar(
                 statisticsManager,
                 root,
-                () -> SimulationGUI.getGUI().switchToSimulationScene()
-        );
+                () -> SimulationGUI.getGUI().switchToSimulationScene());
         VBox sideBar = sidebar.getRoot();
 
         // Add panels to grid - panels in a container for the content area
@@ -130,10 +127,6 @@ public class DashboardFrame {
         root.add(sideBarScroll, 1, 0, 1, 1);
         GridPane.setVgrow(sideBarScroll, Priority.ALWAYS);
 
-
-
-
-
         new AnimationTimer() {
             /**
              * Periodic UI update loop for dashboard panels.
@@ -142,7 +135,7 @@ public class DashboardFrame {
              */
             @Override
             public void handle(long now) {
-                if (viewModel.isRunning()) {                
+                if (viewModel.isRunning()) {
 
                     long currentTick = controller.getCurrentTick();
                     if (currentTick != lastTick) { // Track tick changes for stall detection
@@ -165,26 +158,24 @@ public class DashboardFrame {
                         if (snapshot != null) {
                             if (lastTopUpdateTick < 0 || (currentTick - lastTopUpdateTick) >= topPeriod) {
                                 topPanel.updateStatistics(
-                                    snapshot.averageSpeed,
-                                    snapshot.averageVehiclesPerEdge,
-                                    snapshot.congestionHotspots,
-                                    snapshot.topFastestVehicles,
-                                    snapshot.avgTravelTime,
-                                    snapshot.maxTravelTime,
-                                    snapshot.minTravelTime
-                                );
+                                        snapshot.averageSpeed,
+                                        snapshot.averageVehiclesPerEdge,
+                                        snapshot.congestionHotspots,
+                                        snapshot.topFastestVehicles,
+                                        snapshot.avgTravelTime,
+                                        snapshot.maxTravelTime,
+                                        snapshot.minTravelTime);
                                 lastTopUpdateTick = currentTick;
                             }
 
                             if (lastMidUpdateTick < 0 || (currentTick - lastMidUpdateTick) >= midPeriod) {
                                 midPanel.updateLineChartData(snapshot.simTime, snapshot.averageSpeed * 3.6);
                                 midPanel.updatePieChartData(
-                                    snapshot.cars,
-                                    snapshot.buses,
-                                    snapshot.trucks,
-                                    snapshot.taxis,
-                                    snapshot.emergency
-                                );
+                                        snapshot.cars,
+                                        snapshot.buses,
+                                        snapshot.trucks,
+                                        snapshot.taxis,
+                                        snapshot.emergency);
                                 if (snapshot.lastCompletedRouteTravelTime > 0) {
                                     midPanel.updateBarChartData(snapshot.lastCompletedRouteTravelTime);
                                 }
@@ -193,10 +184,9 @@ public class DashboardFrame {
 
                             if (lastBottomUpdateTick < 0 || (currentTick - lastBottomUpdateTick) >= bottomPeriod) {
                                 bottomPanel.updateEmissionsChart(
-                                    snapshot.simTime,
-                                    snapshot.totalCO2Emission,
-                                    snapshot.totalNoiseEmission
-                                );
+                                        snapshot.simTime,
+                                        snapshot.totalCO2Emission,
+                                        snapshot.totalNoiseEmission);
                                 bottomPanel.updateColorPieChart(snapshot.colorCounts);
                                 lastBottomUpdateTick = currentTick;
                             }

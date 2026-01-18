@@ -17,13 +17,13 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 
 /**
- *  This Class represents the middle panel of the simulation's dashboard GUI
+ * This Class represents the middle panel of the simulation's dashboard GUI
  * 
- * it provides a dynamic line chart displaying the average speed of vehicles over time.
+ * it provides a dynamic line chart displaying the average speed of vehicles
+ * over time.
  * 
  * 
  */
-
 
 public class DashboardMidPanel {
 
@@ -33,21 +33,27 @@ public class DashboardMidPanel {
     private final NumberAxis xTimeAxis = new NumberAxis(); // X-Axis for Time
     private final NumberAxis ySpeedAxis = new NumberAxis(); // Y-Axis for Avg Speed
     private final XYChart.Series<Number, Number> avgSpeedSeries = new XYChart.Series<>(); // Series of Avg speed Data
-    private final LineChart<Number, Number> avgSpeedLineChart = new LineChart<>(xTimeAxis, ySpeedAxis); // Graph for Avg Speed
-     
+    private final LineChart<Number, Number> avgSpeedLineChart = new LineChart<>(xTimeAxis, ySpeedAxis); // Graph for Avg
+                                                                                                        // Speed
 
-    private final XYChart.Series<String, Number> travelTimeSeries = new XYChart.Series<>(); // Series for Travel Time Data
+    private final XYChart.Series<String, Number> travelTimeSeries = new XYChart.Series<>(); // Series for Travel Time
+                                                                                            // Data
     private final CategoryAxis xTravelTimeAxis = new CategoryAxis(); // X-Axis for Travel Time
     private final NumberAxis yTravelTimeAxis = new NumberAxis(); // Y-Axis for
-    private final BarChart<String, Number> travelTimeHistogram = new BarChart<>(xTravelTimeAxis, yTravelTimeAxis); // Bar Chart for Travel Time Distribution
+    private final BarChart<String, Number> travelTimeHistogram = new BarChart<>(xTravelTimeAxis, yTravelTimeAxis); // Bar
+                                                                                                                   // Chart
+                                                                                                                   // for
+                                                                                                                   // Travel
+                                                                                                                   // Time
+                                                                                                                   // Distribution
     private final Queue<Double> travelTimesQueue = new LinkedList<>(); // Queue to store recent travel times
 
     private final PieChart vehicleTypePieChart = new PieChart(); // Pie Chart for Vehicle Color Distribution
     private final ObservableList<PieChart.Data> pieChartData = FXCollections.observableArrayList();
 
-
     /**
-     * Constructor for the middle dashboard panel that shows statistics of the running simulation.
+     * Constructor for the middle dashboard panel that shows statistics of the
+     * running simulation.
      * Adds charts to the panel
      * 
      * @param viewModel The view model that handles simulation logic.
@@ -55,7 +61,8 @@ public class DashboardMidPanel {
     public DashboardMidPanel(SimulationViewModel viewModel) {
         this.viewModel = viewModel;
         this.root = new HBox(10);
-        build(); }
+        build();
+    }
 
     /**
      * Builds the middle dashboard UI and initializes charts.
@@ -66,7 +73,6 @@ public class DashboardMidPanel {
         root.setPadding(new Insets(10, 10, 10, 10));
         root.setAlignment(Pos.CENTER);
         this.root.setMaxHeight(Double.MAX_VALUE);
-
 
         // Setup Line Chart for Average Speed Over Time
         setupLineChart();
@@ -132,7 +138,7 @@ public class DashboardMidPanel {
         ySpeedAxis.setAnimated(false);
         ySpeedAxis.getStyleClass().add("chart");
 
-        //Series
+        // Series
         avgSpeedSeries.setName("Average Speed");
 
         // Create the Line Chart
@@ -151,16 +157,16 @@ public class DashboardMidPanel {
      * @param time     Current simulation time in seconds. (currently in ticks)
      * @param avgSpeed Current average speed of vehicles in km/h.
      */
-    public void updateLineChartData(double time, double avgSpeed ) {
+    public void updateLineChartData(double time, double avgSpeed) {
 
         avgSpeedSeries.getData().add(new XYChart.Data<>(time, avgSpeed)); // Add new Avg speed
-        
+
         if (time > 100) { // remove oldest data point to keep the chart clean
             avgSpeedSeries.getData().remove(0);
             xTimeAxis.setLowerBound(Math.max(0, time - 100));
             xTimeAxis.setUpperBound(time);
         }
-  
+
     }
 
     /**
@@ -168,28 +174,25 @@ public class DashboardMidPanel {
      * Adds data categories for vehicle types and connects data to the pie chart
      */
     public void setupPieChart() {
- 
-            // Pie Chart Data
-            vehicleTypePieChart.setTitle("Vehicle Type Distribution");
-            PieChart.Data carsData = new PieChart.Data("Cars", 0);
-            PieChart.Data busesData = new PieChart.Data("Buses", 0);
-            PieChart.Data trucksData = new PieChart.Data("Trucks", 0);
-            PieChart.Data taxisData = new PieChart.Data("Taxis", 0);
-            PieChart.Data emergencyData = new PieChart.Data("Emergency Vehicles", 0);
 
+        // Pie Chart Data
+        vehicleTypePieChart.setTitle("Vehicle Type Distribution");
+        PieChart.Data carsData = new PieChart.Data("Cars", 0);
+        PieChart.Data busesData = new PieChart.Data("Buses", 0);
+        PieChart.Data trucksData = new PieChart.Data("Trucks", 0);
+        PieChart.Data taxisData = new PieChart.Data("Taxis", 0);
+        PieChart.Data emergencyData = new PieChart.Data("Emergency Vehicles", 0);
 
-            // Add data to Pie Chart
-            pieChartData.addAll(
+        // Add data to Pie Chart
+        pieChartData.addAll(
                 carsData,
                 busesData,
                 trucksData,
                 taxisData,
-                emergencyData
-            );
+                emergencyData);
 
-            vehicleTypePieChart.setData(pieChartData);
-            vehicleTypePieChart.getStyleClass().add("chart"); 
-        
+        vehicleTypePieChart.setData(pieChartData);
+        vehicleTypePieChart.getStyleClass().add("chart");
 
     }
 
@@ -197,20 +200,19 @@ public class DashboardMidPanel {
      * Update the pie chart with current data for vehicle type distribution
      * run at each simulation tick
      *
-     * @param carCount        Number of cars in the simulation.
-     * @param busCount        Number of buses in the simulation.
-     * @param truckCount      Number of trucks in the simulation.
-     * @param taxiCount       Number of taxis in the simulation.
-     * @param emergencyCount  Number of emergency vehicles in the simulation.
+     * @param carCount       Number of cars in the simulation.
+     * @param busCount       Number of buses in the simulation.
+     * @param truckCount     Number of trucks in the simulation.
+     * @param taxiCount      Number of taxis in the simulation.
+     * @param emergencyCount Number of emergency vehicles in the simulation.
      */
     public void updatePieChartData(int carCount, int busCount, int truckCount, int taxiCount, int emergencyCount) {
-        //update pie chart data based on simulation state
+        // update pie chart data based on simulation state
         pieChartData.get(0).setPieValue(carCount);
         pieChartData.get(1).setPieValue(busCount);
         pieChartData.get(2).setPieValue(truckCount);
         pieChartData.get(3).setPieValue(taxiCount);
         pieChartData.get(4).setPieValue(emergencyCount);
-
 
     }
 
@@ -222,7 +224,7 @@ public class DashboardMidPanel {
      * connects the series to the bar chart
      */
     public void setupBarChart() {
-        //Axes
+        // Axes
         xTravelTimeAxis.setLabel("Travel Time (s)");
         xTravelTimeAxis.setAnimated(false);
         xTravelTimeAxis.getStyleClass().add("chart");
@@ -253,49 +255,55 @@ public class DashboardMidPanel {
      * Update the bar chart with new data points for travel time distribution.
      * run at each simulation tick.
      *
-     * @param travelTime  Travel time of the last completed route in seconds.
+     * @param travelTime Travel time of the last completed route in seconds.
      */
-    public void updateBarChartData(double travelTime){
+    public void updateBarChartData(double travelTime) {
 
         // Add new travel time to the queue
         travelTimesQueue.add(travelTime);
 
         // Update based on new route travel time
         if (travelTime <= 50) {
-            travelTimeSeries.getData().get(0).setYValue((Integer)travelTimeSeries.getData().get(0).getYValue() + 1);
+            travelTimeSeries.getData().get(0).setYValue((Integer) travelTimeSeries.getData().get(0).getYValue() + 1);
         } else if (travelTime <= 100) {
-            travelTimeSeries.getData().get(1).setYValue((Integer)travelTimeSeries.getData().get(1).getYValue() + 1);
+            travelTimeSeries.getData().get(1).setYValue((Integer) travelTimeSeries.getData().get(1).getYValue() + 1);
         } else if (travelTime <= 150) {
-            travelTimeSeries.getData().get(2).setYValue((Integer)travelTimeSeries.getData().get(2).getYValue() + 1);
+            travelTimeSeries.getData().get(2).setYValue((Integer) travelTimeSeries.getData().get(2).getYValue() + 1);
         } else if (travelTime <= 200) {
-            travelTimeSeries.getData().get(3).setYValue((Integer)travelTimeSeries.getData().get(3).getYValue() + 1);
+            travelTimeSeries.getData().get(3).setYValue((Integer) travelTimeSeries.getData().get(3).getYValue() + 1);
         } else if (travelTime <= 250) {
-            travelTimeSeries.getData().get(4).setYValue((Integer)travelTimeSeries.getData().get(4).getYValue() + 1);
+            travelTimeSeries.getData().get(4).setYValue((Integer) travelTimeSeries.getData().get(4).getYValue() + 1);
         } else if (travelTime <= 300) {
-            travelTimeSeries.getData().get(5).setYValue((Integer)travelTimeSeries.getData().get(5).getYValue() + 1);
+            travelTimeSeries.getData().get(5).setYValue((Integer) travelTimeSeries.getData().get(5).getYValue() + 1);
         } else if (travelTime > 350) {
-            travelTimeSeries.getData().get(6).setYValue((Integer)travelTimeSeries.getData().get(6).getYValue() + 1);
+            travelTimeSeries.getData().get(6).setYValue((Integer) travelTimeSeries.getData().get(6).getYValue() + 1);
         }
-
 
         if (travelTimesQueue.size() > 300) {
             // remove oldest data point to keep chart more recent
             double oldestTravelTime = travelTimesQueue.poll();
 
             if (oldestTravelTime <= 50) {
-                travelTimeSeries.getData().get(0).setYValue((Integer)travelTimeSeries.getData().get(0).getYValue() - 1);
+                travelTimeSeries.getData().get(0)
+                        .setYValue((Integer) travelTimeSeries.getData().get(0).getYValue() - 1);
             } else if (oldestTravelTime <= 100) {
-                travelTimeSeries.getData().get(1).setYValue((Integer)travelTimeSeries.getData().get(1).getYValue() - 1);
+                travelTimeSeries.getData().get(1)
+                        .setYValue((Integer) travelTimeSeries.getData().get(1).getYValue() - 1);
             } else if (oldestTravelTime <= 150) {
-                travelTimeSeries.getData().get(2).setYValue((Integer)travelTimeSeries.getData().get(2).getYValue() - 1);
+                travelTimeSeries.getData().get(2)
+                        .setYValue((Integer) travelTimeSeries.getData().get(2).getYValue() - 1);
             } else if (oldestTravelTime <= 200) {
-                travelTimeSeries.getData().get(3).setYValue((Integer)travelTimeSeries.getData().get(3).getYValue() - 1);
+                travelTimeSeries.getData().get(3)
+                        .setYValue((Integer) travelTimeSeries.getData().get(3).getYValue() - 1);
             } else if (oldestTravelTime <= 250) {
-                travelTimeSeries.getData().get(4).setYValue((Integer)travelTimeSeries.getData().get(4).getYValue() - 1);
+                travelTimeSeries.getData().get(4)
+                        .setYValue((Integer) travelTimeSeries.getData().get(4).getYValue() - 1);
             } else if (oldestTravelTime <= 300) {
-                travelTimeSeries.getData().get(5).setYValue((Integer)travelTimeSeries.getData().get(5).getYValue() - 1);
+                travelTimeSeries.getData().get(5)
+                        .setYValue((Integer) travelTimeSeries.getData().get(5).getYValue() - 1);
             } else {
-                travelTimeSeries.getData().get(6).setYValue((Integer)travelTimeSeries.getData().get(6).getYValue() - 1);
+                travelTimeSeries.getData().get(6)
+                        .setYValue((Integer) travelTimeSeries.getData().get(6).getYValue() - 1);
             }
         }
     }

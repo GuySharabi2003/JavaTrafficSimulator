@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This project demonstrates controlling [SUMO](https://www.eclipse.dev/sumo/) (Simulation of Urban MObility) via TraCI from Java. It provides a console application that reads vehicle IDs, basic vehicle information, and traffic light states. The project uses the official SUMO Java bindings (**libtraci** and **libtracijni**). Deprecated libraries such as TraaS and TraCI4J are not used.
+This project demonstrates controlling [SUMO](https://www.eclipse.dev/sumo/) (Simulation of Urban MObility) via TraCI from Java. It provides a JavaFX simulation GUI with a dashboard, map view, filters, and PDF/CSV export of statistics. The project uses the official SUMO Java bindings (**libtraci** and **libtracijni**). Deprecated libraries such as TraaS and TraCI4J are not used.
 
 Additional helper scripts are included for generating random vehicles and for automatically creating a UML class diagram from the Java codebase.
 
@@ -37,13 +37,31 @@ Additional helper scripts are included for generating random vehicles and for au
 | Documentation & UML update                                  | Update the existing UML class diagram and create an overview diagram of the new managers, controllers, and GUI components. Add a short markdown description of main flows (simulation loop, GUI updates).                                        | 6–8 h          | Milestone 2 |
 | Milestone 2 project report                                  | Write a detailed report describing architecture, implemented controllers, GUI features, and evaluation setup (how you will measure performance or compare controllers).                                                                          | 2–3 h          | Milestone 2 |
 
+## Milestone 3 Features
+
+| Feature / Task                                           | Description                                                                                                                                                                                         | Estimated Time | Milestone 3 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------- |
+| Dashboard UI composition                                 | Build the dashboard layout (top/mid/bottom panels) with KPI tiles, charts placeholders, and summary boxes wired to the view model.                                                                  | 12–16 h        | Milestone 3 |
+| Sidebar filters (vehicle type, color, speed)             | Implement filter controls in the sidebar, connect them to the statistics manager, and ensure the simulation view updates in real time.                                                             | 10–12 h        | Milestone 3 |
+| Export pipeline (CSV/PDF)                                | Add CSV and PDF export actions for dashboard statistics, including filter settings in the exported report.                                                                                        | 10–14 h        | Milestone 3 |
+| Statistics export formatter                              | Provide Markdown/CSV formatting helpers for export bundles (headings, sections, lists) with consistent naming.                                                                                      | 6–8 h          | Milestone 3 |
+| Vehicle filter panel (map view)                          | Add a reusable filter panel for the map view and integrate it with vehicle drawing/highlighting.                                                                                                   | 8–10 h         | Milestone 3 |
+| Edge highlight layer                                     | Implement edge highlighting for selected or filtered entities in the map view, including efficient redraw handling.                                                                               | 8–12 h         | Milestone 3 |
+| Dashboard statistics enhancements                        | Extend exportable stats (top edges, lanes, congestion hotspots, emissions) and ensure they respect current filter settings.                                                                        | 12–16 h        | Milestone 3 |
+| PDF documentation utilities                              | Integrate Markdown-to-PDF conversion utilities to generate reports and documentation artifacts directly from the application.                                                                      | 6–8 h          | Milestone 3 |
+| JAR builder task                                         | Add a build task and documentation to produce a runnable JAR artifact for releases and demos.                                                                                                     | 4–6 h          | Milestone 3 |
+| UX polish & styling                                      | Align UI styling to the design system (colors, spacing, typography) and refine controls for accessibility and readability.                                                                          | 8–10 h         | Milestone 3 |
+| Milestone 3 project report                               | Write a report covering dashboard features, filtering/export workflow, and UI architecture updates.                                                                                                | 4–6 h          | Milestone 3 |
+
 ## Technology Stack
 
-- **Java 17** (console application, no GUI framework yet)
+- **Java 17**
 - **SUMO** (Simulation of Urban MObility)
 - **libtraci** (Java bindings, `libs/libtraci-1.25.0.jar`)
 - **libtracijni** (native JNI library, e.g. `lib/libtracijni.jnilib` for macOS)
 - **Maven** (build and dependency management)
+- **JavaFX** (GUI)
+- **Apache FOP + Flexmark** (Markdown → PDF export)
 - **Python 3** (for helper scripts)
 - **Visual Studio Code** (recommended editor, with Java and Maven extensions)
 
@@ -54,12 +72,10 @@ Additional helper scripts are included for generating random vehicles and for au
 - [`lib/`](lib): Native libraries (e.g. `libtracijni.jnilib` for macOS)
 - [`libs/`](libs): Java libraries (`libtraci-1.25.0.jar`)
 - [`src/main/java/`](src/main/java/): Java source code
-  - `Main.java`: Entry point, starts SUMO and the simulation
-  - `RandomVehicles.java`: Generates random vehicles
-  - `SimVehicle.java`: Wrapper for vehicle data
-  - `VehicleManager.java`: API for vehicle queries
-  - `TrafficLightManager.java`: API for traffic light queries
-  - Additional packages under `de/` or `it/` as needed
+  - `sim/`: Simulation core, managers, filters, models
+  - `gui/`: JavaFX GUI (dashboard, map view, filters)
+  - `csv/`: CSV export helper
+  - `pdf/`: PDF export helper
 - [`SumoConfig/`](SumoConfig): SUMO network, routes, and configuration files
 - [`UmlDiagram/classUML_auto.mmd`](UmlDiagram/classUML_auto.mmd): Auto-generated UML class diagram (Mermaid format)
 - [`scripts/`](scripts): Helper scripts
@@ -105,15 +121,45 @@ This command will:
 - Execute the `scripts/java_to_mermaid.py` script (as configured in `pom.xml`) to generate or update the UML diagram at `UmlDiagram/classUML_auto.mmd`
 - Create the packaged JAR file in the `target/` directory
 
+### 2.1 Build a Runnable JAR
+
+The project configures the Maven Assembly plugin to produce a self-contained JAR. Build it with:
+
+```sh
+mvn clean package
+```
+
+This produces:
+
+- `target/app.jar` (fat JAR with dependencies)
+
+### 2.2 Run the JAR
+
+```sh
+java -jar target/app.jar
+```
+
+If the native `libtracijni` library cannot be found, run with the library path set (macOS/Linux):
+
+```sh
+java -Djava.library.path=lib -jar target/app.jar
+```
+
+On Windows, you can provide the library path with:
+
+```cmd
+java -Djava.library.path=lib -jar target\app.jar
+```
+
 ### 3. Run the Java Application
 
 ```sh
 mvn exec:java
 ```
 
-#### JVM-Startoptionen (Standard)
+#### JVM startup options (default)
 
-Für schnellere und stabilere Starts sind die JVM-Optionen in `.mvn/jvm.config` hinterlegt und gelten automatisch bei `mvn exec:java`:
+For faster and more stable startup, JVM options are defined in `.mvn/jvm.config` and are applied automatically when running `mvn exec:java`:
 
 ```text
 -Xms2G
@@ -122,7 +168,7 @@ Für schnellere und stabilere Starts sind die JVM-Optionen in `.mvn/jvm.config` 
 -XX:MaxGCPauseMillis=200
 ```
 
-**ParallelGCThreads (optional):** Die JVM wählt die Thread-Anzahl standardmäßig dynamisch anhand der verfügbaren CPU-Kerne. Wenn ihr das manuell überschreiben wollt (z. B. pro Rechner), könnt ihr in `.mvn/jvm.config` zusätzlich `-XX:ParallelGCThreads=<n>` setzen oder über eine lokale Umgebungsvariable (z. B. `MAVEN_OPTS` oder `JAVA_TOOL_OPTIONS`) konfigurieren.
+**ParallelGCThreads (optional):** The JVM chooses the thread count dynamically based on available CPU cores. If you want to override this (e.g., per machine), add `-XX:ParallelGCThreads=<n>` to `.mvn/jvm.config` or configure it via a local environment variable (e.g., `MAVEN_OPTS` or `JAVA_TOOL_OPTIONS`).
 
 This will:
 
@@ -199,7 +245,7 @@ You can override this by setting the `SUMO_BINARY` environment variable:
   mvn exec:java
   ```
 
-  ## Exception Handling
+## Exception Handling
 
 The project includes a structured exception handling mechanism to manage domain-specific errors effectively. The following exceptions are defined:
 
@@ -243,11 +289,11 @@ Alternatively, if `streamlit` is installed:
 streamlit run log_analyzer.py
 ```
 
-## Creating Pdfs from Markdown
+## Creating PDFs from Markdown
 
-The Class [`MarkdownToPdfFop`](src/main/java/pdf/MarkdownToPdfFop.java) excepts a markdown and a file Path input and will then generate a pdf file out of this Markdown. To do so it converts the markdown to XSL-FO from AST and then converts it to a pdf by using Apache FOP.
-### usage
-It has a static public function called createPdf(). It excepts the input parameters for the class and executes it. 
+The class [`MarkdownToPdfFop`](src/main/java/pdf/MarkdownToPdfFop.java) accepts Markdown and a file path and generates a PDF from the Markdown. It converts Markdown to XSL-FO from the AST and then renders the PDF using Apache FOP.
+### Usage
+It provides a public static method `createPdf()` that accepts the input parameters and executes the conversion.
 ```java
 MarkdownToPdfFop.createPdf(md, path);
 ```

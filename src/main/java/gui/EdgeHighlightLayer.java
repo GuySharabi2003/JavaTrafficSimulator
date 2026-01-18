@@ -1,14 +1,16 @@
 package gui;
 
-import javafx.scene.layout.Pane;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.paint.Color;
-import javafx.geometry.Point2D;
 import java.util.List;
 
+import javafx.geometry.Point2D;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+
 /**
- * Overlay layer for highlighting one or more polylines (e.g. all lanes of a selected edge) in purple.
+ * Overlay layer for highlighting one or more polylines (e.g. all lanes of a
+ * selected edge) in purple.
  */
 public class EdgeHighlightLayer extends Pane {
     private String selectedEdgeId;

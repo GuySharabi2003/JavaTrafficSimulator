@@ -1,11 +1,11 @@
 package gui;
 
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import java.util.ArrayList;
 import java.util.List;
 
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -24,7 +24,7 @@ import sim.config.SimConfig;
 /**
  * A modal dialog window that lets the user edit the simulation configuration.
  * The dialog shows different sections for time control, vehicle spawning,
- * vehicle types, traffic light control and logging options. 
+ * vehicle types, traffic light control and logging options.
  */
 public class SimConfigDialog extends Stage {
 
@@ -63,6 +63,7 @@ public class SimConfigDialog extends Stage {
     private TextField maxGreenField;
     private TextField randomTlProbField;
     private TextField maxRedTicksField;
+    private TextField yellowMaxTicksField;
     private TextField hysteresisField;
     private TextField queueSpeedThresholdField;
     private TextField maxQueueDistanceField;
@@ -96,7 +97,7 @@ public class SimConfigDialog extends Stage {
 
     /**
      * Creates a new simulation configuration dialog.
-     * The dialog is shown as a modal window owned by the given parent window. 
+     * The dialog is shown as a modal window owned by the given parent window.
      *
      * @param owner  Parent window that owns this dialog.
      * @param config Simulation configuration instance to read and write values.
@@ -157,6 +158,7 @@ public class SimConfigDialog extends Stage {
         maxGreenField = trafficLightSection.maxGreenField();
         randomTlProbField = trafficLightSection.randomTlProbField();
         maxRedTicksField = trafficLightSection.maxRedTicksField();
+        yellowMaxTicksField = trafficLightSection.yellowMaxTicksField();
         hysteresisField = trafficLightSection.hysteresisField();
         queueSpeedThresholdField = trafficLightSection.queueSpeedThresholdField();
         maxQueueDistanceField = trafficLightSection.maxQueueDistanceField();
@@ -228,7 +230,6 @@ public class SimConfigDialog extends Stage {
         setScene(scene);
     }
 
-
     /**
      * Attaches a listener to normalize probability sliders when one changes.
      *
@@ -250,12 +251,11 @@ public class SimConfigDialog extends Stage {
         updatingProbSliders = true;
         try {
             List<Slider> sliders = List.of(
-                probCarSlider,
-                probBusSlider,
-                probTruckSlider,
-                probTaxiSlider,
-                probEmergencySlider
-            );
+                    probCarSlider,
+                    probBusSlider,
+                    probTruckSlider,
+                    probTaxiSlider,
+                    probEmergencySlider);
             double changedValue = clamp01(changed.getValue());
             changed.setValue(changedValue);
 
@@ -315,9 +315,10 @@ public class SimConfigDialog extends Stage {
 
     /**
      * Reads all input fields and writes the values back into the SimConfig object.
-     * If any value cannot be parsed, no changes are applied and false is returned. 
+     * If any value cannot be parsed, no changes are applied and false is returned.
      *
-     * @return true if all values were parsed and stored successfully, false otherwise.
+     * @return true if all values were parsed and stored successfully, false
+     *         otherwise.
      */
     private boolean applyChanges() {
         List<String> errors = new ArrayList<>();
@@ -346,6 +347,7 @@ public class SimConfigDialog extends Stage {
         int oldMaxGreen = config.getMaxGreenTicks();
         double oldRandomTlProb = config.getRandomTlSwitchProbability();
         int oldMaxRed = config.getMaxRedTicks();
+        int oldYellowMax = config.getYellowMaxTicks();
         int oldHysteresis = config.getHysteresis();
         double oldQueueSpeedThreshold = config.getQueueSpeedThreshold();
         double oldMaxQueueDistance = config.getMaxQueueDistance();
@@ -367,53 +369,74 @@ public class SimConfigDialog extends Stage {
         int oldEmissionUpdatePeriod = config.getEmissionUpdatePeriodTicks();
         boolean oldAggregateEmissions = config.isAggregateEmissionsByVehicles();
 
-    int oldDashboardRefresh = config.getDashboardRefreshPeriodTicks();
-    int oldDashboardTopRefresh = config.getDashboardTopRefreshPeriodTicks();
-    int oldDashboardMidRefresh = config.getDashboardMidRefreshPeriodTicks();
-    int oldDashboardBottomRefresh = config.getDashboardBottomRefreshPeriodTicks();
+        int oldDashboardRefresh = config.getDashboardRefreshPeriodTicks();
+        int oldDashboardTopRefresh = config.getDashboardTopRefreshPeriodTicks();
+        int oldDashboardMidRefresh = config.getDashboardMidRefreshPeriodTicks();
+        int oldDashboardBottomRefresh = config.getDashboardBottomRefreshPeriodTicks();
 
         // 1. Simulation / Time control
         Double stepLength = parseDoubleField(stepLengthField, "Step length (s)", config.getStepLengthSeconds(), errors);
         Integer tickSleep = parseIntField(tickSleepField, "Tick sleep (ms)", (int) config.getTickSleepMillis(), errors);
-        Double maxSimTime = parseDoubleField(maxSimTimeField, "Max simulation time (s)", config.getMaxSimulationTime(), errors);
-        Integer initialVehicles = parseIntField(initialRandomVehiclesField, "Initial random vehicles", config.getInitialRandomVehicles(), errors);
+        Double maxSimTime = parseDoubleField(maxSimTimeField, "Max simulation time (s)", config.getMaxSimulationTime(),
+                errors);
+        Integer initialVehicles = parseIntField(initialRandomVehiclesField, "Initial random vehicles",
+                config.getInitialRandomVehicles(), errors);
 
         // 3. Live vehicle spawning
-        Integer liveSpawnPerTick = parseIntField(liveSpawnPerTickField, "Spawns per tick", config.getLiveSpawnPerTick(), errors);
-        Double liveSpawnStart = parseDoubleField(liveSpawnStartField, "Spawn start time (s)", config.getLiveSpawnStartTime(), errors);
-        Double liveSpawnEnd = parseDoubleField(liveSpawnEndField, "Spawn end time (s)", config.getLiveSpawnEndTime(), errors);
-        Integer liveSpawnEveryTicks = parseIntField(liveSpawnEveryTicksField, "Spawn every n ticks", config.getLiveSpawnEveryTicks(), errors);
-        Integer maxLiveVehicles = parseIntField(maxLiveVehiclesField, "Max live vehicles", config.getMaxLiveVehicles(), errors);
+        Integer liveSpawnPerTick = parseIntField(liveSpawnPerTickField, "Spawns per tick", config.getLiveSpawnPerTick(),
+                errors);
+        Double liveSpawnStart = parseDoubleField(liveSpawnStartField, "Spawn start time (s)",
+                config.getLiveSpawnStartTime(), errors);
+        Double liveSpawnEnd = parseDoubleField(liveSpawnEndField, "Spawn end time (s)", config.getLiveSpawnEndTime(),
+                errors);
+        Integer liveSpawnEveryTicks = parseIntField(liveSpawnEveryTicksField, "Spawn every n ticks",
+                config.getLiveSpawnEveryTicks(), errors);
+        Integer maxLiveVehicles = parseIntField(maxLiveVehiclesField, "Max live vehicles", config.getMaxLiveVehicles(),
+                errors);
 
         // 4. Vehicle type distribution
-    Double probCar = probCarSlider.getValue();
-    Double probBus = probBusSlider.getValue();
-    Double probTruck = probTruckSlider.getValue();
-    Double probTaxi = probTaxiSlider.getValue();
-    Double probEmergency = probEmergencySlider.getValue();
+        Double probCar = probCarSlider.getValue();
+        Double probBus = probBusSlider.getValue();
+        Double probTruck = probTruckSlider.getValue();
+        Double probTaxi = probTaxiSlider.getValue();
+        Double probEmergency = probEmergencySlider.getValue();
 
         // 5. Traffic light control
         Integer userLockTicks = parseIntField(userLockTicksField, "User lock ticks", config.getUserLockTicks(), errors);
-    String tlStrategy = tlStrategyCombo.getValue() != null
-        ? tlStrategyCombo.getValue().trim()
-        : config.getTlStrategy();
+        String tlStrategy = tlStrategyCombo.getValue() != null
+                ? tlStrategyCombo.getValue().trim()
+                : config.getTlStrategy();
         Integer minGreen = parseIntField(minGreenField, "Min green (ticks)", config.getMinGreenTicks(), errors);
         Integer maxGreen = parseIntField(maxGreenField, "Max green (ticks)", config.getMaxGreenTicks(), errors);
-        Double randomTlProb = parseDoubleField(randomTlProbField, "Random switch p", config.getRandomTlSwitchProbability(), errors);
+        Double randomTlProb = parseDoubleField(randomTlProbField, "Random switch p",
+                config.getRandomTlSwitchProbability(), errors);
         Integer maxRed = parseIntField(maxRedTicksField, "Max red (ticks)", config.getMaxRedTicks(), errors);
+        Integer yellowMax = parseIntField(yellowMaxTicksField, "Yellow max (ticks)", config.getYellowMaxTicks(),
+                errors);
         Integer hysteresis = parseIntField(hysteresisField, "Hysteresis", config.getHysteresis(), errors);
-        Double queueSpeedThreshold = parseDoubleField(queueSpeedThresholdField, "Queue speed threshold (m/s)", config.getQueueSpeedThreshold(), errors);
-        Double maxQueueDistance = parseDoubleField(maxQueueDistanceField, "Max queue distance (m)", config.getMaxQueueDistance(), errors);
-        Double emergencyBoostFactor = parseDoubleField(emergencyBoostFactorField, "Emergency boost factor", config.getEmergencyBoostFactor(), errors);
-        Integer minQueueForSwitch = parseIntField(minQueueForSwitchField, "Min queue for switch", config.getMinQueueForSwitch(), errors);
+        Double queueSpeedThreshold = parseDoubleField(queueSpeedThresholdField, "Queue speed threshold (m/s)",
+                config.getQueueSpeedThreshold(), errors);
+        Double maxQueueDistance = parseDoubleField(maxQueueDistanceField, "Max queue distance (m)",
+                config.getMaxQueueDistance(), errors);
+        Double emergencyBoostFactor = parseDoubleField(emergencyBoostFactorField, "Emergency boost factor",
+                config.getEmergencyBoostFactor(), errors);
+        Integer minQueueForSwitch = parseIntField(minQueueForSwitchField, "Min queue for switch",
+                config.getMinQueueForSwitch(), errors);
 
-    Integer nextTlsInfoPeriod = parseIntField(nextTlsInfoUpdatePeriodField, "Next TLS update period", config.getNextTlsInfoUpdatePeriod(), errors);
-    Integer vehicleColorPeriod = parseIntField(vehicleColorUpdatePeriodField, "Vehicle color update period", config.getVehicleColorUpdatePeriod(), errors);
-    Integer emissionUpdatePeriod = parseIntField(emissionUpdatePeriodField, "Emissions update period", config.getEmissionUpdatePeriodTicks(), errors);
-    Integer dashboardRefreshPeriod = parseIntField(dashboardRefreshPeriodField, "Dashboard overall refresh", config.getDashboardRefreshPeriodTicks(), errors);
-    Integer dashboardTopRefreshPeriod = parseIntField(dashboardTopRefreshPeriodField, "Dashboard top refresh", config.getDashboardTopRefreshPeriodTicks(), errors);
-    Integer dashboardMidRefreshPeriod = parseIntField(dashboardMidRefreshPeriodField, "Dashboard mid refresh", config.getDashboardMidRefreshPeriodTicks(), errors);
-    Integer dashboardBottomRefreshPeriod = parseIntField(dashboardBottomRefreshPeriodField, "Dashboard bottom refresh", config.getDashboardBottomRefreshPeriodTicks(), errors);
+        Integer nextTlsInfoPeriod = parseIntField(nextTlsInfoUpdatePeriodField, "Next TLS update period",
+                config.getNextTlsInfoUpdatePeriod(), errors);
+        Integer vehicleColorPeriod = parseIntField(vehicleColorUpdatePeriodField, "Vehicle color update period",
+                config.getVehicleColorUpdatePeriod(), errors);
+        Integer emissionUpdatePeriod = parseIntField(emissionUpdatePeriodField, "Emissions update period",
+                config.getEmissionUpdatePeriodTicks(), errors);
+        Integer dashboardRefreshPeriod = parseIntField(dashboardRefreshPeriodField, "Dashboard overall refresh",
+                config.getDashboardRefreshPeriodTicks(), errors);
+        Integer dashboardTopRefreshPeriod = parseIntField(dashboardTopRefreshPeriodField, "Dashboard top refresh",
+                config.getDashboardTopRefreshPeriodTicks(), errors);
+        Integer dashboardMidRefreshPeriod = parseIntField(dashboardMidRefreshPeriodField, "Dashboard mid refresh",
+                config.getDashboardMidRefreshPeriodTicks(), errors);
+        Integer dashboardBottomRefreshPeriod = parseIntField(dashboardBottomRefreshPeriodField,
+                "Dashboard bottom refresh", config.getDashboardBottomRefreshPeriodTicks(), errors);
 
         if (!errors.isEmpty()) {
             showValidationErrors(errors);
@@ -443,6 +466,7 @@ public class SimConfigDialog extends Stage {
         config.setMaxGreenTicks(maxGreen);
         config.setRandomTlSwitchProbability(randomTlProb);
         config.setMaxRedTicks(maxRed);
+        config.setYellowMaxTicks(yellowMax);
         config.setHysteresis(hysteresis);
         config.setQueueSpeedThreshold(queueSpeedThreshold);
         config.setMaxQueueDistance(maxQueueDistance);
@@ -459,15 +483,15 @@ public class SimConfigDialog extends Stage {
         config.setLogLiveSpawning(logLiveSpawningCheck.isSelected());
         config.setLogConfigChanges(logConfigChangesCheck.isSelected());
 
-    config.setCacheVehicleStaticProps(cacheVehicleStaticPropsCheck.isSelected());
-    config.setNextTlsInfoUpdatePeriod(nextTlsInfoPeriod);
-    config.setVehicleColorUpdatePeriod(vehicleColorPeriod);
-    config.setEmissionUpdatePeriodTicks(emissionUpdatePeriod);
-    config.setAggregateEmissionsByVehicles(aggregateEmissionsByVehiclesCheck.isSelected());
-    config.setDashboardRefreshPeriodTicks(dashboardRefreshPeriod);
-    config.setDashboardTopRefreshPeriodTicks(dashboardTopRefreshPeriod);
-    config.setDashboardMidRefreshPeriodTicks(dashboardMidRefreshPeriod);
-    config.setDashboardBottomRefreshPeriodTicks(dashboardBottomRefreshPeriod);
+        config.setCacheVehicleStaticProps(cacheVehicleStaticPropsCheck.isSelected());
+        config.setNextTlsInfoUpdatePeriod(nextTlsInfoPeriod);
+        config.setVehicleColorUpdatePeriod(vehicleColorPeriod);
+        config.setEmissionUpdatePeriodTicks(emissionUpdatePeriod);
+        config.setAggregateEmissionsByVehicles(aggregateEmissionsByVehiclesCheck.isSelected());
+        config.setDashboardRefreshPeriodTicks(dashboardRefreshPeriod);
+        config.setDashboardTopRefreshPeriodTicks(dashboardTopRefreshPeriod);
+        config.setDashboardMidRefreshPeriodTicks(dashboardMidRefreshPeriod);
+        config.setDashboardBottomRefreshPeriodTicks(dashboardBottomRefreshPeriod);
 
         SimulationGUI gui = SimulationGUI.getGUI();
         if (gui != null) {
@@ -496,6 +520,7 @@ public class SimConfigDialog extends Stage {
             addChange(changes, "Max green (ticks)", oldMaxGreen, config.getMaxGreenTicks());
             addChange(changes, "Random switch p", oldRandomTlProb, config.getRandomTlSwitchProbability());
             addChange(changes, "Max red (ticks)", oldMaxRed, config.getMaxRedTicks());
+            addChange(changes, "Yellow max (ticks)", oldYellowMax, config.getYellowMaxTicks());
             addChange(changes, "Hysteresis", oldHysteresis, config.getHysteresis());
             addChange(changes, "Queue speed threshold", oldQueueSpeedThreshold, config.getQueueSpeedThreshold());
             addChange(changes, "Max queue distance", oldMaxQueueDistance, config.getMaxQueueDistance());
@@ -511,16 +536,23 @@ public class SimConfigDialog extends Stage {
             addChange(changes, "Log live spawning", oldLogLiveSpawning, config.isLogLiveSpawning());
             addChange(changes, "Log config changes", oldLogConfigChanges, config.isLogConfigChanges());
 
-            addChange(changes, "Cache vehicle static props", oldCacheVehicleStaticProps, config.isCacheVehicleStaticProps());
+            addChange(changes, "Cache vehicle static props", oldCacheVehicleStaticProps,
+                    config.isCacheVehicleStaticProps());
             addChange(changes, "Next TLS update period", oldNextTlsInfoPeriod, config.getNextTlsInfoUpdatePeriod());
             addChange(changes, "Vehicle color period", oldVehicleColorPeriod, config.getVehicleColorUpdatePeriod());
-            addChange(changes, "Emissions update period", oldEmissionUpdatePeriod, config.getEmissionUpdatePeriodTicks());
-            addChange(changes, "Aggregate emissions by vehicles", oldAggregateEmissions, config.isAggregateEmissionsByVehicles());
+            addChange(changes, "Emissions update period", oldEmissionUpdatePeriod,
+                    config.getEmissionUpdatePeriodTicks());
+            addChange(changes, "Aggregate emissions by vehicles", oldAggregateEmissions,
+                    config.isAggregateEmissionsByVehicles());
 
-            addChange(changes, "Dashboard refresh (overall)", oldDashboardRefresh, config.getDashboardRefreshPeriodTicks());
-            addChange(changes, "Dashboard refresh (top)", oldDashboardTopRefresh, config.getDashboardTopRefreshPeriodTicks());
-            addChange(changes, "Dashboard refresh (mid)", oldDashboardMidRefresh, config.getDashboardMidRefreshPeriodTicks());
-            addChange(changes, "Dashboard refresh (bottom)", oldDashboardBottomRefresh, config.getDashboardBottomRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (overall)", oldDashboardRefresh,
+                    config.getDashboardRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (top)", oldDashboardTopRefresh,
+                    config.getDashboardTopRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (mid)", oldDashboardMidRefresh,
+                    config.getDashboardMidRefreshPeriodTicks());
+            addChange(changes, "Dashboard refresh (bottom)", oldDashboardBottomRefresh,
+                    config.getDashboardBottomRefreshPeriodTicks());
 
             if (changes.isEmpty()) {
                 gui.addLog("✅ Settings updated (no changes).");
@@ -535,10 +567,10 @@ public class SimConfigDialog extends Stage {
     /**
      * Parses an integer field and collects validation errors.
      *
-     * @param field input field
-     * @param label field label for error messages
+     * @param field    input field
+     * @param label    field label for error messages
      * @param fallback fallback value when empty
-     * @param errors error list to append to
+     * @param errors   error list to append to
      * @return parsed integer or null when invalid
      */
     private Integer parseIntField(TextField field, String label, int fallback, List<String> errors) {
@@ -557,10 +589,10 @@ public class SimConfigDialog extends Stage {
     /**
      * Parses a double field and collects validation errors.
      *
-     * @param field input field
-     * @param label field label for error messages
+     * @param field    input field
+     * @param label    field label for error messages
      * @param fallback fallback value when empty
-     * @param errors error list to append to
+     * @param errors   error list to append to
      * @return parsed value or null when invalid
      */
     private Double parseDoubleField(TextField field, String label, double fallback, List<String> errors) {
@@ -594,8 +626,8 @@ public class SimConfigDialog extends Stage {
     /**
      * Adds a formatted change entry if the value changed.
      *
-     * @param changes list of change descriptions
-     * @param label change label
+     * @param changes  list of change descriptions
+     * @param label    change label
      * @param oldValue previous value
      * @param newValue new value
      */

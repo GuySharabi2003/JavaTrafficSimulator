@@ -13,10 +13,12 @@ public class RouteManager {
     private static final Logger log = LoggerFactory.getLogger(RouteManager.class);
     private static final Object TRACI_LOCK = new Object();
 
-    record RouteKey(String from, String to, String type) {}
+    record RouteKey(String from, String to, String type) {
+    }
 
     private static final class RouteComputationException extends RuntimeException {
         private static final long serialVersionUID = 1L;
+
         RouteComputationException(Exception cause) {
             super(cause);
         }
@@ -27,26 +29,27 @@ public class RouteManager {
         }
     }
 
-    private final java.util.concurrent.ConcurrentHashMap<RouteKey, StringVector> routeCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentHashMap<RouteKey, StringVector> routeCache = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Calculates a route between two edges and assigns it to an existing vehicle.
      * <p>
-     * If no route can be found, the method prints a warning and returns {@code false}
+     * If no route can be found, the method prints a warning and returns
+     * {@code false}
      * without changing the vehicle's route.
      *
      * @param vehId    vehicle id in SUMO
      * @param fromEdge start edge id
      * @param toEdge   destination edge id
      * @param vType    vehicle type (for example "car")
-     * @return {@code true} if a route was found and assigned, otherwise {@code false}
+     * @return {@code true} if a route was found and assigned, otherwise
+     *         {@code false}
      * @throws Exception if the TraCI call fails
      */
     public boolean assignRouteToVehicle(String vehId,
-                                        String fromEdge,
-                                        String toEdge,
-                                        String vType) throws Exception {
+            String fromEdge,
+            String toEdge,
+            String vType) throws Exception {
         var edges = getCachedRoute(fromEdge, toEdge, vType);
 
         if (edges == null || edges.isEmpty()) {
@@ -57,7 +60,7 @@ public class RouteManager {
         synchronized (TRACI_LOCK) {
             Vehicle.setRoute(vehId, edges);
         }
-        //System.out.println("New route for " + vehId + ": " + edges);
+        log.info("New route for {}: {}", vehId, edges);
         return true;
     }
 
@@ -74,8 +77,8 @@ public class RouteManager {
      * @throws Exception if the TraCI call fails
      */
     public StringVector findRoute(String fromEdge,
-                                  String toEdge,
-                                  String vType) throws Exception {
+            String toEdge,
+            String vType) throws Exception {
         return getCachedRoute(fromEdge, toEdge, vType);
     }
 
@@ -87,13 +90,14 @@ public class RouteManager {
      * @param fromEdge start edge id (usually the current edge of the vehicle)
      * @param toEdge   new destination edge id
      * @param vType    vehicle type to use for routing
-     * @return {@code true} if a route segment was found and appended, else {@code false}
+     * @return {@code true} if a route segment was found and appended, else
+     *         {@code false}
      * @throws Exception if the TraCI call fails
      */
     public boolean appendRouteForVehicle(String vehId,
-                                         String fromEdge,
-                                         String toEdge,
-                                         String vType) throws Exception {
+            String fromEdge,
+            String toEdge,
+            String vType) throws Exception {
         var segment = findRoute(fromEdge, toEdge, vType);
         if (segment.isEmpty()) {
             log.error("No route segment from {} to {} found.", fromEdge, toEdge);
@@ -121,8 +125,8 @@ public class RouteManager {
      * @throws Exception if the TraCI call fails
      */
     public boolean routeExists(String fromEdge,
-                               String toEdge,
-                               String vType) throws Exception {
+            String toEdge,
+            String vType) throws Exception {
         var edges = getCachedRoute(fromEdge, toEdge, vType);
         return edges != null && !edges.isEmpty();
     }
@@ -149,11 +153,12 @@ public class RouteManager {
     }
 
     /**
-     * Returns a cached route for the given endpoints and vehicle type, computing it if needed.
+     * Returns a cached route for the given endpoints and vehicle type, computing it
+     * if needed.
      *
      * @param fromEdge start edge
-     * @param toEdge destination edge
-     * @param vType vehicle type
+     * @param toEdge   destination edge
+     * @param vType    vehicle type
      * @return edge sequence representing the route
      * @throws Exception if route computation fails
      */

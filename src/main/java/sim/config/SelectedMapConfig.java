@@ -5,7 +5,7 @@ public class SelectedMapConfig {
     private static int initialVehicleCount = 100;
 
     public static void setSelectedConfigPath(String path) {
-    selectedConfigPath = path;
+        selectedConfigPath = path;
     }
 
     public static String getSelectedConfigPath() {
@@ -15,6 +15,7 @@ public class SelectedMapConfig {
     public static void setInitialVehicleCount(int count) {
         initialVehicleCount = count;
     }
+
     public static int getInitialVehicleCount() {
         return initialVehicleCount;
     }

@@ -1,4 +1,5 @@
 package sim;
+
 import java.util.List;
 
 import org.eclipse.sumo.libtraci.StringVector;
@@ -12,6 +13,7 @@ import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
+import sim.util.ResourceExtractor;
 
 /**
  * Entry point for the SUMO/libtraci traffic simulation.
@@ -36,6 +38,11 @@ public class Main {
      */
     public static void main(String[] args) {
         log.info("Starting SUMO simulation");
+        try {
+            ResourceExtractor.ensureExtracted();
+        } catch (Exception e) {
+            log.warn("Resource extraction failed; continuing with working directory", e);
+        }
         // let the GUI ask for sumocfg and start SUMO
         javafx.application.Application.launch(gui.SimulationGUI.class, args);
     }
@@ -106,8 +113,6 @@ public class Main {
         }
     }
 
-
-
     // ---------------------------------------------------------
     // Logging
     // ---------------------------------------------------------
@@ -121,9 +126,10 @@ public class Main {
      * @param simTime   current simulation time in seconds
      */
     private static void logTrafficLights(TrafficLightManager tlManager, SimConfig config,
-                                         long t, double simTime) {
+            long t, double simTime) {
 
-        if (!config.isLogTlsStatesPerTick()) return;
+        if (!config.isLogTlsStatesPerTick())
+            return;
 
         List<String> tlsIds = tlManager.getAllTrafficLights();
         log.debug("Tick {} (t={}s) | TLS: {}", t, simTime, tlsIds);
@@ -148,7 +154,8 @@ public class Main {
      */
     private static void logVehicles(VehicleManager vehicleManager, SimConfig config, long t) {
 
-        if (!config.isLogVehicleDetails() && !config.isLogVehicleCountPerTick()) return;
+        if (!config.isLogVehicleDetails() && !config.isLogVehicleCountPerTick())
+            return;
 
         List<SimVehicle> vehicles = vehicleManager.getVehiclesCached();
 
@@ -195,29 +202,32 @@ public class Main {
      * type are chosen. The actual creation and routing of the vehicle is
      * delegated to {@link RandomVehicles#spawnLiveVehicleWithRouting}.
      *
-     * @param controller simulation controller that provides access to managers
+     * @param controller  simulation controller that provides access to managers
      * @param edgeManager manager for SUMO edges
-     * @param config     simulation configuration (spawn rate and timing)
-     * @param t          current simulation tick counter
-     * @param simTime    current simulation time in seconds
+     * @param config      simulation configuration (spawn rate and timing)
+     * @param t           current simulation tick counter
+     * @param simTime     current simulation time in seconds
      */
     private static void handleLiveSpawning(SimulationController controller,
-                                           EdgeManager edgeManager,
-                                           SimConfig config,
-                                           long t,
-                                           double simTime) {
+            EdgeManager edgeManager,
+            SimConfig config,
+            long t,
+            double simTime) {
 
-        if (t % config.getLiveSpawnEveryTicks() != 0) return;
-        if (simTime < config.getLiveSpawnStartTime()) return;
-        if (simTime > config.getLiveSpawnEndTime()) return;
+        if (t % config.getLiveSpawnEveryTicks() != 0)
+            return;
+        if (simTime < config.getLiveSpawnStartTime())
+            return;
+        if (simTime > config.getLiveSpawnEndTime())
+            return;
 
-    // Warm up normal edges on simulation thread to avoid UI-thread TraCI calls
-    edgeManager.prefetchAllNormalEdgesOnce();
+        // Warm up normal edges on simulation thread to avoid UI-thread TraCI calls
+        edgeManager.prefetchAllNormalEdgesOnce();
 
         for (int i = 0; i < config.getLiveSpawnPerTick(); i++) {
             String fromEdge = edgeManager.getRandomNormalEdge();
-            String toEdge   = edgeManager.getRandomNormalEdge();
-            String typeId   = RandomVehicles.pickRandomType(config);
+            String toEdge = edgeManager.getRandomNormalEdge();
+            String typeId = RandomVehicles.pickRandomType(config);
 
             RandomVehicles.spawnLiveVehicleWithRouting(
                     controller,
@@ -225,8 +235,7 @@ public class Main {
                     toEdge,
                     i,
                     typeId,
-                    null
-            );
+                    null);
             if (config.isLogLiveSpawning()) {
                 log.debug("Spawned live vehicle attempt {} from {} to {} (type={})", i, fromEdge, toEdge, typeId);
             }
@@ -246,7 +255,7 @@ public class Main {
      * @throws UnsatisfiedLinkError if the library cannot be loaded
      */
     public static void loadNativeLib() {
-        String baseDir = System.getProperty("user.dir");
+        String baseDir = ResourceExtractor.getBaseDir().toString();
         String os = System.getProperty("os.name").toLowerCase();
 
         String libPath;
@@ -258,8 +267,22 @@ public class Main {
             libPath = baseDir + "/lib/libtracijni.so";
         }
 
-        log.debug("Loading native library from {}", libPath);
-        System.load(libPath);
+        try {
+            log.debug("Loading native library from {}", libPath);
+            System.load(libPath);
+        } catch (UnsatisfiedLinkError e) {
+            String fallbackBaseDir = System.getProperty("user.dir");
+            String fallbackPath;
+            if (os.contains("win")) {
+                fallbackPath = fallbackBaseDir + "\\lib\\libtracijni.dll";
+            } else if (os.contains("mac")) {
+                fallbackPath = fallbackBaseDir + "/lib/libtracijni.jnilib";
+            } else {
+                fallbackPath = fallbackBaseDir + "/lib/libtracijni.so";
+            }
+            log.warn("Failed to load native lib from extracted location; trying {}", fallbackPath, e);
+            System.load(fallbackPath);
+        }
     }
 
     /**
@@ -277,11 +300,16 @@ public class Main {
         String envBinary = System.getenv("SUMO_BINARY");
 
         if (envBinary != null && !envBinary.isBlank()) {
+            if (config != null && !config.isUseGui() && envBinary.toLowerCase().contains("sumo-gui")) {
+                return envBinary.replace("sumo-gui", "sumo");
+            }
             return envBinary;
         }
 
-        if (os.contains("win")) return config.getDefaultWindowsSumo();
-        if (os.contains("mac")) return config.getDefaultMacSumo();
+        if (os.contains("win"))
+            return config.getDefaultWindowsSumo();
+        if (os.contains("mac"))
+            return config.getDefaultMacSumo();
 
         return config.getDefaultLinuxSumo();
     }
@@ -302,9 +330,11 @@ public class Main {
         // Ensure the generated routes file for the selected sumocfg is loaded
         try {
             String cfgPath = config.getSumoConfigFile();
-            int idx = (cfgPath != null) ? cfgPath.lastIndexOf('/') : -1;
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : "SumoConfig";
-            String routesGen = baseDir + "/routes.rou.gen.xml";
+            java.io.File cfgFile = (cfgPath != null) ? new java.io.File(cfgPath) : null;
+            String baseDir = (cfgFile != null && cfgFile.getParent() != null)
+                    ? cfgFile.getParent()
+                    : ResourceExtractor.getBaseDir().resolve("SumoConfig").toString();
+            String routesGen = baseDir + java.io.File.separator + "routes.rou.gen.xml";
             cmd.add("--route-files");
             cmd.add(routesGen);
             log.debug("Adding route file override: {}", routesGen);
@@ -335,6 +365,8 @@ public class Main {
                 controller.stop();
                 log.info("SimulationController stopped");
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            log.warn("Failed to shut down SimulationController properlly", t);
+        }
     }
 }

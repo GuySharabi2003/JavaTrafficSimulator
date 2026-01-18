@@ -26,7 +26,8 @@ public class DashboardBottomPanel {
     private final NumberAxis xNoiseEmissionsAxis = new NumberAxis();
     private final NumberAxis yNoiseEmissionsAxis = new NumberAxis();
     private final Series<Number, Number> noiseEmissionsSeries = new Series<>();
-    private final LineChart<Number, Number> noiseEmissionsChart = new LineChart<>(xNoiseEmissionsAxis, yNoiseEmissionsAxis);
+    private final LineChart<Number, Number> noiseEmissionsChart = new LineChart<>(xNoiseEmissionsAxis,
+            yNoiseEmissionsAxis);
 
     private final PieChart vehicleColorPieChart = new PieChart(); // Pie Chart for Vehicle Color Distribution
     private final ObservableList<PieChart.Data> colorPieChartData = FXCollections.observableArrayList();
@@ -71,7 +72,6 @@ public class DashboardBottomPanel {
         emissionsChartBox2.setAlignment(Pos.CENTER);
         emissionsChartBox2.getStyleClass().add("dashboard-panel");
 
-
         // Setup Pie Chart for Vehicle Color Distribution
         setupColorPieChart();
         HBox pieChartBox = new HBox(vehicleColorPieChart);
@@ -83,7 +83,6 @@ public class DashboardBottomPanel {
         HBox.setHgrow(vehicleColorPieChart, Priority.ALWAYS);
         pieChartBox.setAlignment(Pos.CENTER);
         pieChartBox.getStyleClass().add("dashboard-panel");
-
 
         // Add all chart boxes to the root HBox
         root.getChildren().addAll(emissionsChartBox1, pieChartBox, emissionsChartBox2);
@@ -100,14 +99,15 @@ public class DashboardBottomPanel {
     public void setupEmissionsChart(String emissionType, NumberAxis xAxis, NumberAxis yAxis,
             Series<Number, Number> emissionsSeries, LineChart<Number, Number> emissionsChart) {
 
-        //decide unit based on emission type
+        // decide unit based on emission type
         String unit;
         if (emissionType.equals("CO2")) {
             unit = "(g)";
         } else if (emissionType.equals("Noise")) {
             unit = "(dB(A))";
         } else {
-            unit = "Invalid Unit";}
+            unit = "Invalid Unit";
+        }
 
         // Axes
         xAxis.setLabel("Time (s)");
@@ -122,7 +122,7 @@ public class DashboardBottomPanel {
         yAxis.setAnimated(false);
         yAxis.getStyleClass().add("chart");
 
-        //Series
+        // Series
         emissionsSeries.setName("Emissions");
 
         // Create the Line Chart
@@ -131,7 +131,7 @@ public class DashboardBottomPanel {
         emissionsChart.setCreateSymbols(false);
         emissionsChart.setAnimated(true);
         emissionsChart.getStyleClass().add("chart");
-        
+
         // Add specific style class for emission type
         if (emissionType.equals("CO2")) {
             emissionsChart.getStyleClass().add("co2-line-chart");
@@ -146,33 +146,30 @@ public class DashboardBottomPanel {
      * Adds data categories for vehicle colors and connects data to the pie chart
      */
     public void setupColorPieChart() {
- 
-            // Pie Chart Data
-            vehicleColorPieChart.setTitle("Vehicle Color Distribution");
-            PieChart.Data blueData = new PieChart.Data("Blue", 0);
-            PieChart.Data redData = new PieChart.Data("Red", 0);
-            PieChart.Data greenData = new PieChart.Data("Green", 0);
-            PieChart.Data yellowData = new PieChart.Data("Yellow", 0);
-            PieChart.Data orangeData = new PieChart.Data("Orange", 0);
 
+        // Pie Chart Data
+        vehicleColorPieChart.setTitle("Vehicle Color Distribution");
+        PieChart.Data blueData = new PieChart.Data("Blue", 0);
+        PieChart.Data redData = new PieChart.Data("Red", 0);
+        PieChart.Data greenData = new PieChart.Data("Green", 0);
+        PieChart.Data yellowData = new PieChart.Data("Yellow", 0);
+        PieChart.Data orangeData = new PieChart.Data("Orange", 0);
 
-            // Add data to Pie Chart
-            colorPieChartData.addAll(
+        // Add data to Pie Chart
+        colorPieChartData.addAll(
                 blueData,
                 redData,
                 greenData,
                 yellowData,
-                orangeData
-            );
+                orangeData);
 
-            vehicleColorPieChart.setData(colorPieChartData);
-            vehicleColorPieChart.getStyleClass().add("chart");
-            
-            // Set actual colors for each slice
-            javafx.application.Platform.runLater(() -> {
-                applyColorsToPieChart();
-            });
-        
+        vehicleColorPieChart.setData(colorPieChartData);
+        vehicleColorPieChart.getStyleClass().add("chart");
+
+        // Set actual colors for each slice
+        javafx.application.Platform.runLater(() -> {
+            applyColorsToPieChart();
+        });
 
     }
 
@@ -183,7 +180,7 @@ public class DashboardBottomPanel {
         for (int i = 0; i < colorPieChartData.size(); i++) {
             PieChart.Data data = colorPieChartData.get(i);
             javafx.scene.Node node = data.getNode();
-            
+
             String color = switch (i) {
                 case 0 -> "#0000FF"; // Blue
                 case 1 -> "#FF0000"; // Red
@@ -192,13 +189,13 @@ public class DashboardBottomPanel {
                 case 4 -> "#FF9900"; // Orange
                 default -> "#808080"; // Gray fallback
             };
-            
+
             // Apply color to pie slice
             if (node != null) {
                 node.setStyle("-fx-pie-color: " + color + ";");
             }
         }
-        
+
         // Apply colors to legend symbols
         javafx.application.Platform.runLater(() -> {
             for (javafx.scene.Node n : vehicleColorPieChart.lookupAll(".chart-legend-item")) {
@@ -213,7 +210,7 @@ public class DashboardBottomPanel {
                         case "Orange" -> "#FF9900";
                         default -> "#808080";
                     };
-                    
+
                     // Find the legend symbol (usually a Region node)
                     if (label.getGraphic() != null && label.getGraphic() instanceof javafx.scene.layout.Region) {
                         javafx.scene.layout.Region symbol = (javafx.scene.layout.Region) label.getGraphic();
@@ -231,7 +228,8 @@ public class DashboardBottomPanel {
      * @param colorCounts Map of color filters to counts
      */
     public void updateColorPieChart(java.util.Map<ColorFilter, Integer> colorCounts) {
-        if (colorCounts == null) return;
+        if (colorCounts == null)
+            return;
 
         int blueCount = colorCounts.getOrDefault(ColorFilter.BLUE, 0);
         int redCount = colorCounts.getOrDefault(ColorFilter.RED, 0);
@@ -245,20 +243,20 @@ public class DashboardBottomPanel {
         colorPieChartData.get(2).setPieValue(greenCount);
         colorPieChartData.get(3).setPieValue(yellowCount);
         colorPieChartData.get(4).setPieValue(orangeCount);
-        
+
         // Reapply colors after data update
         applyColorsToPieChart();
     }
- 
+
     /**
      * Appends a new emissions data point and keeps the chart window bounded.
      *
-     * @param time simulation time in seconds
-     * @param co2EmissionValue CO2 emission value
+     * @param time               simulation time in seconds
+     * @param co2EmissionValue   CO2 emission value
      * @param noiseEmissionValue noise emission value
      */
     public void updateEmissionsChart(double time, double co2EmissionValue, double noiseEmissionValue) {
-        
+
         co2EmissionsSeries.getData().add(new XYChart.Data<>(time, co2EmissionValue)); // Add new emission data point
         noiseEmissionsSeries.getData().add(new XYChart.Data<>(time, noiseEmissionValue)); // Add new emission data point
 
@@ -269,7 +267,7 @@ public class DashboardBottomPanel {
 
             xCO2EmissionsAxis.setLowerBound(Math.max(0, time - 100));
             xCO2EmissionsAxis.setUpperBound(time);
-        
+
             xNoiseEmissionsAxis.setLowerBound(Math.max(0, time - 100));
             xNoiseEmissionsAxis.setUpperBound(time);
         }
@@ -285,8 +283,5 @@ public class DashboardBottomPanel {
     public HBox getRoot() {
         return root;
     }
-
-
-
 
 }
