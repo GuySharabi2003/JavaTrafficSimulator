@@ -21,6 +21,7 @@ import sim.Main;
 import sim.config.SimConfig;
 import sim.core.SimulationController;
 import sim.model.SimVehicle;
+import sim.util.ResourceExtractor;
 
 /**
  * Main JavaFX entry point for the SUMO traffic simulation GUI.
@@ -70,7 +71,7 @@ public class SimulationGUI extends Application {
         final String[] result = new String[1];
         final int[] initialVehicles = new int[1];
         Stage dialogStage = new Stage();
-        File configDir = new File("SumoConfig");
+        File configDir = ResourceExtractor.getBaseDir().resolve("SumoConfig").toFile();
         File[] configs = configDir.listFiles((dir, name) -> name.endsWith(".sumocfg"));
         List<String> configNames = new ArrayList<>();
         if (configs != null) {
@@ -97,7 +98,7 @@ public class SimulationGUI extends Application {
         javafx.scene.control.TextField vehicleField = new javafx.scene.control.TextField("100");
         javafx.scene.control.Button okButton = new javafx.scene.control.Button("OK");
         okButton.setOnAction(e -> {
-            result[0] = "SumoConfig/" + choiceBox.getValue();
+            result[0] = new File(configDir, choiceBox.getValue()).getAbsolutePath();
             try {
                 initialVehicles[0] = Integer.parseInt(vehicleField.getText().trim());
             } catch (Exception ex) {

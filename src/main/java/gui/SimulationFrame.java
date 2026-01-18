@@ -144,10 +144,11 @@ public class SimulationFrame {
         String netPath = resolveNetPathFromConfig(simCfg);
         if (netPath == null) {
             String cfgPath = simCfg != null ? simCfg.getSumoConfigFile() : null;
-            String baseDir = (cfgPath != null && cfgPath.lastIndexOf('/') > 0)
-                    ? cfgPath.substring(0, cfgPath.lastIndexOf('/'))
-                    : "SumoConfig";
-            netPath = baseDir + "/net.net.xml";
+            java.io.File cfgFile = (cfgPath != null) ? new java.io.File(cfgPath) : null;
+            String baseDir = (cfgFile != null && cfgFile.getParent() != null)
+                    ? cfgFile.getParent()
+                    : sim.util.ResourceExtractor.getBaseDir().resolve("SumoConfig").toString();
+            netPath = baseDir + java.io.File.separator + "net.net.xml";
             try {
                 viewModel.log("Net-file not found in selected config; falling back to: " + netPath);
             } catch (Exception e) {
@@ -200,7 +201,11 @@ public class SimulationFrame {
             } catch (Exception e) {
                 log.debug("Failed to write log entry for map load failure", e);
             }
-            simulationPanel.loadNetFile("SumoConfig/net.net.xml");
+            String fallbackNet = sim.util.ResourceExtractor.getBaseDir()
+                    .resolve("SumoConfig")
+                    .resolve("net.net.xml")
+                    .toString();
+            simulationPanel.loadNetFile(fallbackNet);
             startEdgeCombo.getItems().setAll("🎲 Random");
             startEdgeCombo.getItems().addAll(simulationPanel.getAllStreetNames());
             destinationEdgeCombo.getItems().setAll("🎲 Random");
@@ -213,7 +218,7 @@ public class SimulationFrame {
             simulationPanel.redraw(filterPanel.getFilteredVehicles());
             SimulationGUI.getGUI().notifyMapLoaded();
             try {
-                viewModel.log("Error resolving net from selected config; using fallback: SumoConfig/net.net.xml");
+                viewModel.log("Error resolving net from selected config; using fallback: " + fallbackNet);
             } catch (Exception e) {
                 log.debug("Failed to write log entry for net resolve failure", e);
             }
@@ -265,8 +270,8 @@ public class SimulationFrame {
             String cfgPath = config.getSumoConfigFile();
             if (cfgPath == null || cfgPath.isEmpty())
                 return null;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+            java.io.File cfgFile = new java.io.File(cfgPath);
+            String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
             javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
             javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
@@ -281,7 +286,7 @@ public class SimulationFrame {
             String netName = ((org.w3c.dom.Element) nets.item(0)).getAttribute("value");
             if (netName == null || netName.isEmpty())
                 return null;
-            return baseDir + "/" + netName;
+            return baseDir + java.io.File.separator + netName;
         } catch (Exception e) {
             return null;
         }
@@ -300,8 +305,8 @@ public class SimulationFrame {
             String cfgPath = config.getSumoConfigFile();
             if (cfgPath == null || cfgPath.isEmpty())
                 return null;
-            int idx = cfgPath.lastIndexOf('/');
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+            java.io.File cfgFile = new java.io.File(cfgPath);
+            String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
             javax.xml.parsers.DocumentBuilderFactory dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance();
             javax.xml.parsers.DocumentBuilder db = dbf.newDocumentBuilder();
@@ -325,7 +330,7 @@ public class SimulationFrame {
                     continue;
                 String lower = trimmed.toLowerCase();
                 if (lower.endsWith(".poly.xml") || lower.endsWith(".poly.xml.gz")) {
-                    polyPaths.add(baseDir + "/" + trimmed);
+                    polyPaths.add(baseDir + java.io.File.separator + trimmed);
                 }
             }
             return polyPaths;

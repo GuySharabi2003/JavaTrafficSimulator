@@ -75,8 +75,8 @@ public final class NetXmlCache {
         String cfgPath = cfg.getSumoConfigFile();
         if (cfgPath == null || cfgPath.isEmpty())
             return null;
-        int idx = cfgPath.lastIndexOf('/');
-        String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : ".";
+        java.io.File cfgFile = new java.io.File(cfgPath);
+        String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
         XMLInputFactory factory = newXmlInputFactory();
         try (InputStream in = new BufferedInputStream(new FileInputStream(cfgPath), XML_BUFFER_SIZE)) {
@@ -87,7 +87,7 @@ public final class NetXmlCache {
                     if (event == XMLStreamConstants.START_ELEMENT && "net-file".equals(reader.getLocalName())) {
                         String netFileName = reader.getAttributeValue(null, "value");
                         if (netFileName != null && !netFileName.isEmpty()) {
-                            return baseDir + "/" + netFileName;
+                            return baseDir + java.io.File.separator + netFileName;
                         }
                     }
                 }

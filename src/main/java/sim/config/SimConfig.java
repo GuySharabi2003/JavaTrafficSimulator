@@ -14,7 +14,10 @@ public class SimConfig {
     private int initialRandomVehicles = 100;
 
     // --- 2. SUMO / Paths & startup ---
-    private String sumoConfigFile = "SumoConfig/sumo.sumocfg";
+        private String sumoConfigFile = sim.util.ResourceExtractor.getBaseDir()
+            .resolve("SumoConfig")
+            .resolve("sumo.sumocfg")
+            .toString();
 
     /**
      * CConstructor that takes the path to the .sumocfg file.
@@ -33,7 +36,7 @@ public class SimConfig {
     private String defaultWindowsSumo = "C:\\Program Files (x86)\\Eclipse\\Sumo\\bin\\sumo.exe";
     private String defaultMacSumo = "/opt/homebrew/bin/sumo";
     private String defaultLinuxSumo = "sumo";
-    private boolean useGui = true; // sumo-gui vs. sumo
+    private boolean useGui = false; // sumo-gui vs. sumo (default: no external SUMO GUI)
 
     // --- Optimization flags (backend performance) ---
     // Cache mostly static vehicle properties (length/width/color) per vehicle to

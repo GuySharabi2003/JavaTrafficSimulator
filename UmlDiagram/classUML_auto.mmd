@@ -154,6 +154,7 @@ classDiagram
         ~fastestVehiclesBox$: VBox
         ~travelTimeDistributionTextLabel$: Label
         ~travelTimeDistributionBox$: VBox
+        ~rows$: return
         ~lines$: String[]
         ~rows$: return
         ~menu$: ContextMenu
@@ -209,9 +210,12 @@ classDiagram
         ~baseDir$: String
         ~os$: String
         ~libPath$: String
+        ~fallbackBaseDir$: String
+        ~fallbackPath$: String
+        ~os$: String
+        ~envBinary$: String
         ~cmd$: StringVector
         ~cfgPath$: String
-        ~idx$: int
         ~baseDir$: String
         ~routesGen$: String
         ~cmd$: return
@@ -275,6 +279,7 @@ classDiagram
         ~doc$: var
         ~vTypes$: NodeList
         ~edgesAttr$: String
+        ~false$: return
         ~edges$: String[]
         ~true$: return
         ~baseDir$: String
@@ -316,11 +321,12 @@ classDiagram
         ~ok$: boolean
         ~r$: double
         ~colorParts$: String[]
+        ~null$: return
         ~vClass$: String
         ~startIdx$: int
+        ~null$: return
         ~startIdx$: int
         ~cfgPath$: String
-        ~idx$: int
         ~baseDir$: String
         ~dbf$: var
         ~db$: var
@@ -354,7 +360,6 @@ classDiagram
     class RouteManager {
         -log$: Logger
         ~edges$: var
-        ~false$: return
         ~true$: return
         ~segment$: var
         ~false$: return
@@ -548,7 +553,6 @@ classDiagram
         ~tBeforeTl$: long
         ~tAfterTl$: long
         +enqueueLiveSpawn(fromEdge: String, toEdge: String, typeId: String) void
-        +enqueueLiveSpawn(fromEdge: String, toEdge: String, typeId: String, color: TraCIColor) void
         +getLatestStatsSnapshot() StatsSnapshot
         +getVehicleManager() VehicleManager
         +getTrafficLightManager() TrafficLightManager
@@ -585,10 +589,14 @@ classDiagram
         ~resolvedNetPath$: String
         ~controller$: var
         ~tick$: long
+        ~null$: return
         ~cfgPath$: String
-        ~idx$: int
+        ~null$: return
         ~baseDir$: String
+        ~null$: return
+        ~null$: return
         ~addValue$: String
+        ~null$: return
         ~files$: String[]
         ~polyPaths$: List<String>
         ~polyPaths$: return
@@ -607,6 +615,7 @@ classDiagram
         ~routeFuture$: Future<Void>
         ~netData$: ParsedNetData
         ~polys$: List<ParsedPolyData>
+        ~null$: return
         ~parsedNetPolylines$: List<List<Point2D>>
         ~parsedLaneShapes$: List<LaneShape>
         ~parsedLaneBounds$: List<Rectangle2D>
@@ -620,9 +629,12 @@ classDiagram
         ~name$: String
         ~edgeId$: String
         ~polys$: List<ParsedPolyData>
+        ~polys$: return
         ~validPaths$: List<String>
+        ~polys$: return
         ~pool$: ExecutorService
         ~polys$: return
+        ~null$: return
         ~parsedPolys$: List<PolyShape>
         ~factory$: XMLInputFactory
         ~reader$: XMLStreamReader
@@ -801,9 +813,6 @@ classDiagram
         ~logInfo$: VBox
         ~logScroll$: ScrollPane
         ~filterTitledPane$: TitledPane
-        ~if(null: getSelectedVehicleID() ==) else
-        ~if() else
-        ~if(null: getValue() ==) else
         +getRoot() VBox
     }
 
@@ -812,8 +821,8 @@ classDiagram
         ~cachedSimTimeSeconds$: return
         ~vehicles$: List<SimVehicle>
         ~colorCounts$: return
+        ~currentTime$: double
         ~currentVehicles$: List<SimVehicle>
-        ~vehicleId$: String
         ~betweenVehicles$: List<SimVehicle>
         ~vehicles$: List<SimVehicle>
         ~betweenVehicles$: return
@@ -850,6 +859,7 @@ classDiagram
         ~vehiclesBetweenSpeed$: int
         ~vehiclesBelowSpeed$: int
         ~vehiclesExceedingSpeed$: int
+        ~filtersActive$: boolean
         ~averageSpeed$: double
         ~averageDistance$: double
         ~averageSpeedOverTime$: double
@@ -858,12 +868,15 @@ classDiagram
         ~sortedByDistance$: List<SimVehicle>
         ~totalCO2$: double
         ~totalNoise$: double
+        ~edgeId$: String
+        ~displayName$: String
         ~averageVehiclesPerEdge$: double
         ~averageCarsPerEdge$: double
         ~averageVehiclesPerEdgeCached$: double
         ~totalWaitingTime$: double
+        ~hasWaitingTime$: boolean
+        ~laneId$: String
         ~totalTravelTimeAllLanes$: double
-        ~laneIds$: StringVector
         ~averageWaitingTime$: double
         ~avgTravelTime$: double
         ~maxTravelTime$: double
@@ -874,6 +887,7 @@ classDiagram
         ~totalCO2Aggregated$: double
         ~totalNoiseAggregated$: double
         ~bundle$: return
+        ~null$: return
         ~edgeId$: String
         ~edgeName$: String
         ~filteredVehicles$: List<SimVehicle>
@@ -946,6 +960,7 @@ classDiagram
         ~phaseCount$: int
         ~current$: int
         ~next$: int
+        ~0$: return
         +setCurrentTick(tick: long) void
         +getCurrentTick() long
         +getAllTrafficLights() List<String>

@@ -13,6 +13,7 @@ import sim.manager.EdgeManager;
 import sim.manager.TrafficLightManager;
 import sim.manager.VehicleManager;
 import sim.model.SimVehicle;
+import sim.util.ResourceExtractor;
 
 /**
  * Entry point for the SUMO/libtraci traffic simulation.
@@ -37,6 +38,11 @@ public class Main {
      */
     public static void main(String[] args) {
         log.info("Starting SUMO simulation");
+        try {
+            ResourceExtractor.ensureExtracted();
+        } catch (Exception e) {
+            log.warn("Resource extraction failed; continuing with working directory", e);
+        }
         // let the GUI ask for sumocfg and start SUMO
         javafx.application.Application.launch(gui.SimulationGUI.class, args);
     }
@@ -249,7 +255,7 @@ public class Main {
      * @throws UnsatisfiedLinkError if the library cannot be loaded
      */
     public static void loadNativeLib() {
-        String baseDir = System.getProperty("user.dir");
+        String baseDir = ResourceExtractor.getBaseDir().toString();
         String os = System.getProperty("os.name").toLowerCase();
 
         String libPath;
@@ -261,8 +267,22 @@ public class Main {
             libPath = baseDir + "/lib/libtracijni.so";
         }
 
-        log.debug("Loading native library from {}", libPath);
-        System.load(libPath);
+        try {
+            log.debug("Loading native library from {}", libPath);
+            System.load(libPath);
+        } catch (UnsatisfiedLinkError e) {
+            String fallbackBaseDir = System.getProperty("user.dir");
+            String fallbackPath;
+            if (os.contains("win")) {
+                fallbackPath = fallbackBaseDir + "\\lib\\libtracijni.dll";
+            } else if (os.contains("mac")) {
+                fallbackPath = fallbackBaseDir + "/lib/libtracijni.jnilib";
+            } else {
+                fallbackPath = fallbackBaseDir + "/lib/libtracijni.so";
+            }
+            log.warn("Failed to load native lib from extracted location; trying {}", fallbackPath, e);
+            System.load(fallbackPath);
+        }
     }
 
     /**
@@ -280,6 +300,9 @@ public class Main {
         String envBinary = System.getenv("SUMO_BINARY");
 
         if (envBinary != null && !envBinary.isBlank()) {
+            if (config != null && !config.isUseGui() && envBinary.toLowerCase().contains("sumo-gui")) {
+                return envBinary.replace("sumo-gui", "sumo");
+            }
             return envBinary;
         }
 
@@ -307,9 +330,11 @@ public class Main {
         // Ensure the generated routes file for the selected sumocfg is loaded
         try {
             String cfgPath = config.getSumoConfigFile();
-            int idx = (cfgPath != null) ? cfgPath.lastIndexOf('/') : -1;
-            String baseDir = (idx > 0) ? cfgPath.substring(0, idx) : "SumoConfig";
-            String routesGen = baseDir + "/routes.rou.gen.xml";
+            java.io.File cfgFile = (cfgPath != null) ? new java.io.File(cfgPath) : null;
+            String baseDir = (cfgFile != null && cfgFile.getParent() != null)
+                    ? cfgFile.getParent()
+                    : ResourceExtractor.getBaseDir().resolve("SumoConfig").toString();
+            String routesGen = baseDir + java.io.File.separator + "routes.rou.gen.xml";
             cmd.add("--route-files");
             cmd.add(routesGen);
             log.debug("Adding route file override: {}", routesGen);

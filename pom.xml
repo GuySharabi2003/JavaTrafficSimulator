@@ -171,6 +171,19 @@
 
 
   <build>
+      <resources>
+        <resource>
+          <directory>src/main/resources</directory>
+        </resource>
+        <resource>
+          <directory>${project.basedir}/SumoConfig</directory>
+          <targetPath>SumoConfig</targetPath>
+        </resource>
+        <resource>
+          <directory>${project.basedir}/lib</directory>
+          <targetPath>lib</targetPath>
+        </resource>
+      </resources>
     <plugins>
       <!-- Compiler -->
       <plugin>

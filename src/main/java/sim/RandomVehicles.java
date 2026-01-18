@@ -288,10 +288,14 @@ public class RandomVehicles {
         // Basisverzeichnis aus cfg.getSumoConfigFile() ableiten
         String sumoConfigPath = (cfg != null) ? cfg.getSumoConfigFile() : null;
         if (sumoConfigPath == null || sumoConfigPath.isEmpty()) {
-            return "SumoConfig";
+            return sim.util.ResourceExtractor.getBaseDir().resolve("SumoConfig").toString();
         }
-        int idx = sumoConfigPath.lastIndexOf('/');
-        return (idx > 0) ? sumoConfigPath.substring(0, idx) : "SumoConfig";
+        java.io.File cfgFile = new java.io.File(sumoConfigPath);
+        String parent = cfgFile.getParent();
+        if (parent != null && !parent.isEmpty()) {
+            return parent;
+        }
+        return sim.util.ResourceExtractor.getBaseDir().resolve("SumoConfig").toString();
     }
 
     /**
@@ -705,8 +709,8 @@ public class RandomVehicles {
         if (cfgPath == null || cfgPath.isEmpty()) {
             throw new exceptdif.Exceptions.MissingSumoConfigFileException();
         }
-        int idx = cfgPath.lastIndexOf('/');
-        String baseDir = idx > 0 ? cfgPath.substring(0, idx) : ".";
+        java.io.File cfgFile = new java.io.File(cfgPath);
+        String baseDir = (cfgFile.getParent() != null) ? cfgFile.getParent() : ".";
 
         var dbf = DocumentBuilderFactory.newInstance();
         var db = dbf.newDocumentBuilder();
@@ -721,7 +725,7 @@ public class RandomVehicles {
         String netFileName = ((Element) netFileNodes.item(0)).getAttribute("value");
         if (netFileName == null || netFileName.isEmpty())
             throw new exceptdif.Exceptions.InvalidSumoConfigException("<net-file> without value");
-        String netPath = baseDir + "/" + netFileName;
+        String netPath = baseDir + java.io.File.separator + netFileName;
 
         // Parse net.xml and build adjacency from explicit <connection from= to=>
         // entries
