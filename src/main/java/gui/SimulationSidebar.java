@@ -228,7 +228,9 @@ public class SimulationSidebar {
 
         VBox vehicleParameters = new VBox(4, addVehicleRow, colorBox, startEdgeCombo, destinationEdgeCombo);
 
-        // Selected vehicle controls
+        //------Selected vehicle controls--------
+
+        // Selected vehicle labels
         Label selectedVehicleLabel = new Label("🚗👆 Selected Vehicle");
         selectedVehicleLabel.getStyleClass().add("section_label");
         selectedVehicleLabel.setMaxWidth(Double.MAX_VALUE);
@@ -241,6 +243,96 @@ public class SimulationSidebar {
         selectedVehicleTypeLabel.getStyleClass().add("standard-label");
         selectedVehicleTypeLabel.setMaxWidth(Double.MAX_VALUE);
 
+
+        // selected vehicle speed controls
+        TextField setSpeedField = new TextField();
+        setSpeedField.setPromptText("Speed (km/h)");
+        setSpeedField.getStyleClass().add("amount_field");
+        setSpeedField.setPrefWidth(120);
+
+        Button setSpeedButton = new Button("💨 Set Speed");
+        setSpeedButton.getStyleClass().add("standard_button");
+        setSpeedButton.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(setSpeedButton, Priority.ALWAYS);
+        setSpeedButton.setOnAction(e -> { 
+
+            if (setSpeedField.getText().trim().isEmpty()) {
+                viewModel.log("❌ Speed Change failed. No speed value entered.");
+                return;
+            }
+
+            double vehicleNewSpeed = Double.parseDouble(setSpeedField.getText().trim());
+
+            if ((vehicleNewSpeed < 0.0) || (vehicleNewSpeed > 120.0)) {
+                viewModel.log("❌ Invalid speed: " + vehicleNewSpeed + " km/h. Please enter a value between 0 and 120 km/h.");
+            }
+            else if (SimulationPanel.getSelectedVehicleID() == null) {
+                viewModel.log("❌ Speed Change failed. No vehicle selected or vehicle not found.");
+            }
+            else {
+            vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed);
+            viewModel.log("💨 Set speed of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewSpeed + " km/h");
+            }
+
+        });
+
+            
+        // selected vehicle color controls
+        ComboBox<String> setColorCombo = new ComboBox<>();
+        setColorCombo.setPromptText("🎨 Color");
+        setColorCombo.getStyleClass().add("param_field");
+        setColorCombo.setMaxWidth(Double.MAX_VALUE);
+        setColorCombo.getItems().addAll("🔴 Red", "🟡 Yellow", "🟢 Green", "🔵 Blue", "🟠 Orange");
+
+        Button setColorButton = new Button("🎨 Set Color");
+        setColorButton.getStyleClass().add("standard_button");
+        setColorButton.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(setColorButton, Priority.ALWAYS);
+        setColorButton.setOnAction(e -> { 
+
+            if (setColorCombo.getValue() == null) {
+                viewModel.log("❌ Color Change failed. No Color entered");
+                return;
+            }
+
+            String vehicleNewColor = setColorCombo.getValue().trim();
+
+            if (SimulationPanel.getSelectedVehicleID() == null) {
+                viewModel.log("❌ Color Change failed. No vehicle selected or vehicle not found.");
+            }
+
+            else {
+
+                double r = 0.0, g = 0.0, b = 0.0, a = 0.0; // default to transparent, avoid nulls
+
+                if (vehicleNewColor.contains("Red")) {
+                    // Red (1,0,0)
+                    r = 1.0; g = 0.0; b = 0.0; a = 1.0;
+                } 
+                else if (vehicleNewColor.contains("Yellow")) {
+                    // Yellow (1,1,0)
+                    r = 1.0; g = 1.0; b = 0.0; a = 1.0;
+                } 
+                else if (vehicleNewColor.contains("Green")) {
+                    // Green (0,1,0)
+                    r = 0.0; g = 1.0; b = 0.0; a = 1.0;
+                } 
+                else if (vehicleNewColor.contains("Blue")) {
+                    // Blue (0,0,1)
+                    r = 0.0; g = 0.0; b = 1.0; a = 1.0;
+                } 
+                else if (vehicleNewColor.contains("Orange")) {
+                    // Orange (1,0.6,0)
+                    r = 1.0; g = 0.6; b = 0.0; a = 1.0;
+                }
+
+                vehicleManager.setVehicleColor(SimulationPanel.getSelectedVehicleID(), r, g, b, a);
+                viewModel.log("🎨 Set color of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewColor);
+                }
+        });
+
+
+        // Delete selected vehicle button
         Button deleteVehicleButton = new Button("🗑 Delete Vehicle");
         deleteVehicleButton.getStyleClass().add("standard_button");
         deleteVehicleButton.setMaxWidth(Double.MAX_VALUE);
@@ -253,7 +345,8 @@ public class SimulationSidebar {
             selectedVehicleTypeLabel.setText("Type: ----");
         });
 
-        // Reroute vehicle controls
+
+        // Reroute selected vehicle controls
         rerouteToEdgeCombo.setPromptText("🏁 to Street:");
         rerouteToEdgeCombo.getStyleClass().add("param_field");
         rerouteToEdgeCombo.setMaxWidth(Double.MAX_VALUE);
@@ -328,9 +421,12 @@ public class SimulationSidebar {
         });
 
         VBox rerouteBox = new VBox(4, rerouteVehicleButton, rerouteToEdgeCombo);
+        rerouteBox.setPadding(new Insets(10, 0, 10, 0));
+        HBox setSpeedBox = new HBox(8, setSpeedButton, setSpeedField);
+        HBox setColorBox = new HBox(8, setColorButton, setColorCombo);
 
         VBox vehicleSelectBox = new VBox(4, selectedVehicleLabel, selectedVehicleIdLabel, selectedVehicleTypeLabel,
-                rerouteBox, deleteVehicleButton);
+                rerouteBox, setSpeedBox, setColorBox, deleteVehicleButton);
 
         // Log area
         Label logsLabel = new Label("📋 Logs");
