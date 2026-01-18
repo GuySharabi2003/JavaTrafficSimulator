@@ -1476,6 +1476,16 @@ public class SimulationPanel {
     static public String getSelectedVehicleID() {
         return selectedVehicleID;}
 
+
+    /**
+     * Sets the selected vehicle ID to null, clearing any selection.
+     * 
+     */
+    static public void clearSelectedVehicleID() {
+        selectedVehicleID = null;
+    }
+
+
     /**
      * Draws a detailed vehicle shape based on its type.
      * Coordinates are relative to vehicle center, rotated to match vehicle direction.

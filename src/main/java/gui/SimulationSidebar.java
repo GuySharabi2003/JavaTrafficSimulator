@@ -250,7 +250,7 @@ public class SimulationSidebar {
         setSpeedField.getStyleClass().add("amount_field");
         setSpeedField.setPrefWidth(120);
 
-        Button setSpeedButton = new Button("💨 Set Speed");
+        Button setSpeedButton = new Button("💨 Set target Speed");
         setSpeedButton.getStyleClass().add("standard_button");
         setSpeedButton.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(setSpeedButton, Priority.ALWAYS);
@@ -261,7 +261,7 @@ public class SimulationSidebar {
                 return;
             }
 
-            double vehicleNewSpeed = Double.parseDouble(setSpeedField.getText().trim());
+            double vehicleNewSpeed =  Double.parseDouble(setSpeedField.getText().trim());
 
             if ((vehicleNewSpeed < 0.0) || (vehicleNewSpeed > 120.0)) {
                 viewModel.log("❌ Invalid speed: " + vehicleNewSpeed + " km/h. Please enter a value between 0 and 120 km/h.");
@@ -270,8 +270,8 @@ public class SimulationSidebar {
                 viewModel.log("❌ Speed Change failed. No vehicle selected or vehicle not found.");
             }
             else {
-            vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed);
-            viewModel.log("💨 Set speed of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewSpeed + " km/h");
+            vehicleManager.setVehicleSpeed(SimulationPanel.getSelectedVehicleID(), vehicleNewSpeed * 3.6 ); // m/s to km/h
+            viewModel.log("💨 Set target speed of " + SimulationPanel.getSelectedVehicleID() + " to " + vehicleNewSpeed + " km/h");
             }
 
         });
@@ -339,10 +339,16 @@ public class SimulationSidebar {
         VBox.setMargin(deleteVehicleButton, new Insets(20, 0, 0, 0));
         HBox.setHgrow(deleteVehicleButton, Priority.ALWAYS);
         deleteVehicleButton.setOnAction(e -> {
+            if (SimulationPanel.getSelectedVehicleID() == null) {
+                viewModel.log("❌ Delete failed. No vehicle selected or vehicle not found.");     
+            }
+
+            else {
             vehicleManager.removeVehicle(SimulationPanel.getSelectedVehicleID());
             viewModel.log("🗑 Deleted vehicle: " + SimulationPanel.getSelectedVehicleID());
-            selectedVehicleIdLabel.setText("ID: ----");
-            selectedVehicleTypeLabel.setText("Type: ----");
+            SimulationFrame.updateSelectedVehicleInfo("_---", "----");
+            SimulationPanel.clearSelectedVehicleID();
+            }
         });
 
 
