@@ -6,6 +6,8 @@ import com.vladsch.flexmark.parser.Parser;
 import com.vladsch.flexmark.util.ast.Node;
 import com.vladsch.flexmark.util.data.MutableDataSet;
 import org.apache.fop.apps.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import javax.xml.transform.Result;
 import javax.xml.transform.Source;
@@ -28,6 +30,8 @@ import java.nio.file.Path;
  * code blocks, block quotes, lists, horizontal rules and links.
  */
 public class MarkdownToPdfFop {
+
+    private static final Logger log = LoggerFactory.getLogger(MarkdownToPdfFop.class);
 
     private final Parser parser;
     private final FopFactory fopFactory;
@@ -411,6 +415,6 @@ public class MarkdownToPdfFop {
                 """;
 
         createPdf(md, "out/example.pdf");
-        System.out.println("PDF written to out/example.pdf");
+        log.info("PDF written to out/example.pdf");
     }
 }

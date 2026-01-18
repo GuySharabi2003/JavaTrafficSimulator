@@ -17,11 +17,15 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Document.OutputSettings.Syntax;
 import org.jsoup.helper.W3CDom;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Utility to render generated Javadoc HTML into a PDF file.
  */
 public class JavadocToPdf {
+
+    private static final Logger log = LoggerFactory.getLogger(JavadocToPdf.class);
 
     /**
      * Converts a Javadoc HTML file or a full Javadoc directory into a PDF.
@@ -32,7 +36,7 @@ public class JavadocToPdf {
      */
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
-            System.err.println("Usage: JavadocToPdf <inputHtmlOrDir> <outputPdf>");
+            log.error("Usage: JavadocToPdf <inputHtmlOrDir> <outputPdf>");
             System.exit(1);
         }
 
@@ -66,7 +70,7 @@ public class JavadocToPdf {
             builder.run();
         }
 
-        System.out.println("PDF written to: " + pdfPath);
+        log.info("PDF written to: {}", pdfPath);
     }
 
     /**

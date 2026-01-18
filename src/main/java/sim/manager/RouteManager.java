@@ -57,7 +57,7 @@ public class RouteManager {
         synchronized (TRACI_LOCK) {
             Vehicle.setRoute(vehId, edges);
         }
-        //System.out.println("New route for " + vehId + ": " + edges);
+        log.info("New route for {}: {}", vehId, edges);
         return true;
     }
 
