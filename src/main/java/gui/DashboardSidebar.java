@@ -12,6 +12,7 @@ import csv.CsvExport;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Slider;
@@ -197,6 +198,7 @@ public class DashboardSidebar {
             java.io.File file = chooser.showSaveDialog(owner.getScene().getWindow());
             if (file != null) {
                 try {
+                    Path outputPath = ensurePdfExtension(file.toPath());
                     // Get filtered statistics
                     var filteredStats = statisticsManager.generateFilteredStatistics();
 
@@ -241,9 +243,10 @@ public class DashboardSidebar {
                     highestDistance.forEach((k,v) -> md.append("- ").append(k)
                             .append(": ").append(String.format("%.2f km", v)).append("\n"));
 
-                    MarkdownToPdfFop.createPdf(md.toString(), Path.of(file.getAbsolutePath()).toString());
+                    MarkdownToPdfFop.createPdf(md.toString(), outputPath.toString());
                 } catch (Exception ex) {
                     log.error("Failed to export dashboard report as PDF", ex);
+                    showExportError("Dashboard report", ex);
                 }
             }
         });
@@ -350,5 +353,25 @@ public class DashboardSidebar {
 
     public VBox getRoot() {
         return root;
+    }
+
+    private static Path ensurePdfExtension(Path path) {
+        String name = path.getFileName().toString();
+        if (name.toLowerCase().endsWith(".pdf")) {
+            return path;
+        }
+        return path.resolveSibling(name + ".pdf");
+    }
+
+    private void showExportError(String title, Exception ex) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("PDF Export Failed");
+        alert.setHeaderText("Could not export " + title + " as PDF");
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = "Please check the logs for details.";
+        }
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 }

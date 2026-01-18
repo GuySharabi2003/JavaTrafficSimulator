@@ -12,6 +12,7 @@ import csv.CsvExport;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
@@ -228,14 +229,16 @@ public class DashboardTopPanel {
             java.io.File file = chooser.showSaveDialog(root.getScene().getWindow());
             if (file != null) {
                 try {
+                    Path outputPath = ensurePdfExtension(file.toPath());
                     StringBuilder md = new StringBuilder();
                     md.append("# ").append(title).append("\n\n");
                     for (String[] r : rowsProvider.get()) {
                         md.append("- **").append(r[0]).append("**: ").append(r.length>1? r[1] : "").append("\n");
                     }
-                    new MarkdownToPdfFop().generatePdf(md.toString(), Path.of(file.getAbsolutePath()));
+                    new MarkdownToPdfFop().generatePdf(md.toString(), outputPath);
                 } catch (Exception ex) {
                     log.error("Failed to export PDF for {}", title, ex);
+                    showExportError(title, ex);
                 }
             }
         });
@@ -289,6 +292,26 @@ public class DashboardTopPanel {
         maxTravelTimeLabel.setText(String.format("Max Travel time: %.2f m", maxTravelTime));
         minTravelTimeLabel.setText(String.format("Min Travel time: %.2f m", minTravelTime));
 
+    }
+
+    private static Path ensurePdfExtension(Path path) {
+        String name = path.getFileName().toString();
+        if (name.toLowerCase().endsWith(".pdf")) {
+            return path;
+        }
+        return path.resolveSibling(name + ".pdf");
+    }
+
+    private void showExportError(String title, Exception ex) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("PDF Export Failed");
+        alert.setHeaderText("Could not export " + title + " as PDF");
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = "Please check the logs for details.";
+        }
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
 
