@@ -870,6 +870,9 @@ classDiagram
         ~totalNoise$: double
         ~edgeId$: String
         ~displayName$: String
+        ~edgeId$: String
+        ~count$: int
+        ~avgSpeed$: double
         ~averageVehiclesPerEdge$: double
         ~averageCarsPerEdge$: double
         ~averageVehiclesPerEdgeCached$: double
@@ -984,6 +987,9 @@ classDiagram
         ~true$: return
         ~filtered$: List<SimVehicle>
         ~filtered$: return
+        ~true$: return
+        ~typeId$: String
+        ~typeLower$: String
         +setVehicleTypeFilter(filter: VehicleTypeFilter) void
         +setColorFilter(color: ColorFilter) void
         +setSpeedRangeFilter(minSpeed: double, maxSpeed: double) void
